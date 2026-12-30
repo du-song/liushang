@@ -1,0 +1,48 @@
+<!doctype html>
+<html lang="zh-Hans">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>流觞 · Liushang | FM-1</title>
+<link rel="icon" href="data:,">
+<style>STYLES</style>
+<main>
+<header><div class="title"><span class="seal">流觞</span><h1>Liushang</h1><span class="sub">FM-1 &nbsp; / &nbsp; 面板模拟器</span></div>
+<button id="manual" type="button">演奏指南 <b>?</b></button></header>
+<div id="fit"><article id="panel" aria-label="FM-1">
+<section id="left"></section>
+<div class="glass"><canvas width="240" height="240" aria-label="流觞屏幕"></canvas></div>
+<section id="right"></section>
+<section id="pads"></section>
+</article></div>
+<footer>
+<div><span id="pilot"></span><span id="hint" role="status">按 PLAY 或空格开始</span></div>
+<div class="tips"><span>上下拖动旋钮</span><i></i><span>A S D F 跟弹</span><i></i><span>R 重新演绎</span></div>
+</footer>
+<dialog aria-labelledby="how">
+<form method="dialog"><button aria-label="关闭">×</button></form>
+<h2 id="how">从《流水》开始</h2>
+<p>按 PLAY 听一段。左边五颗黑键可以选段，试试切到「高潮」，再按住 LFO，让乐队只留主奏。松手，伴奏会跟着原来的拍子回来。</p>
+<h3>选曲与配器</h3>
+<dl>
+<dt>PRESETS</dt><dd>十首借古与自由。演奏中预选，下一句换曲并恢复推荐设置。HOME 取消预选。</dd>
+<dt>ALGORITHM</dt><dd>丝竹、长音、脉冲。切换后从当前句重奏，保留速度和四个表情值。</dd>
+<dt>MASTER / SELECT</dt><dd>音量 / 速度。上下拖动或滚轮，聚焦后也能用方向键。</dd>
+<dt>K1 – K4</dt><dd>守意、疏密、变化、技法。技法归零可关。按 GLO 后分别调四部音量，再按一次返回。</dd>
+<dt>ENV / FX</dt><dd>轮换一至四声部 / 环境声。默认关闭，可选雨、泉、竹林。</dd>
+</dl>
+<h3>即兴</h3>
+<dl>
+<dt>白键 / SCL</dt><dd>跟弹五声音阶，OCT 移动八度。开启应答时，播放中弹两个以上的音，松手一拍听回应。电脑键盘 A 到分号可弹十个音。</dd>
+<dt>黑键</dt><dd>从左至右选五段，再往右切换四个声部、恢复合奏，最后一颗触发一道飞瀑。</dd>
+<dt>ARP / SEQ</dt><dd>循环本句 / 切换整曲与漫游。漫游在曲终自动生成下一版。</dd>
+<dt>REC / EDIT</dt><dd>用新种子重奏 / 切回上一版。REC 不录音。</dd>
+<dt>SAVE</dt><dd>按两次收藏当前版本。按一次再转 SELECT 浏览，SAVE 取回，HOME 退出。最多八个版本，关机或刷新清空。</dd>
+</dl>
+<p class="fine">流觞 · 开发版 &nbsp; / &nbsp; SiZhu 4a07fca · Felucca<br>
+此面板与独立固件共用曲式、交互和屏幕代码。Web 完整版的种子与本版分开使用。
+<a href="Liushang-source.zip" download>AGPLv3 · 源码与许可</a></p>
+</dialog>
+</main>
+<script id="audio">AUDIO_JS</script>
+<script>const bytes='WASM_DATA';PANEL_JS</script>
+</html>

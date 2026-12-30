@@ -1,0 +1,173 @@
+// SPDX-License-Identifier: AGPL-3.0-only
+const $=sel=>document.querySelector(sel),$$=sel=>[...document.querySelectorAll(sel)]
+const canvas=$('canvas'),ctx=canvas.getContext('2d'),screenPixels=ctx.createImageData(240,240)
+const moduleData=new WebAssembly.Module(Uint8Array.from(atob(bytes),x=>x.charCodeAt(0)))
+const seed=crypto.getRandomValues(new Uint32Array(1))[0]
+const turns=[['SELECT','速度','转动调整每分钟拍数 · 收藏时选版本'],['ALGORITHM','织体','切换丝竹、长音、脉冲'],['PRESETS','选曲','转动换曲 · 演奏中等到下句切换'],['K1','守意','保留母题的程度'],['K2','疏密','伴奏的疏密'],['K3','变化','展开时旋律的变化幅度'],['K4','技法','长音上的点染 · 归零关闭'],['MASTER','音量','总音量']]
+const actions=[
+ ['FX','环境','无、雨声、泉水、竹林'],['SCL','应答','开启后弹两音，停一拍听回应'],['ENV','声部','轮换一至四声部'],
+ ['LFO','留白','按住只留主奏，松开恢复'],['EDIT','上一版','切回上一版'],['GLO','混音','用 K1 至 K4 调四部音量'],
+ ['HOME','返回','取消预选或返回演奏页'],['SAVE','收藏','再按一次保存，转 SELECT 浏览'],['ARP','循环','循环本句'],
+ ['SEQ','漫游','曲终后自动重奏新版本'],['PLAY','播放','播放或暂停 · 空格'],['REC','再生','保留设置，生成新版本 · R'],
+ ['OCT −','','降低八度'],['OCT +','','升高八度']]
+const titles=['自由','梅花三弄','渔樵问答','平沙落雁','良宵引','箕山秋月','秋塞吟','流水','酒狂','潇湘水云','广陵散']
+const white=[0,2,4,6,7,9,11,12,14,16,18,19,21,23,24,26],black=[1,3,5,8,10,13,15,17,20,22,25]
+const blacks=['引子','呈示','变奏','高潮','回归','一','二','三','四','合','瀑']
+const keys='asdfghjkl;'
+let sound=null,ac,contextStarted,send=null,pending=[],state=[],master=66,hover='',failure=''
+function message(){
+ let active=state[0]&1024
+ $('#hint').textContent=failure||hover||(active?
+  titles[state[2]]+'　／　第 '+(state[3]+1)+' 句，共 30 句　·　'+['丝竹','长音','脉冲'][state[6]]:
+  '按 PLAY 或空格开始')
+ $('#pilot').classList.toggle('on',!!active)
+}
+function paint(data){
+ const {lcd,state:values}=data
+ for(let i=0;i<57600;i++){
+  let px=lcd[i],j=i*4
+  screenPixels.data[j]=(px>>11)*255/31;screenPixels.data[j+1]=((px>>5)&63)*255/63
+  screenPixels.data[j+2]=(px&31)*255/31;screenPixels.data[j+3]=255
+ }
+ ctx.putImageData(screenPixels,0,0)
+ state=values
+ $$('.action').forEach(el=>el.classList.toggle('lit',!!(state[0]>>el.dataset.k&1)))
+ $$('.pad').forEach(el=>el.classList.toggle('lit',!!(state[1]>>el.dataset.k&1)))
+ $('#b10 small').textContent=state[0]&1024?'暂停':'播放'
+ for(let i=0;i<4;i++)$('#e'+(i+3)+' small').textContent=state[9]===1?'音量 '+(i+1):turns[i+3][1]
+ message()
+}
+const worklet=$('#audio').textContent
+function localSynth(){return synth(moduleData,seed,paint)}
+async function start(){
+ ac=new AudioContext({sampleRate:44100,latencyHint:'interactive'})
+ await ac.resume()
+ if(ac.sampleRate!==44100)throw Error('44.1 kHz')
+ if(ac.audioWorklet){
+  const url=URL.createObjectURL(new Blob([worklet],{type:'text/javascript'}))
+  try{
+   await ac.audioWorklet.addModule(url)
+   sound=new AudioWorkletNode(ac,'fm1',{numberOfInputs:0,numberOfOutputs:1,outputChannelCount:[2],processorOptions:{module:moduleData,seed}})
+   send=data=>sound.port.postMessage(data)
+   sound.port.onmessage=e=>paint(e.data)
+  }catch(err){console.warn('AudioWorklet unavailable',err)}
+  finally{URL.revokeObjectURL(url)}
+ }
+ if(!send){
+  const core=localSynth()
+  sound=ac.createScriptProcessor(1024,0,2)
+  sound.onaudioprocess=e=>core.block([e.outputBuffer.getChannelData(0),e.outputBuffer.getChannelData(1)])
+  send=core.input
+ }
+ pending.forEach(send);pending=[]
+ sound.connect(ac.destination)
+}
+function dispatch(...cmd){
+ if(!contextStarted)contextStarted=start().catch(err=>{
+  failure='无法启动音频，请用当前版本的 Chrome 或 Safari 打开'
+  console.error(err);message()
+ })
+ if(ac?.state==='suspended')ac.resume()
+ if(send)send(cmd);else pending.push(cmd)
+}
+function element(root,name,cls,content){
+ const e=document.createElement(name)
+ e.className=cls;e.innerHTML=content;root.append(e);return e
+}
+function tip(e,text){
+ e.setAttribute('aria-label',text)
+ const enter=()=>{hover=text;message()},leave=()=>{hover='';message()}
+ e.addEventListener('pointerenter',enter)
+ e.addEventListener('pointerleave',leave)
+ e.addEventListener('focus',enter);e.addEventListener('blur',leave)
+}
+const pointers=new Map,pressed=new Map
+function bind(e,kind,id){
+ e.dataset.k=id
+ const edge=down=>{
+  if(e.classList.contains('down')===down)return
+  e.classList.toggle('down',down);dispatch(kind,id,+down)
+ }
+ e.press=edge
+ e.onpointerdown=ev=>{
+  if(ev.button!==0)return
+  ev.preventDefault();e.setPointerCapture(ev.pointerId)
+  pointers.set(ev.pointerId,e);edge(true)
+ }
+ e.onpointerup=e.onpointercancel=e.onlostpointercapture=ev=>{
+  if(pointers.delete(ev.pointerId))edge(false)
+ }
+ e.onclick=ev=>{if(!ev.detail){edge(true);setTimeout(()=>edge(false),120)}}
+}
+turns.forEach(([label,cn,help],i)=>{
+ const side=i<3||i===7
+ const e=element($(side?'#left':'#right'),'button','knob'+(i===3?' hot':''),'<strong>'+label+'</strong><span class="ring"><i></i></span><small>'+cn+'</small>')
+ e.id='e'+i;tip(e,label+' · '+help)
+ if(side){
+  e.style.left=(i===7||i===2?0:108)+'px'
+  e.style.top=(i===1||i===2?124:-3)+'px'
+ }else e.style.left='calc('+((i-3+.5)*25)+'% - 53px)'
+ let rot=[20,-30,40,59,-22,29,-38,42][i],y
+ const update=()=>e.style.setProperty('--rot',rot+'deg')
+ update()
+ e.adjust=n=>{
+  if(i===7){
+   master=Math.min(100,Math.max(0,master+n*2));rot=master*2.65-132;dispatch(3,0,master)
+   hover='MASTER · '+master+'%';message()
+  }else{rot+=n*(i===1||i===2?23:6);dispatch(0,i,n)}
+  update()
+ }
+ e.onpointerdown=ev=>{ev.preventDefault();e.setPointerCapture(ev.pointerId);y=ev.clientY}
+ e.onpointermove=ev=>{
+  if(!e.hasPointerCapture(ev.pointerId))return
+  let step=i===1||i===2||state[9]===2?19:4,d=Math.trunc((y-ev.clientY)/step)
+  if(d){y-=d*step;e.adjust(d)}
+ }
+ e.addEventListener('wheel',ev=>{ev.preventDefault();e.adjust(-Math.sign(ev.deltaY))},{passive:false})
+ e.onkeydown=ev=>{
+  if(ev.key.startsWith('Arrow')){ev.preventDefault();ev.stopPropagation();e.adjust(['ArrowUp','ArrowRight'].includes(ev.key)?1:-1)}
+ }
+})
+const left=element($('#left'),'div','keys',''),right=element($('#right'),'div','keys','')
+actions.forEach(([label,cn,help],i)=>{
+ const e=element(i>11?left:right,'button','action',label+'<small>'+cn+'</small>')
+ e.id='b'+i;bind(e,1,i);tip(e,label+' · '+help)
+})
+for(let i=0;i<27;i++){
+ const j=white.indexOf(i),k=black.indexOf(i),dark=k>=0
+ const e=element($('#pads'),'button','pad'+(dark?' black':''),dark?blacks[k]:keys[j]?.toUpperCase()||'·')
+ e.id='p'+i;bind(e,2,i)
+ tip(e,dark?k<5?'下一句进入「'+blacks[k]+'」':k<9?'切换声部 '+(k-4):k===9?'恢复合奏':'飞瀑 · 一次上行的五声滑奏':'白键 '+(j+1)+' · 弹两三个音，松手一拍')
+}
+function resize(){
+ const mobile=matchMedia('(max-width:620px)').matches
+ const scale=$('#fit').clientWidth/(mobile?592:1120)
+ $('#panel').style.transform='scale('+scale+')'
+ $('#fit').style.height=(mobile?1075:644)*scale+'px'
+ $$('.pad').forEach(el=>{
+  const i=+el.dataset.k,j=white.indexOf(i)
+  const pos=j>=0?j:white.findIndex(n=>n>i)-.5
+  el.style.left=((mobile?35:65.7)*pos+(mobile?0:1))+'px'
+  el.style.top=(j<0?0:mobile?148:113)+'px'
+ })
+}
+const manual=$('dialog')
+$('#manual').onclick=()=>manual.showModal()
+manual.onclick=ev=>{if(ev.target===manual&&ev.clientX<manual.getBoundingClientRect().left)manual.close()}
+document.addEventListener('keydown',e=>{
+ if(manual.open||e.ctrlKey||e.metaKey||e.altKey||e.repeat)return
+ if(e.key==='?'){manual.showModal();return}
+ if(e.key==='ArrowLeft'||e.key==='ArrowRight'){$('#e2').adjust(e.key==='ArrowLeft'?-1:1);return}
+ const k=e.key.toLowerCase()
+ const i=keys.indexOf(k)
+ const el=i>=0?$('#p'+white[i]):$(({r:'#b11',' ':'#b10',z:'#b4',escape:'#b6',shift:'#b3'})[k]||'nosuch')
+ if(!el)return
+ e.preventDefault();el.press(true);pressed.set(e.code,el)
+})
+document.addEventListener('keyup',e=>{pressed.get(e.code)?.press(false);pressed.delete(e.code)})
+window.addEventListener('blur',()=>{
+ for(const el of [...pressed.values(),...pointers.values()])el.press(false)
+ pressed.clear();pointers.clear()
+})
+window.addEventListener('resize',resize)
+resize();localSynth().frame()

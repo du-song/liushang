@@ -1,0 +1,17 @@
+# 流觞 Liushang
+
+选一首古曲，让一至四件乐器即兴合奏。你弹一句，它会接着答。
+
+[在线听 Web 版](https://liushang-sizhu.netlify.app/) · [下载 FM-1 面板模拟器](https://github.com/du-song/fm1-liushang/raw/refs/heads/main/dist/Liushang-FM1.html) · [下载离线 Web 版](https://github.com/du-song/fm1-liushang/raw/refs/heads/main/dist/Liushang.html)
+
+![流觞面板模拟器正在演奏《流水》，小舟沿江而行，水纹随发声浮现](docs/panel.jpg)
+
+打开模拟器，按 **PLAY** 听《流水》。上下拖动 **PRESETS** 换曲，按 **REC** 换一种演绎，按 **EDIT** 回到上一版。
+
+- 点左边五颗黑键选段，下一句转入。按住 **LFO**，让伴奏暂时退场。
+- 用白键弹两三个音，松手一拍听回应。电脑上也能用 **A S D F**。
+- 连按两次 **SAVE** 收藏。按一次再转 **SELECT** 找回版本，刷新后清空。
+
+FM-1 固件已交叉编译，尚未上机验证。开发镜像不能直接刷机。
+
+[演奏与构建](docs/firmware.md) · [Web 版说明](web/README.md) · [AGPL-3.0-only](LICENSE) · [第三方许可](vendor/README.md)

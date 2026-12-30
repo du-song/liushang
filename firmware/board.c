@@ -1,0 +1,97 @@
+// SPDX-License-Identifier: AGPL-3.0-only
+// Compiled after Felucca's core, audio, panel and graphics in the FM-1 build.
+static void ls_key(int t,int k,int velocity){
+    if(velocity)trk_note_on(&trk[t],k,velocity);
+    else trk_note_off(&trk[t],k);
+}
+static void ls_volume(int t,int v){trk[t].p[P_LEVEL]=v;}
+static void ls_gesture(int t,int k,int v){trk[t].p[P_E4+k]=v;}
+static void ls_stop(int t){trk_all_off(&trk[t]);}
+static void ls_space(int amount,int scene,int level){
+    for(int t=0;t<4;t++)trk[t].p[P_REV]=amount;
+    am_scene=scene;am_level=level;
+}
+static void ls_patch(int t,int z,int pan){
+    // The four tracks already own SiZhu memory. Only change the patch.
+    const preset_t *p=&ENGINES[ENGI_SIZHU]->presets[z];
+    track_t *track=&trk[t];
+    track->preset=z;
+    for(int i=0;i<8;i++)track->p[P_E0+i]=p->e[i];
+    for(int i=0;i<4;i++){
+        track->p[P_ATK+i]=p->env[i];
+        track->p[P_DIST+i]=p->fx[i]?p->fx[i]-1:0;
+    }
+    track->p[P_ED_FLT]=p->fenv;
+    track->p[P_VOICE]=t?V_LEGATO:V_POLY;
+    track->p[P_GLIDE]=0; track->p[P_PAN]=pan;
+    if(z!=52&&z!=53&&z!=27&&z!=29&&z!=42)track->p[P_E5]=0;
+}
+#include "river.c"
+#include "screen.c"
+
+// Only the audio ISR touches the player. Short sections in the foreground
+// exchange controls and copy the display snapshot. Never wait for SPI there.
+static volatile uint32_t ls_pressed,ls_released;
+static volatile int16_t ls_steps[7];
+static uint32_t ls_notes;
+static void ls_panel(void){
+    uint32_t released,pressed=fm1_input_edges(&released);
+    uint32_t irq=fm1__lock();
+    ls_pressed|=pressed;ls_released|=released;
+    fm1__unlock(irq);
+    for(int i=0;i<NE;i++){
+        int delta=panel_enc(i);
+        if(delta){
+            irq=fm1__lock();
+            ls_steps[i]=ls_bound(ls_steps[i]+delta,-64,64);
+            fm1__unlock(irq);
+        }
+    }
+}
+static void ls_audio(uint32_t n){
+    uint32_t pressed=ls_pressed,released=ls_released;
+    ls_pressed=ls_released=0;
+    if(pressed||released){
+        for(int i=0;i<NB;i++){
+            uint32_t mask=1u<<panel.btn[i];
+            if(pressed&mask)ls_button(i,1);
+            if(released&mask)ls_button(i,0);
+        }
+    }
+    for(int i=0;i<7;i++)if(ls_steps[i]){
+        int steps=ls_steps[i];ls_steps[i]=0;ls_turn(i,steps);
+    }
+    uint32_t notes=fm1_in.notes,changed=notes^ls_notes;
+    ls_notes=notes;
+    if(changed)for(int k=0;k<27;k++)if(changed>>k&1)ls_pad(k,(notes>>k)&1);
+    ls_tick(n);
+}
+static void ls_boot(void){
+    led_pos_init();
+    song.g[G_RTYPE]=2;song.g[G_RSIZE]=90;
+    ls_init(ls_hash(fm1_ticks() ^ ((uint32_t)master_knob<<12)));
+}
+static void ls_frame(void){
+    static uint32_t last;
+    if(fm1_ms-last<95u)return;
+    last=fm1_ms;
+    LS_View view;
+    LS_Take choice;
+    uint32_t irq=fm1__lock();
+    view=ls.v;
+    choice=view.pick?ls.book[view.pick-1]:view.now;
+    fm1__unlock(irq);
+    uint8_t leds[FM1_NCOL]={0};
+    uint32_t buttons=ls_buttons(&view),keys=ls_lamps(&view);
+    for(int i=0;i<NB;i++)if(i!=B_PLAY)led_put(leds,panel.btn[i],(buttons>>i)&1);
+    if(view.play)leds[8]|=2;
+    for(int k=0;k<27;k++)led_put(leds,14+k,(keys>>k)&1);
+    if(!fm1_led_anim_on())for(int i=0;i<FM1_NCOL;i++)fm1_led[i]=leds[i];
+    for(int y=0;y<240;y+=16){
+        lcd_sync();
+        ls_draw(&view,&choice,y,cv_px,ui.uboot);
+        for(int i=0;i<240*16;i++)cv_px[i]=(cv_px[i]>>8)|(cv_px[i]<<8);
+        lcd_blit(0,y,240,16,cv_px);
+        ls_panel();
+    }
+}

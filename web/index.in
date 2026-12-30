@@ -1,0 +1,112 @@
+<!doctype html>
+<html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="icon" href="data:,">
+<title>Liushang · SiZhu Ensemble</title>
+<style>STYLEHERE</style>
+<body>
+<header><div class="wrap row">
+ <h1 class="brand"><span class="seal">流觞</span> Liushang</h1><span class="by">SiZhu Ensemble</span>
+ <div class="grow"></div>
+ <button id="language" type="button">中文</button>
+ <div id="master"><button id="silence" aria-label="Mute master" data-icon="sound"></button><input type="range" min="0" max="100" value="74" id="gain" aria-label="Master volume"></div>
+ <button data-icon="help" id="guide" title="Playing guide" aria-label="Playing guide"></button>
+</div></header>
+<main class="wrap">
+<section class="transport row">
+ <button id="play" data-icon="play" title="Play (Space)" aria-label="Play"></button>
+ <div id="versions" class="row">
+  <button id="previous" data-icon="back" disabled aria-label="Previous version"></button>
+  <button id="shuffle" class="with" data-icon="shuffle" aria-label="Regenerate"><span>Regenerate</span></button>
+ </div>
+ <div class="tempo row"><button id="minus" data-icon="minus" aria-label="Slower"></button><label><input id="tempo" type="number" min="44" max="132" aria-label="Beats per minute"> BPM</label><button id="plus" data-icon="plus" aria-label="Faster"></button></div>
+ <div id="form" class="row">
+  <div class="toggle row" role="group" aria-label="曲式 · Form"><button id="piece" aria-pressed="true">整曲 <span>Piece</span></button><button id="flow" aria-pressed="false">漫游 <span>Flow</span></button></div>
+ </div>
+ <button id="seed" aria-haspopup="dialog"></button>
+ <div id="favorites" class="row">
+  <button id="capture" data-icon="capture"><span>Save</span></button>
+  <button id="library" data-icon="down" aria-haspopup="true" aria-controls="shelf" aria-expanded="false"></button>
+ </div>
+ <button id="more" data-icon="more" aria-controls="actions" aria-expanded="false"></button>
+ <section class="popup" id="shelf" hidden></section>
+ <div class="popup" id="actions" hidden>
+  <button id="copy" data-icon="link">Copy link</button>
+  <button id="render" data-icon="save">Export WAV</button>
+ </div>
+</section>
+<div class="linebar row">
+<div id="arc" class="row" hidden></div>
+<section id="journey" aria-label="段落 · Jump to section">
+ <div id="chapters"></div>
+ <div id="progress" class="row"><strong id="phrase"></strong><span id="duration"></span></div>
+</section>
+<button id="loop" class="with" data-icon="loop" aria-pressed="false">Loop</button>
+</div>
+<section class="borrow" aria-labelledby="borrowTitle">
+ <div class="originRow">
+  <h2 id="borrowTitle"><span lang="zh">借古</span> Borrowed Echoes</h2>
+  <div id="origins" role="group" aria-label="Theme"></div>
+  <button id="folio">曲目 · Pieces</button>
+ </div>
+ <div id="reference" hidden>
+  <label class="row faithful">守意 Fidelity<input id="fidelity" type="range" min="0" max="100" value="70" aria-describedby="freq"><output id="amount" for="fidelity"></output></label>
+  <div id="reading">
+   <div class="jpLabel"><b>母题简谱</b> 1 = F</div>
+   <div id="digits" role="group" aria-label="Tap the numbered score to play"></div>
+   <button id="listen" aria-pressed="false"></button>
+  </div>
+  <span id="freq">How closely the melody follows the reference. Changes apply next phrase.</span>
+ </div>
+</section>
+<div class="panels">
+<section class="ensemble">
+ <div class="row sectionTitle"><h2>Ensemble</h2><div id="seats" class="row" role="group" aria-label="声部数 · Ensemble size">
+  <button title="Solo · 独奏">独奏</button><button title="Duo · 二声部">二重</button><button title="Trio · 三声部">三重</button><button title="Quartet · 四声部">四重</button>
+ </div><button class="with small" id="jump" data-icon="keys" aria-controls="keyboard">Play along ↓</button></div>
+ <div id="palette" role="group" aria-label="配器 · Ensemble style">
+  <button title="弹拨与拉弦或吹管对话，四重加入衬奏">丝竹<span>Silk</span></button>
+  <button title="低音铺底，三重加吹管，四重加编钟">长音<span>Drone</span></button>
+  <button title="低声部切分，三重加长音，四重加打击">脉冲<span>Pulse</span></button>
+ </div>
+ <div id="mix"></div>
+ <div id="weave" role="group" aria-label="合奏方式 · Ensemble texture">
+  <button title="Follow the phrase" aria-pressed="true">自动<span>Auto</span></button>
+  <button title="A slower line beneath the melody" aria-pressed="false">托腔<span>Sustain</span></button>
+  <button title="Alternate the attacks" aria-pressed="false">穿插<span>Interlock</span></button>
+  <button title="Answer the phrase" aria-pressed="false">接句<span>Relay</span></button>
+ </div>
+</section>
+<section class="express">
+ <div class="row sectionTitle"><h2>Expression</h2><button class="with small" id="reset" data-icon="reset" title="恢复当前曲目的推荐配器、速度与演奏设置">恢复推荐 · Reset</button></div>
+ <label class="param" for="density"><span>密度 Density</span><input id="density" type="range" min="0" max="100"><output for="density"></output></label>
+ <label class="param" for="variation"><span>变化 Variation</span><input id="variation" type="range" min="0" max="100"><output for="variation"></output></label>
+ <div class="param"><div class="row"><label for="ornament"><span>Ornament</span></label><button id="techGuide" data-icon="help" aria-label="Technique guide"></button></div><input id="ornament" type="range" min="0" max="100"><output for="ornament"></output></div>
+ <div id="feature" aria-live="off"></div>
+ <details id="spaceControls">
+  <summary>空间<small id="spaceValue"></small></summary>
+ <div class="sends row">
+ <div class="with choice" data-icon="wind"><select id="air" aria-label="Ambience"><option>Ambience off</option><option>Bamboo</option><option>Rain</option><option>Shore</option><option>Steppe</option><option>Desert</option><option>Spring</option><option>Courtyard</option><option>Night</option></select><i data-icon="down"></i></div>
+ <label class="row with" data-icon="wave">Reverb<input id="reverb" type="range" min="0" max="100" aria-label="Reverb"></label>
+ </div>
+ </details>
+</section>
+</div>
+<details class="keys">
+<summary>跟弹<small id="takeInfo"></small></summary>
+<div class="row sectionTitle"><div class="choice row"><select id="lead" aria-label="Live instrument"></select><i data-icon="down"></i></div><div class="grow"></div><div class="modes row">
+ <div class="row toggle" role="group" aria-label="Playing mode"><button id="answer" aria-pressed="true">Answer</button><button id="free" aria-pressed="false">Free play</button></div>
+</div></div>
+<div id="hint" role="status">Press Play, then tap two keys below.</div>
+<div id="keyboard" aria-label="Play along" role="group"></div>
+<div id="memoryBar" hidden>
+ <div class="row take"><strong>Your phrase</strong><div id="trace" aria-hidden="true"></div><span id="noteCount"></span></div>
+ <div class="row actions"><label class="row"><input type="checkbox" id="keep">保留我弹的乐句 · Keep my phrase</label><button id="forget">Forget</button></div>
+</div>
+<label class="param" hidden for="memory"><span>记忆 Memory</span><input id="memory" type="range" min="0" max="100"><output for="memory"></output></label>
+</details>
+<footer class="row"><span>SiZhu 4a07fca · FM-1</span><button id="credits">About & licenses</button></footer>
+</main>
+<dialog id="dialog"><div class="row"><h2 id="modalTitle"></h2><button data-icon="close" id="close" aria-label="Close"></button></div><div id="content"></div></dialog>
+<div id="notice" role="status"></div>
+<script>SCRIPTJS</script>
+</body></html>
