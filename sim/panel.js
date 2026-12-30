@@ -14,9 +14,9 @@ try{
 const turns=[['SELECT','速度','转动调整每分钟拍数 · 收藏时选版本'],['ALGORITHM','织体','切换弦歌、长吟、击节'],['PRESETS','选曲','转动换曲 · 演奏中等到下句切换'],['K1','守意','保留母题的程度'],['K2','疏密','伴奏的疏密'],['K3','变化','展开时旋律的变化幅度'],['K4','技法','长音上的点染 · 归零关闭'],['MASTER','音量','总音量']]
 const actions=[
  ['FX','环境','无、雨声、泉水、竹林'],['SCL','应答','开启后弹两音，停一拍听回应'],['ENV','声部','轮换一至四声部'],
- ['LFO','留白','按住只留主奏，松开恢复'],['EDIT','上一版','切回上一版'],['GLO','混音','短按调音量，按住转 K1–K4 换乐器 · M'],
- ['HOME','返回','取消预选或返回演奏页'],['SAVE','收藏','再按一次保存，转 SELECT 浏览'],['ARP','循环','循环本句'],
- ['SEQ','漫游','曲终后自动重奏新版本'],['PLAY','播放','播放或暂停 · 空格'],['REC','再生','保留设置，生成新版本 · R'],
+ ['LFO','留白','按住只留主奏，松开恢复'],['EDIT','配器','按一次调音量，再按换乐器 · Z'],['GLO','表情','返回守意、疏密、变化、技法 · M'],
+ ['HOME','全画','返回全画，在全画中再按查看速查 · Esc'],['SAVE','收藏','再按一次保存，转 SELECT 浏览'],['ARP','循环','循环本句'],
+ ['SEQ','漫游','曲终后自动重奏新版本'],['PLAY','播放','播放或暂停 · 空格'],['REC','再生','短按重新演绎，长按回到上一版 · R'],
  ['OCT −','','降低八度'],['OCT +','','升高八度']]
 const titles=['曲水流觞','梅花三弄','渔樵问答','平沙落雁','良宵引','箕山秋月','秋塞吟','流水','酒狂','潇湘水云','广陵散']
 const white=[0,2,4,6,7,9,11,12,14,16,18,19,21,23,24,26],black=[1,3,5,8,10,13,15,17,20,22,25]
@@ -26,7 +26,8 @@ let sound=null,ac,contextStarted,send=null,pending=[],state=[],master=66,hover='
 const decodeName=new TextDecoder()
 function message(){
  let active=state[0]&1024
- $('#hint').textContent=failure||(state[28]?'转 K1–K4 换乐器，松开保留':hover)||(state[21]?'拂弦　·　按键或转动旋钮即可接手':active?
+ const help={1:'转 K1–K4 调音量　·　再按 EDIT 换乐器',3:'转 K1–K4 换乐器　·　GLO 返回表情',4:'按 HOME 查看操作速查',5:'按 HOME 返回全画'}
+ $('#hint').textContent=failure||help[state[9]]||hover||(state[21]?'拂弦　·　按键或转动旋钮即可接手':active?
   titles[state[2]]+'　／　第 '+(state[3]+1)+' 句，共 30 句　·　'+['弦歌','长吟','击节'][state[6]]:
   '按 PLAY 或空格开始')
  $('#pilot').classList.toggle('on',!!active)
@@ -48,7 +49,8 @@ function paint(data){
  $$('.action').forEach(el=>el.classList.toggle('lit',!!(state[0]>>el.dataset.k&1)))
  $$('.pad').forEach(el=>el.classList.toggle('lit',!!(state[1]>>el.dataset.k&1)))
  $('#b10 small').textContent=state[0]&1024?'暂停':'播放'
- $('#welcome').disabled=!!(state[0]&(1024|32)||state[9]||state[21]||state[22]||state[23])
+ $('#b6 small').textContent=state[9]===4||data.full?'速查':'全画'
+ $('#welcome').disabled=!!(state[0]&1024||state[9]||state[21]||state[22]||state[23])
  for(let i=0;i<4;i++){
   const knob=$('#e'+(i+3)),label=data.names?decodeName.decode(data.names[i]):turns[i+3][1]
   knob.querySelector('small').textContent=label
@@ -139,7 +141,7 @@ turns.forEach(([label,cn,help],i)=>{
  e.onpointerdown=ev=>{ev.preventDefault();e.setPointerCapture(ev.pointerId);y=ev.clientY}
  e.onpointermove=ev=>{
   if(!e.hasPointerCapture(ev.pointerId))return
-  const choosing=i>=3&&i<=6&&$('#b5').classList.contains('down')
+  const choosing=i>=3&&i<=6&&state[28]
   let step=i===1||i===2||state[9]===2||choosing?19:4,d=Math.trunc((y-ev.clientY)/step)
   if(d){y-=d*step;e.adjust(d)}
  }

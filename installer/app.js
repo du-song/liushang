@@ -16,7 +16,7 @@ function paint(){
   const confirm=stage==='confirm'
   $('safety').hidden=!confirm
   $('go').textContent=busy?'正在处理…':stage==='backup'?'备份到本机':
-    confirm?(device.loader?'继续写入':'安装')+target.title:'连接 FM-1'
+    confirm?(device.loader?'继续写入':device.identity===target.product?'重新安装':'安装')+target.title:'连接 FM-1'
   $('go').disabled=busy||(confirm&&!$('ack').checked)
   $('again').hidden=busy||stage==='connect'
   $('file').disabled=busy
@@ -76,6 +76,13 @@ async function connect(){
       device.lost=true
       if(!busy){reset();say('设备已断开，请重新连接。',null,true)}
     }
+  }
+  // The identity names the release, not the exact build. Reinstall only
+  // after the same package, device and explicit confirmation checks.
+  if(identity===lsTarget.product&&target===lsTarget){
+    say('设备已是 LS09。可重新安装本页的同版本固件，更新面板操作。')
+    ready('我已记录要保留的演绎，确认重新安装。重启会清空本次收藏。')
+    return
   }
   if(identity===target.product){
     say('已核对设备版本　'+identity+'。当前已安装'+target.title+'。')

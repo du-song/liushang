@@ -17,21 +17,21 @@
 </article></div>
 <footer>
 <div><span id="pilot"></span><span id="hint" role="status">按 PLAY 或空格开始</span></div>
-<div class="tips"><span>按住 M 转 K1–K4 换乐器</span><i></i><span>A S D F 跟弹</span><i></i><span>R 重新演绎</span></div>
+<div class="tips"><span>Z 配器　M 表情</span><i></i><span>A S D F 跟弹</span><i></i><span>R 重奏　长按回上版</span></div>
 </footer>
 <dialog aria-labelledby="how">
 <form method="dialog"><button aria-label="关闭">×</button></form>
 <h2 id="how">从《曲水流觞》开始</h2>
 <p>点「开机拂弦」预览真机开场。左下角先亮起「流觞」朱印，山水随弦声淡入。随时按键或转动旋钮就能接手。</p>
-<p>首次打开选中《曲水流觞》，默认漫游。下次恢复选曲、织体、整曲或漫游和种子，按 PLAY 从引子开始。五秒不操作，上下两栏会淡出。碰一下旋钮或按键即可唤回面板。左边五颗黑键可以选段，试试切到「高潮」，再按住 LFO，让乐队只留主奏。松手，伴奏会跟着原来的拍子回来。</p>
+<p>首次打开选中《曲水流觞》，默认漫游。下次恢复选曲、织体、整曲或漫游和种子，按 PLAY 从引子开始。按 HOME 回到全画，再按打开一屏速查。速查中按 HOME 关闭。播放时静置五秒也会回到全画。碰一下旋钮或按键即可唤回面板。左边五颗黑键可以选段，试试切到「高潮」，再按住 LFO，让乐队只留主奏。松手，伴奏会跟着原来的拍子回来。</p>
 <h3>选曲与配器</h3>
 <dl>
 <dt>PRESETS</dt><dd>《曲水流觞》与十首借古。演奏中预选，下一句换曲并恢复推荐设置。HOME 取消预选。</dd>
 <dt>ALGORITHM</dt><dd>弦歌、长吟、击节。切换后从当前句重奏，保留速度和四个表情值。</dd>
 <dt>MASTER / SELECT</dt><dd>音量 / 速度。上下拖动或滚轮，聚焦后也能用方向键。</dd>
 <dt>K1 – K4</dt><dd>守意、疏密、变化、技法。技法调到零即可关闭。</dd>
-<dt>短按 GLO</dt><dd>切换混音页，转 K1–K4 分别调音量，条越长声音越大。再按一次返回。</dd>
-<dt>按住 GLO</dt><dd>转 K1–K4 换对应的乐器，松开保留。电脑上按住 M 拖动旋钮或滚动滚轮，触屏用另一根手指上下拖动。停播时可试听已开启的声部。换曲或切换织体后恢复推荐配器。</dd>
+<dt>EDIT</dt><dd>按一次调音量，再按换乐器。转 K1–K4 改亮起的那一行，四列对应四个声部。停播时能试听已开启的声部。换曲或切换织体后恢复推荐配器。</dd>
+<dt>GLO</dt><dd>返回守意、疏密、变化、技法，保留音量和乐器。电脑上 Z 对应 EDIT，M 对应 GLO，Esc 对应 HOME。</dd>
 <dt>ENV / FX</dt><dd>轮换一至四声部 / 环境声。默认关闭，可选雨、泉、竹林。</dd>
 </dl>
 <h3>即兴</h3>
@@ -39,7 +39,7 @@
 <dt>白键 / SCL</dt><dd>跟弹五声音阶，OCT 移动八度。开启应答时，播放中弹两个以上的音，松手一拍听回应。电脑键盘 A 到分号可弹十个音。</dd>
 <dt>黑键</dt><dd>从左至右选五段，再往右切换四个声部、恢复合奏。最后一颗触发「拂弦」，随拍向上轻扫八个音。</dd>
 <dt>ARP / SEQ</dt><dd>循环本句 / 切换整曲与漫游。漫游在曲终自动生成下一版。</dd>
-<dt>REC / EDIT</dt><dd>用新种子重奏 / 切回上一版。REC 不录音。</dd>
+<dt>REC</dt><dd>短按用新种子重奏，按住 0.7 秒切回上一版。键盘 R 用法相同。REC 不录音。</dd>
 <dt>SAVE</dt><dd>按两次收藏当前版本。按一次再转 SELECT 浏览，SAVE 取回，HOME 退出。最多八个版本，关机或刷新清空。</dd>
 </dl>
 <p class="fine">流觞 · 开发版 &nbsp; / &nbsp; LS09 · SiZhu bccd19e · Felucca<br>

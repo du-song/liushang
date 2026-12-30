@@ -118,19 +118,85 @@ static void ls_picture(const LS_View *v,int uboot,int idle,uint32_t tick){
             i>=221&&i<=223?ink_table[i]:ls_blend(0,ink_table[i],a);
         ls_open_ui=ls_fade(v->opening,LS_MS(LS_ART_MS),LS_MS(LS_OPEN_MS));
     }
-    ls_clean=idle && v->play && !v->page && !v->glo && !v->toast && !v->thin && !v->listening &&
-             !v->reply && !uboot && v->queuedId<0 && v->queuedBar<0;
+    ls_clean=!uboot&&(v->page==L_ART||v->page==L_HELP||
+             (idle&&v->play&&v->page==L_NORMAL&&!v->toast&&!v->thin&&!v->listening&&
+              !v->reply&&v->queuedId<0&&v->queuedBar<0));
     if(first)ls_reveal=ls_clean?6:0;
     else if(elapsed){
-        int step=elapsed>6?1:(int)elapsed;
+        int step=elapsed>6?(v->page==L_ART?6:1):(int)elapsed;
         ls_reveal=ls_bound(ls_reveal+(ls_clean?step:-2*step),0,6);
     }
+    ls_art_visible=ls_clean&&ls_reveal==6&&v->page==L_NORMAL;
+}
+// Both rows remain visible. The gold edge follows the function of K1-K4.
+static void ls_mixer(const LS_View *v,const uint16_t *p){
+    const LS_Take *c=&v->now;
+    int level=v->page==L_MIX,active=level?216:192;
+    uint16_t amber=0xfd08,paper=p[0],dim=0xb617;
+    ls_box(0,active,240,24,ls_blend(p[4],paper,4));
+    ls_box(0,active+2,3,20,amber);
+    ls_text(6,196,"乐器",0,level?dim:amber);
+    ls_text(6,220,"音量",0,level?amber:dim);
+    for(int i=0;i<4;i++){
+        // The second chair can display the five-character bass name.
+        static const uint8_t centers[4]={61,114,167,215};
+        int x=centers[i],live=i<c->parts&&!(c->muted>>i&1);
+        int adjusting=v->toast&&v->msg==L_KNOB&&i==v->selected;
+        uint16_t base=live?paper:i<c->parts?0x8451:p[1];
+        uint16_t name=level?(live?dim:base):adjusting?amber:base;
+        const char *s=ls_part_name(c,i);
+        int count=0;
+        for(const char *q=s;*q;q++)if((*q&0xc0)!=0x80)count++;
+        int compact=count>3;
+        ls_text(x-count*(compact?11:15)/2,compact?195:193,s,compact?LS_COMPACT:LS_SMALL,name);
+        int size=ls_options(c,i)->count,at=ls_option_index(c,i);
+        for(int j=0;j<size;j++){
+            int here=j==at;
+            ls_box(x+6*j-3*(size-1)-(here?2:1),here?210:211,here?4:2,here?4:2,
+                   here?name:p[1]);
+        }
+        int n=c->level[i],width=n==127?42:n?ls_bound((42*n+63)/127,1,41):0;
+        ls_box(x-21,226,42,4,p[3]);
+        ls_box(x-21,226,width,4,level?(adjusting?amber:base):live?dim:base);
+    }
+}
+
+// One 240px page. Group transport and playing controls in two short columns.
+static void ls_help(void){
+    static const char *const rows[][4]={
+        {"PLAY","播停","GLO","表情"},
+        {"PRESETS","换曲","EDIT","音量"},
+        {"SELECT","速度","再按","乐器"},
+        {"ALGO","织体","ENV","声部"},
+        {"REC","再生","FX","环境"},
+        {"长按REC","上一版","按住LFO","独奏"},
+        {"SAVE","收藏","SCL","应答"},
+        {"ARP","句循环","OCT","八度"},
+        {"SEQ","漫游","MASTER","总音量"},
+        {"白键","跟弹","黑1-5","选段"}
+    };
+    const uint16_t ink=0x0925,light=0xffdb,key=0xf569,rule=0x334b;
+    ls_box(0,0,240,240,ink);
+    ls_box(0,0,240,26,0x11e8);ls_box(0,4,3,18,0xe309);
+    ls_text(8,5,"操作速查",0,light);ls_text(157,5,"HOME 全画",0,light);
+    ls_box(120,31,1,161,rule);
+    ls_box(8,196,224,1,rule);
+    for(int j=0;j<10;j++){
+        int y=30+j*18+(j==9?9:0);
+        if(y>=ls_top+16||y+16<=ls_top)continue;
+        ls_text(6,y,rows[j][0],0,key);ls_text(72,y,rows[j][1],0,light);
+        ls_text(127,y,rows[j][2],0,key);ls_text(192,y,rows[j][3],0,light);
+    }
+    ls_text(6,219,"黑6-9",0,key);ls_text(53,219,"静音",0,light);
+    ls_text(96,219,"10",0,key);ls_text(118,219,"合奏",0,light);
+    ls_text(168,219,"11",0,key);ls_text(190,219,"拂弦",0,light);
 }
 static void ls_draw(const LS_View *v,const LS_Take *choice,int top,uint16_t *buf,int uboot){
     const LS_Take *c=&v->now;
     const uint16_t *p=washes[ls_colors[c->id]];
     const uint16_t ink=p[4],light=p[0],orange=0xfd08,dim=0xa5d5;
     ls_top=top;ls_px=buf;
+    if(v->page==L_HELP&&!uboot){ls_help();return;}
     int border=top<48||top>=192;
     if(v->opening&&!uboot&&(!border||!ls_open_ui)){
         for(int i=0;i<16*240;i++)buf[i]=ls_open_palette[paper[top*240+i]];
@@ -146,7 +212,9 @@ static void ls_draw(const LS_View *v,const LS_Take *choice,int top,uint16_t *buf
         ls_number(197,16,c->bpm,light);
         ls_text(206,16,"BPM",0,light);
     }
-    if(top>=192){
+    if(top>=192&&(v->page==L_MIX||v->page==L_PATCH)){
+        ls_mixer(v,p);
+    }else if(top>=192){
         for(int i=0;i<5;i++){
             int x=10+45*i,here=v->chapter==i;
             uint16_t fg=here?orange:v->queuedBar==ls_cut[i]?0xffff:dim;
@@ -155,27 +223,11 @@ static void ls_draw(const LS_View *v,const LS_Take *choice,int top,uint16_t *buf
             int n=(ls_cut[i+1]-ls_cut[i])*v->length;
             if(i<=v->chapter)ls_box(x,210,here&&!v->done?2+37*((v->bar-ls_cut[i])*v->length+v->step)/n:39,3,here?orange:dim);
         }
-        int picking=v->glo==L_GLO_SELECT,mix=picking||v->page==L_MIX;
         for(int i=0;i<4;i++){
-            int x=4+59*i,active=!mix||(i<c->parts&&!(c->muted>>i&1));
-            uint16_t fg=active?light:i<c->parts?dim:p[1];
-            int n=mix?c->level[i]:c->knob[i];
-            const char *name=mix?ls_part_name(c,i):ls_labels[i];
-            int count=0;
-            for(const char *s=name;*s;s++)if((*s&0xc0)!=0x80)count++;
-            int compact=count>3;
-            if((active||picking)&&v->toast&&v->msg==L_KNOB&&v->selected==i)fg=orange;
-            ls_text(x+27-count*(compact?11:15)/2,compact?218:216,name,compact?LS_COMPACT:LS_SMALL,fg);
-            if(picking){
-                int size=ls_options(c,i)->count,at=ls_option_index(c,i);
-                for(int j=0;j<size;j++){
-                    int here=j==at,r=here?2:1;
-                    ls_box(x+27+7*j-7*(size-1)/2-r,235-r,2*r+1,2*r+1,here?fg:p[1]);
-                }
-                continue;
-            }
-            int max=mix?127:100;
-            int width=n==max?52:n?ls_bound((52*n+max/2)/max,1,51):0;
+            int x=4+59*i,n=c->knob[i];
+            uint16_t fg=v->toast&&v->msg==L_KNOB&&v->selected==i?orange:light;
+            ls_text(x+12,216,ls_labels[i],LS_SMALL,fg);
+            int width=n==100?52:n?ls_bound((52*n+50)/100,1,51):0;
             ls_box(x+1,234,52,3,p[3]);ls_box(x+1,234,width,3,fg);
         }
     }
@@ -185,6 +237,7 @@ static void ls_draw(const LS_View *v,const LS_Take *choice,int top,uint16_t *buf
             buf[i]=ls_blend(buf[i],ink_table[paper[top*240+i]],a);
         return;
     }
+    if(v->page==L_ART&&!uboot)return;
     if(v->page==L_BOOK&&!uboot){
         ls_box(9,57,222,94,ink);ls_box(9,57,3,94,orange);
         ls_text(22,65,v->pick?"取回收藏":"收藏当前版本",0,orange);
@@ -212,7 +265,6 @@ static void ls_draw(const LS_View *v,const LS_Take *choice,int top,uint16_t *buf
         case L_FLOW:a=v->flow?"漫游":"整曲";break;
         case L_END:a="曲终";break;
         case L_OCT:a="八度";b=v->oct<0?"-1":v->oct?"+1":"0";break;
-        case L_CANCEL:a="已取消";break;
         case L_NEW:a="重新演绎";break;
         case L_CASCADE:a="拂弦";break;
         case L_MUTED:

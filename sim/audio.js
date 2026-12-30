@@ -13,7 +13,7 @@ function synth(module,seed,send,mode=0){
    const ptr=s.part_name(i)
    return bytes.slice(ptr,bytes.indexOf(0,ptr))
   }):null
-  send({lcd,state,names},[lcd.buffer])
+  send({lcd,state,names,full:!!s.status(38)},[lcd.buffer])
  }
  function input([kind,id,value]){
   if(kind===3)target=value/100

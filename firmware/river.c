@@ -10,10 +10,9 @@ typedef struct { uint16_t index; uint8_t length,count,lead; } LS_Line;
 
 enum { L_FX, L_SCL, L_ENV, L_LFO, L_EDIT, L_GLO, L_HOME, L_SAVE, L_ARP,
        L_SEQ, L_PLAY, L_REC, L_DOWN, L_UP };
-enum { L_NORMAL, L_MIX, L_BOOK };
-enum { L_GLO_UP,L_GLO_TAP,L_GLO_SELECT };
+enum { L_NORMAL, L_MIX, L_BOOK, L_PATCH, L_ART, L_HELP };
 enum { L_NONE,L_AMB,L_RESPONSE,L_SIZE,L_LAST,L_SAVED,L_PHRASE,L_FLOW,L_MUTED,
-       L_END,L_OCT,L_CANCEL,L_CASCADE,L_TEMPO,L_NEW,L_RECALL,L_KNOB };
+       L_END,L_OCT,L_CASCADE,L_TEMPO,L_NEW,L_RECALL,L_KNOB };
 typedef struct {
     uint32_t seed;
     uint8_t id,palette,bpm,parts,knob[4],level[4],muted,patch[4];
@@ -24,14 +23,14 @@ typedef struct {
     uint8_t page,play,loop,flow,thin,answer,ambient,bar,step,length,chapter,lead;
     uint8_t note[4],flash[4],msg,msgValue,selected,slots,pick,done;
     int8_t oct,queuedId,queuedBar;
-    uint8_t listening,reply,glo;
+    uint8_t listening,reply;
     uint32_t toast,opening;
 } LS_View;
 typedef struct {
     LS_View v;
     LS_Take previous,book[8];
     uint32_t random,grid,clock,interval,blink;
-    uint32_t gloTime,audition;
+    uint32_t recTime,audition;
     uint8_t auditionPart;
     uint8_t hasPrev,loaded,off[4],sounding[4],idx,last,turn;
     uint8_t input[8],n,delay,echo,cascade,heldKey[16],lastWhite,live;
@@ -39,6 +38,13 @@ typedef struct {
     LS_Line line;
 } LS_Player;
 static LS_Player ls;
+// Last automatic fade completed on the LCD. Checking only the idle timer
+// here would fail because the scan that presses HOME also resets it.
+static volatile uint8_t ls_art_visible;
+static void ls_wake(void){
+    if(ls.v.page==L_ART||ls.v.page==L_HELP)ls.v.page=L_NORMAL;
+    ls_art_visible=0;
+}
 static const uint8_t ls_white[16]={0,2,4,6,7,9,11,12,14,16,18,19,21,23,24,26};
 static const uint8_t ls_black[11]={1,3,5,8,10,13,15,17,20,22,25};
 static const uint8_t ls_ambience[]={0,2,6,1};
@@ -287,7 +293,7 @@ enum { LS_SEAL_MS=280, LS_ART_MS=1480, LS_OPEN_MS=2080 };
 static void ls_opening_start(void){
     LS_View *v=&ls.v;
     if(v->opening||v->play||v->page||v->whites||v->reply||v->listening||ls.live||ls.cascade)return;
-    if(v->glo)return;
+    if(ls.recTime)return;
     ls_audition_stop();
     ls.cascade=9;v->opening=1;
 }
@@ -345,7 +351,12 @@ static void ls_grid(void){
 }
 static void ls_tick(uint32_t frames){
     LS_View *v=&ls.v;
-    if(v->glo==L_GLO_TAP&&(ls.gloTime+=frames)>=LS_MS(350))v->glo=L_GLO_SELECT;
+    // REC starts at one so zero always means release has no work to do.
+    if(ls.recTime&&(ls.recTime+=frames)>LS_MS(700)){
+        ls.recTime=0;
+        if(ls.hasPrev){ls_change(ls.previous);ls_tip(L_LAST,0);}
+        else ls_tip(L_LAST,1);
+    }
     ls_audition_tick(frames);
     if(v->toast){if(v->toast<=frames)v->toast=v->msg=0;else v->toast-=frames;}
     ls.blink+=frames;
@@ -381,7 +392,7 @@ static void ls_mute(int t){
 static void ls_pad(int k,int down){
     LS_View *v=&ls.v;
     if(k<0||k>=27)return;
-    if(down){ls_opening_skip();ls_audition_stop();}
+    if(down){ls_wake();ls_opening_skip();ls_audition_stop();}
     for(int j=0;j<11;j++)if(k==ls_black[j]){
         if(!down)return;
         if(j<5)ls_seek(ls_cut[j]);
@@ -416,7 +427,7 @@ static void ls_turn(int encoder,int delta){
     LS_View *v=&ls.v;
     LS_Take *c=&v->now;
     if(!delta||encoder<0||encoder>6)return;
-    ls_opening_skip();ls_audition_stop();
+    ls_wake();ls_opening_skip();ls_audition_stop();
     delta=ls_bound(delta,-64,64);
     if(v->page==L_BOOK){
         v->pick=ls_wrap(v->pick+delta,v->slots+1);return;
@@ -434,8 +445,7 @@ static void ls_turn(int encoder,int delta){
         v->toast=0;
     }else{
         int i=encoder-3;
-        if(v->glo){
-            v->glo=L_GLO_SELECT;
+        if(v->page==L_PATCH){
             ls_choose_part(i,delta);
         }else if(v->page==L_MIX){
             c->level[i]=ls_bound(c->level[i]+2*delta,0,127);
@@ -448,30 +458,30 @@ static void ls_turn(int encoder,int delta){
 }
 static void ls_button(int b,int down){
     LS_View *v=&ls.v;
-    if(down){ls_opening_skip();ls_audition_stop();}
-    if(b==L_GLO){
-        // Any K detent claims the hold immediately, even before the hint appears.
-        if(down){
-            if(v->page!=L_BOOK&&!v->glo){
-                v->glo=L_GLO_TAP;ls.gloTime=0;v->toast=0;
-            }
-        }else if(v->glo){
-            if(v->glo==L_GLO_TAP)v->page=v->page==L_MIX?L_NORMAL:L_MIX;
-            v->glo=L_GLO_UP;
-            if(v->msg==L_KNOB)v->toast=0;
-        }
-        return;
-    }
     if(b==L_LFO){
         v->thin=down;
         if(down)for(int t=0;t<4;t++)if(t!=v->lead)ls_quiet(t);
     }
-    if(!down)return;
-    if(b==L_HOME||b==L_SAVE)v->glo=L_GLO_UP;
+    if(!down){
+        if(b==L_REC&&ls.recTime){
+            ls.recTime=0;
+            ls_regen();
+        }
+        return;
+    }
+    ls_opening_skip();ls_audition_stop();
+    if(b!=L_REC)ls.recTime=0;
     if(b==L_HOME){
-        if(v->queuedId>=0||v->queuedBar>=0)ls_tip(L_CANCEL,0);
-        else v->toast=0;
-        v->page=L_NORMAL;v->queuedId=v->queuedBar=-1;return;
+        int full=v->page==L_ART||(v->page==L_NORMAL&&ls_art_visible);
+        v->page=full?L_HELP:L_ART;
+        v->toast=0;v->queuedId=v->queuedBar=-1;
+        return;
+    }
+    ls_wake();
+    if(b==L_GLO||b==L_EDIT){
+        v->page=b==L_GLO?L_NORMAL:v->page==L_MIX?L_PATCH:L_MIX;
+        v->toast=0;
+        return;
     }
     if(b==L_SAVE){
         if(v->page!=L_BOOK){v->page=L_BOOK;v->pick=0;return;}
@@ -498,10 +508,6 @@ static void ls_button(int b,int down){
         for(int i=v->now.parts;i<4;i++)ls_quiet(i);
         if(v->lead>=v->now.parts)v->lead=0;
         ls_tip(L_SIZE,v->now.parts);break;
-    case L_EDIT:
-        if(ls.hasPrev){ls_change(ls.previous);ls_tip(L_LAST,0);}
-        else ls_tip(L_LAST,1);
-        break;
     case L_ARP:v->loop^=1;ls_tip(L_PHRASE,v->loop);break;
     case L_SEQ:v->flow^=1;ls_tip(L_FLOW,v->flow);break;
     case L_PLAY:
@@ -514,13 +520,13 @@ static void ls_button(int b,int down){
             v->play=1;v->toast=0;
         }
         break;
-    case L_REC:ls_regen();break;
+    case L_REC:if(!ls.recTime)ls.recTime=1;break;
     case L_DOWN:case L_UP:
         v->oct=ls_bound(v->oct+(b==L_DOWN?-1:1),-1,1);ls_tip(L_OCT,v->oct+1);break;
     }
 }
 static void ls_init(uint32_t seed,uint32_t mode){
-    static const LS_Player blank;ls=blank;
+    static const LS_Player blank;ls=blank;ls_art_visible=0;
     ls.random=seed;ls.v.now.seed=seed;ls.v.answer=1;
     if(!ls_valid_mode(mode))mode=ls_mode(0,ls_default[0],1);
     ls.v.flow=(mode>>6)&1;
@@ -538,7 +544,8 @@ static uint32_t ls_lamps(const LS_View *v){
     return keys;
 }
 static uint32_t ls_buttons(const LS_View *v){
-    return (!!v->ambient)|(v->answer<<1)|(v->thin<<3)|((v->page==L_MIX||v->glo)<<5)|
+    return (!!v->ambient)|(v->answer<<1)|(v->thin<<3)|((v->page==L_MIX||v->page==L_PATCH)<<L_EDIT)|
+        ((v->page==L_NORMAL)<<L_GLO)|((v->page==L_HELP)<<L_HOME)|
         ((v->page==L_BOOK)<<7)|(v->loop<<8)|(v->flow<<9)|(v->play<<10)|
         ((v->oct<0)<<12)|((v->oct>0)<<13);
 }

@@ -35,3 +35,18 @@ function png(frames){
 }
 fs.writeFileSync('.build/river.png',png([frame(7,true)]))
 fs.writeFileSync('.build/screens.png',png([frame(0,false),frame(1,true),frame(3,true),frame(10,true)]))
+
+// Capture the two EDIT rows and the HOME guide from the same device state.
+function controls(){
+ const p=new WebAssembly.Instance(moduleData,{wasi_snapshot_preview1:{random_get:()=>0}}).exports
+ p._initialize()
+ p.boot(0x534f4e47,0x4c530100|10|2<<4)
+ const tap=id=>{p.input(1,id,1);p.input(1,id,0)}
+ const read=()=>new Uint16Array(p.memory.buffer,p.display(),240*240).slice()
+ tap(4);const volume=read()
+ tap(4);const instrument=read()
+ tap(6);p.advance(44100);read()
+ tap(6)
+ return png([volume,instrument,read()])
+}
+fs.writeFileSync('.build/controls.png',controls())

@@ -22,7 +22,7 @@ EX void input(int kind,int id,int value){
     if(kind==0)ls_turn(id,value);
     else if(kind==1)ls_button(id,value);
     else if(kind==2)ls_pad(id,value);
-    else if(kind==3)ls_opening_skip();
+    else if(kind==3){ls_wake();ls_opening_skip();}
     else if(kind==4&&value)ls_opening_start();
 }
 EX uint16_t *display(void){
@@ -50,10 +50,11 @@ EX uint32_t status(int index){
     case 22:return ls.live;
     case 23:return ls.cascade;
     case 24:case 25:case 26:case 27:return v->now.level[index-24];
-    case 28:return v->glo==L_GLO_SELECT;
+    case 28:return v->page==L_PATCH;
     case 29:case 30:case 31:case 32:return v->now.patch[index-29];
     case 33:return ls.audition;
     case 34:case 35:case 36:case 37:return ls.sounding[index-34];
+    case 38:return ls_art_visible;
     default:return 0;
     }
 }

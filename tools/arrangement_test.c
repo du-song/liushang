@@ -79,7 +79,7 @@ static void pedal_controls(void){
     ls_turn(4,-64);advance();assert(!key[1]);
     ls_turn(4,40);advance();assert(key[1]==41);
     ls_turn(6,-64);advance();advance();assert(!control[1][3]&&!control[1][1]);
-    ls_button(L_GLO,1);ls_turn(4,-1);ls_button(L_GLO,0);
+    ls_button(L_EDIT,1);ls_button(L_EDIT,1);ls_turn(4,-1);ls_button(L_GLO,1);
     assert(!key[1]&&ls.v.now.patch[1]==20);
     int gaps=0;
     for(int j=0;j<130;j++){
@@ -150,7 +150,7 @@ static void live_edits(void){
         begin(p==2?8:p==1?9:7,p,509);
         for(int j=0;j<350;j++){
             if(!(j%13))ls_button(L_ENV,1);
-            if(!(j%23)){ls_button(L_GLO,1);ls_turn(3+j%4,1);ls_button(L_GLO,0);}
+            if(!(j%23)){ls_button(L_EDIT,1);ls_button(L_EDIT,1);ls_turn(3+j%4,1);ls_button(L_GLO,1);}
             if(!(j%31))ls_turn(6,(j/31)%2?64:-64);
             advance();
             int lead=ls.v.lead;
