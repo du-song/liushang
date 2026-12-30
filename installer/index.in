@@ -6,41 +6,144 @@
 <title>流觞 · FM-1 固件安装</title>
 <link rel="icon" href="data:,">
 <style>
-*{box-sizing:border-box}body{background:#eeeee6;color:#172e2d;font:15px/1.7 system-ui,sans-serif;margin:0;display:grid;place-items:center;min-height:100dvh;padding:30px}main{max-width:850px;width:100%}
-header,footer{display:flex;justify-content:space-between;align-items:center;gap:14px;flex-wrap:wrap}
-header{font:600 12px/1.4 monospace;letter-spacing:.10em;padding-bottom:16px;color:#526760}
-section{display:grid;grid-template-columns:40% 60%;background:#fcfcf7;box-shadow:0 14px 36px #132a2410;border-radius:10px;overflow:hidden}
-aside{background:#142f30;color:#f5f1de;padding:38px 30px;display:flex;flex-direction:column;justify-content:center;align-items:center}
-h1{margin:0 0 22px;font:normal 38px/1.3 "Songti SC","Noto Serif CJK SC",serif;letter-spacing:6px}em{font:15px Georgia,serif;letter-spacing:2px}img{width:min(100%,240px);display:block;outline:1px solid #fcfcf738;outline-offset:6px}
-aside small{margin-top:22px;color:#aac3b6;letter-spacing:3px}
-article{padding:34px 40px}h2{font-size:24px;font-weight:600;margin:0 0 8px}p{margin:0 0 18px}
-#state{background:#edf1e9;padding:12px 16px;border-radius:6px;overflow-wrap:anywhere}
-#state.bad{color:#972e19;background:#fcf0e7}progress{width:100%;accent-color:#215849;height:9px}
-label{display:block;margin-bottom:12px;font-size:14px}input[type=checkbox]{width:17px;height:17px;vertical-align:middle;accent-color:#215449}button{cursor:pointer;line-height:1.5;font-family:inherit;font-size:16px;font-weight:600;background:#1e5150;color:white;border:0;padding:13px 18px;width:100%;border-radius:6px}
-button:hover:not(:disabled){background:#163e3c}button:disabled{opacity:.46;cursor:default}button.alt{padding:10px;background:none;color:#235049;font-weight:400;font-size:14px}button.alt:hover{color:white}summary{cursor:pointer}details{border-top:1px solid #d7dfd6;margin-top:20px;padding-top:15px;font-size:14px}details p{margin:10px 0}input[type=file]{max-width:100%}
-a{color:inherit;text-underline-offset:3px}footer{color:#526760;font-size:12px;padding:16px 0}footer span{display:flex;gap:18px}code{font-size:12px}small{font-size:13px}#warning{color:#864324;font-size:13px;margin-top:12px;margin-bottom:0} [hidden]{display:none!important}
-@media(max-width:700px){body{padding:16px}section{display:block}article{padding:24px}aside{display:grid;grid-template-columns:1fr 96px;padding:22px 28px;justify-items:start}h1{font-size:31px;line-height:1.15;margin:0}em{display:block;margin-top:8px}img{grid-area:1/2/3/3}aside small{margin-top:7px;font-size:11px}footer{gap:6px}}
+*{box-sizing:border-box}
+:root{--ink:#173936;--soft:#52675e;--red:#a34229;--line:#dde2d8;--paper:#fffef8}
+body{margin:0;background:#eeeee5;color:var(--ink);font:16px/1.5 system-ui,"PingFang SC","Microsoft Yahei","Noto Sans CJK SC",sans-serif;display:flex;min-height:100vh;min-height:100dvh;padding:20px 3vw}
+main{width:min(1160px,100%);margin:auto}
+header,footer,footer span,.heading{display:flex;justify-content:space-between;align-items:center;gap:16px}
+header{margin-bottom:17px}
+h1,h2,h3,p,dl,dd{margin:0}
+h1{display:flex;align-items:baseline;gap:11px;font:600 35px/1.2 "Songti SC","Noto Serif CJK SC",serif;letter-spacing:.12em}
+em{font:21px Georgia,serif;letter-spacing:.03em}
+.model,dt{font:600 14px/1.4 ui-monospace,"SFMono-Regular",Consolas,monospace}
+.model{letter-spacing:.05em;color:var(--soft)}
+.sheet{display:grid;grid-template-columns:31% minmax(0,1fr);background:var(--paper);border-radius:12px;overflow:hidden;box-shadow:0 12px 36px #1735300e}
+article{background:#123634;color:#fffbea;min-width:0}
+img{display:block;width:100%;height:clamp(115px,18vh,165px);object-fit:cover;object-position:50% 48%}
+.setup{padding:24px clamp(20px,2.2vw,32px);font-size:16px;color:#e4ebe0}
+h2{font-size:23px;font-weight:600;line-height:1.35}
+.setup h2{color:#fffbea;margin-bottom:8px}
+#state{margin:16px 0 10px;color:#b9d2c3;overflow-wrap:anywhere;font-size:14px}
+#state.bad{color:#ffc5aa}
+progress{width:100%;accent-color:#ebad6f;height:10px;margin-bottom:8px}
+label{display:block;margin-bottom:12px}
+input[type=checkbox]{width:17px;height:17px;vertical-align:middle;accent-color:#a34229}
+button{cursor:pointer;font-family:inherit;font-size:16px;font-weight:600;line-height:1.45;background:#fff4d9;color:#123634;border:0;padding:11px 16px;width:100%;border-radius:6px}
+button:hover:not(:disabled){background:#ffdfaa}button:disabled{opacity:.5;cursor:default}
+button.alt{padding:8px;background:none;color:#f4f7ee;font-size:14px;font-weight:400}
+button.alt:hover:not(:disabled){background:#29514d}
+summary{cursor:pointer}
+details{border-top:1px solid #ffffff30;margin-top:16px;padding-top:12px}
+details p{margin:9px 0}input[type=file]{max-width:100%}
+a{color:inherit;text-underline-offset:3px}
+a:focus-visible,button:focus-visible,summary:focus-visible{outline:3px solid #dc884d;outline-offset:3px}
+#warning{color:#ffdbb4;font-size:14px;margin-top:13px}
+.guide{padding:26px clamp(22px,2.65vw,36px) 22px;display:flex;flex-direction:column;justify-content:space-between;gap:19px;min-width:0}
+.heading a{font-size:14px;text-decoration:none;color:#28655c}
+.heading a:hover{text-decoration:underline}
+.groups{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:clamp(20px,2.5vw,38px)}
+h3{font-size:14px;color:var(--red);letter-spacing:.12em;border-bottom:1px solid var(--line);padding-bottom:8px;margin-bottom:6px}
+dl{display:grid;grid-template-columns:max-content minmax(0,1fr);column-gap:clamp(11px,1.35vw,18px);align-items:baseline;font-size:16px}
+dt{white-space:nowrap;color:var(--ink)}
+dt span{color:var(--red);font:500 14px/1.5 system-ui,sans-serif;letter-spacing:.03em}
+dd{color:#3d514c;padding:5px 0}
+.keys{border-top:1px solid var(--line);padding-top:11px}
+.keys dt{font-family:inherit;font-weight:600}
+.keys b{font-weight:600;color:var(--red);white-space:nowrap}
+.keys dd{padding:4px 0}
+footer{color:var(--soft);font-size:13px;margin-top:15px;flex-wrap:wrap}
+footer span{flex-wrap:wrap}
+[hidden]{display:none!important}
+@media(max-height:780px),(max-width:1160px){
+ body{padding:14px 2vw}header{margin-bottom:12px}h1{font-size:30px}h2{font-size:21px}
+ .setup{padding:20px 22px}.guide{padding:21px 25px 18px;gap:15px}
+ img{height:clamp(90px,16vh,126px)}
+ dd{padding:4px 0}.keys{padding-top:9px}.keys dd{padding:3px 0}
+ .groups{gap:22px}footer{margin-top:12px}
+}
+@media(min-width:901px) and (max-height:675px){
+ body{padding:10px 2vw}.setup{padding:16px 20px}.guide{padding:16px 22px;gap:11px}
+ dd{padding:3px 0}.keys dd{padding:2px 0}h3{margin-bottom:4px;padding-bottom:6px}
+ #state,details{margin-top:10px}details{padding-top:9px}
+}
+@media(min-width:901px) and (max-width:1100px){dl,.setup{font-size:15px}}
+@media(max-width:1000px){.guide{padding:18px}.groups{gap:14px}dl{column-gap:10px}.setup{padding:18px}}
+@media(max-width:900px){
+ body{padding:18px}main{max-width:740px}.sheet{display:block}
+ .guide,.setup{padding:22px}img{height:112px;object-position:50% 44%}
+ .groups{gap:24px}dl{font-size:15px}footer{gap:8px}
+}
+@media(max-width:650px){
+ body{padding:13px}.guide,.setup{padding:18px}.groups{grid-template-columns:1fr;gap:16px}
+ dl{grid-template-columns:104px minmax(0,1fr)}.keys{grid-template-columns:68px minmax(0,1fr)}
+ .keys dd{padding:6px 0}dd{padding:5px 0}h1{font-size:28px}em{font-size:17px}
+ .model{font-size:12px}img{height:100px}footer{font-size:12px}
+}
+@media(max-width:370px){em{display:none}dl{grid-template-columns:88px minmax(0,1fr)}}
 </style>
 <main>
-<header><span>LIUSHANG &nbsp; / &nbsp; FM-1</span><span>LS06 &nbsp; · &nbsp; SiZhu bccd19e</span></header>
-<section>
-<aside><h1>流觞 <em>Liushang</em></h1><img alt="《流水》全屏画面" src="data:image/png;base64,__ART__"><small>流 水　·　引 子</small></aside>
-<article>
-<h2>安装流觞 LS06</h2>
-<p>把一台 FM-1 用 USB 数据线接到电脑，停止播放，关闭其他 MIDI 软件。使用桌面版 Chrome 或 Edge，允许访问 MIDI 设备。</p>
-<p id="state" role="status">固件已内置。首次连接只读取设备信息。</p>
-<progress id="bar" max="1" value="0" hidden></progress>
+<header><h1>流觞 <em>Liushang</em></h1><span class="model">FM-1 &nbsp; / &nbsp; LS07</span></header>
+<div class="sheet">
+<article aria-labelledby="install">
+<img alt="《流水》引子" src="data:image/png;base64,__ART__">
+<div class="setup">
+<h2 id="install">安装流觞 LS07</h2>
+<p>用桌面版 Chrome 或 Edge 打开。停播并关闭其他 MIDI 软件，用 USB 数据线连接一台 FM-1。</p>
+<p id="state" role="status">允许 MIDI 访问，首次连接只读。</p>
+<progress id="bar" aria-label="备份或写入进度" max="1" value="0" hidden></progress>
 <label id="safety" hidden><input type="checkbox" id="ack"> <span id="note"></span></label>
 <button id="go" type="button">连接 FM-1</button>
 <button id="again" type="button" class="alt" hidden>重新连接</button>
-<p id="warning">开发版，尚未实机验证。切换固件可能重置工程和采样。重启时会响起拂弦，请先备份并调低总音量。写入时保持供电和 USB 连接。</p>
-<details id="return"><summary>切回丝竹 SZ53</summary>
-<p>选择 <a href="https://github.com/du-song/fm1-sizhu/releases/download/sizhu-0053/sizhu-sz0053.fwsc" target="_blank" rel="noopener">官方 SZ53 固件</a>。本页核对文件后可从流觞切回丝竹。工程需另行恢复。</p>
+<p id="warning">开发版，未实机验证。工程和采样可能重置，先备份并调低音量。写入时勿断电或拔线。</p>
+<details id="return"><summary>切回丝竹 SZ53 与设备维护</summary>
+<p>选择<a href="https://github.com/du-song/fm1-sizhu/releases/download/sizhu-0053/sizhu-sz0053.fwsc" target="_blank" rel="noopener">官方 SZ53 固件</a>。安装后需另行恢复工程。</p>
 <input id="file" type="file" accept=".fwsc" aria-label="选择丝竹 SZ53 固件">
-<button id="reset" class="alt" hidden>改为安装流觞</button></details>
+<button id="reset" class="alt" hidden>改为安装流觞</button>
+<p>两个 OCT 键一起按住开机可校准面板。开机后同时按住 5 秒进入 UBOOT 恢复模式。正常安装无需进入。</p></details>
+</div>
 </article>
+<section class="guide" aria-labelledby="guide">
+<div class="heading"><h2 id="guide">操作速查</h2><a id="sim" href="Liushang-FM1.html" target="_blank" rel="noopener" hidden>面板模拟器 ↗</a></div>
+<div class="groups">
+<section>
+<h3>演奏与选曲</h3>
+<dl>
+<dt>PLAY</dt><dd>播放或暂停</dd>
+<dt>MASTER</dt><dd>总音量</dd>
+<dt>PRESETS</dt><dd>换曲，演奏中下一句生效</dd>
+<dt>SELECT</dt><dd>调速度，40–160 BPM</dd>
+<dt>REC</dt><dd>保留设置，生成新版本</dd>
+<dt>EDIT</dt><dd>回到上一版</dd>
+<dt>ARP</dt><dd>循环当前乐句</dd>
+<dt>SEQ</dt><dd>整曲播完即停，漫游续奏</dd>
+<dt>HOME</dt><dd>取消预选或返回</dd>
+</dl>
 </section>
-<footer><span>离线运行　备份仅保存在本机</span><span><a href="https://sizhu.rollingcode.org/zh-hans/firmware/" target="_blank" rel="noopener">丝竹备份与恢复</a><a href="https://github.com/du-song/fm1-liushang" target="_blank" rel="noopener">源码与许可</a></span></footer>
+<section>
+<h3>配器与表情</h3>
+<dl>
+<dt>ALGORITHM</dt><dd>丝竹、长音、击节</dd>
+<dt>ENV</dt><dd>轮换 1–4 个声部</dd>
+<dt>K1–K4</dt><dd>守意、疏密、变化、技法</dd>
+<dt>GLO <span>短按</span></dt><dd>切换混音，转 K1–K4 调音量</dd>
+<dt>GLO <span>按住</span></dt><dd>转 K1–K4 换乐器，松开保留</dd>
+<dt>LFO <span>按住</span></dt><dd>只留主奏，松开恢复</dd>
+<dt>SCL</dt><dd>切换应答，弹两音停一拍</dd>
+<dt>FX</dt><dd>雨声、泉水、竹林、关闭</dd>
+<dt>OCT − / +</dt><dd>降低或升高八度</dd>
+</dl>
+</section>
+</div>
+<dl class="keys">
+<dt>画面</dt><dd>播放中静置 5 秒看全画。按键或转旋钮可唤回面板，也能跳过开机拂弦</dd>
+<dt>白键</dt><dd>弹五声音阶，临时接管第一声部</dd>
+<dt>黑键 1–5</dt><dd>从左到右选引子、呈示、变奏、高潮、回归。再按一次取消预选</dd>
+<dt>黑键 6–11</dt><dd><b>6–9</b> 分别静音或恢复四个声部　<b>10</b> 恢复合奏　<b>11</b> 拂弦</dd>
+<dt>SAVE</dt><dd>按两次收藏。按一次后转 SELECT，再按取回。可存 8 版，关机清空</dd>
+</dl>
+</section>
+</div>
+<footer><span>备份只存本机　·　SiZhu bccd19e</span><span><a href="https://sizhu.rollingcode.org/zh-hans/firmware/" target="_blank" rel="noopener">备份与恢复</a><a href="https://github.com/du-song/fm1-liushang" target="_blank" rel="noopener">源码与许可</a></span></footer>
 </main>
 <script>
 'use strict';

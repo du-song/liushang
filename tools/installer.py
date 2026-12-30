@@ -8,7 +8,7 @@ import re
 root = Path(__file__).resolve().parents[1]
 src = root/'installer'
 output = root/'dist'
-fw = output/'liushang-ls06.fwsc'
+fw = output/'liushang-ls07.fwsc'
 digest = sha256(fw.read_bytes()).hexdigest()
 if (output/'SHA256SUMS').read_text().split() != [digest, fw.name]:
     raise SystemExit('Mismatched firmware checksum')

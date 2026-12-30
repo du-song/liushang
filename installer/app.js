@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 const $=id=>document.getElementById(id)
-const lsTarget={title:'流觞 LS06',product:'FM-1_76830006',hash:lsHash,bytes:lsBytes}
+const lsTarget={title:'流觞 LS07',product:'FM-1_76830007',hash:lsHash,bytes:lsBytes}
 const szTarget={title:'丝竹 SZ53',product:'FM-1_89640053',
   hash:'955fab53c96aebdb68875cd58f10104a0ad4841653a897a33f4057135e43b68f'}
 let target=lsTarget, stage='connect', device, access, busy=false, writing=false
@@ -12,7 +12,7 @@ function say(text,fraction,error=false){
   if(fraction!=null)$('bar').value=fraction
 }
 function paint(){
-  document.querySelector('h2').textContent='安装'+target.title
+  $('install').textContent='安装'+target.title
   const confirm=stage==='confirm'
   $('safety').hidden=!confirm
   $('go').textContent=busy?'正在处理…':stage==='backup'?'备份到本机':
@@ -82,8 +82,8 @@ async function connect(){
     reset()
     return
   }
-  const liushang=identity===lsTarget.product||['FM-1_76830001','FM-1_76830002','FM-1_76830003','FM-1_76830004','FM-1_76830005'].includes(identity)
-  check(target===lsTarget||loader||liushang,'仅可从流觞 LS01 至 LS06 切回丝竹 SZ53。')
+  const liushang=identity===lsTarget.product||['FM-1_76830001','FM-1_76830002','FM-1_76830003','FM-1_76830004','FM-1_76830005','FM-1_76830006'].includes(identity)
+  check(target===lsTarget||loader||liushang,'仅可从流觞 LS01 至 LS07 切回丝竹 SZ53。')
   say(identity+'　→　'+target.title)
   if(loader)ready('我确认上次中断时写入的是同一个'+target.title+'固件包。')
   else if(liushang)ready('我已记录需要保留的流觞版本。切换后本次收藏会清空。')
@@ -168,5 +168,6 @@ $('file').onchange=()=>run(async()=>{
   say('官方 SZ53 文件校验通过，请连接当前运行流觞的 FM-1。')
 })
 $('reset').onclick=()=>{target=lsTarget;reset();say('已切回内置的流觞固件。')}
+$('sim').hidden=!/^https?:$/.test(window.location?.protocol)
 window.onbeforeunload=e=>{if(writing){e.preventDefault();e.returnValue=''}}
 paint()

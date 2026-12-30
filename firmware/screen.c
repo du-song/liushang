@@ -20,7 +20,7 @@ static const char *const ls_instruments[54]={
 };
 static const char *ls_part_name(const LS_Take *c,int t){
     // Read only the frame snapshot. The ISR can change the take between stripes.
-    const uint8_t *patch=ls_sets[c->id*3+c->palette].patch;
+    const uint8_t *patch=c->patch;
     if(t<2&&patch[0]==6&&patch[1]==6)return t?"伴阮":"主阮";
     const char *s=ls_instruments[patch[t]];
     return s?s:"-";
@@ -118,7 +118,7 @@ static void ls_picture(const LS_View *v,int uboot,int idle,uint32_t tick){
             i>=221&&i<=223?ink_table[i]:ls_blend(0,ink_table[i],a);
         ls_open_ui=ls_fade(v->opening,LS_MS(LS_ART_MS),LS_MS(LS_OPEN_MS));
     }
-    ls_clean=idle && v->play && !v->page && !v->toast && !v->thin && !v->listening &&
+    ls_clean=idle && v->play && !v->page && !v->glo && !v->toast && !v->thin && !v->listening &&
              !v->reply && !uboot && v->queuedId<0 && v->queuedBar<0;
     if(first)ls_reveal=ls_clean?6:0;
     else if(elapsed){
@@ -155,16 +155,25 @@ static void ls_draw(const LS_View *v,const LS_Take *choice,int top,uint16_t *buf
             int n=(ls_cut[i+1]-ls_cut[i])*v->length;
             if(i<=v->chapter)ls_box(x,210,here&&!v->done?2+37*((v->bar-ls_cut[i])*v->length+v->step)/n:39,3,here?orange:dim);
         }
+        int picking=v->glo==L_GLO_SELECT,mix=picking||v->page==L_MIX;
         for(int i=0;i<4;i++){
-            int x=4+59*i,mix=v->page==L_MIX,active=!mix||(i<c->parts&&!(c->muted>>i&1));
+            int x=4+59*i,active=!mix||(i<c->parts&&!(c->muted>>i&1));
             uint16_t fg=active?light:i<c->parts?dim:p[1];
             int n=mix?c->level[i]:c->knob[i];
             const char *name=mix?ls_part_name(c,i):ls_labels[i];
             int count=0;
             for(const char *s=name;*s;s++)if((*s&0xc0)!=0x80)count++;
             int compact=count>3;
-            if(active&&v->toast&&v->msg==L_KNOB&&v->selected==i)fg=orange;
+            if((active||picking)&&v->toast&&v->msg==L_KNOB&&v->selected==i)fg=orange;
             ls_text(x+27-count*(compact?11:15)/2,compact?218:216,name,compact?LS_COMPACT:LS_SMALL,fg);
+            if(picking){
+                int size=ls_options(c,i)->count,at=ls_option_index(c,i);
+                for(int j=0;j<size;j++){
+                    int here=j==at,r=here?2:1;
+                    ls_box(x+27+7*j-7*(size-1)/2-r,235-r,2*r+1,2*r+1,here?fg:p[1]);
+                }
+                continue;
+            }
             int max=mix?127:100;
             int width=n==max?52:n?ls_bound((52*n+max/2)/max,1,51):0;
             ls_box(x+1,234,52,3,p[3]);ls_box(x+1,234,width,3,fg);

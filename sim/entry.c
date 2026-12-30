@@ -50,6 +50,10 @@ EX uint32_t status(int index){
     case 22:return ls.live;
     case 23:return ls.cascade;
     case 24:case 25:case 26:case 27:return v->now.level[index-24];
+    case 28:return v->glo==L_GLO_SELECT;
+    case 29:case 30:case 31:case 32:return v->now.patch[index-29];
+    case 33:return ls.audition;
+    case 34:case 35:case 36:case 37:return ls.sounding[index-34];
     default:return 0;
     }
 }

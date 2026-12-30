@@ -84,6 +84,70 @@ const partNames=c=>Array.from({length:4},(_,i)=>{
  return mem.toString('utf8',start,mem.indexOf(0,start))
 })
 const levels=c=>[24,25,26,27].map(c.status)
+const patches=c=>[29,30,31,32].map(c.status)
+const tap=(c,id)=>{c.input(1,id,1);c.input(1,id,0)}
+const choose=(c,t,delta)=>{
+ c.input(1,5,1);c.input(0,t+3,delta)
+ assert(c.status(28))
+ c.input(1,5,0);assert(!c.status(28))
+}
+const instruments=new Set()
+for(let id=0;id<11;id++)for(let pal=0;pal<3;pal++){
+ const c=panel(57,0x4c530140|pal<<4|id)
+ const initial=patches(c),unchanged=()=>[0,2,3,4,5,6,7,8,9,14,15,16,17,18,24,25,26,27].map(c.status)
+ const choices=[[5,4,3,5],[5,7,3,5],[5,4,6,3]][pal]
+ for(const page of [0,1]){
+  if(page)tap(c,5)
+  assert.equal(c.status(9),page)
+  const snapshot=unchanged(),before=lcd(c)
+  c.input(1,5,1);c.advance(16000)
+  assert.equal(c.status(28),1)
+  assert.notDeepEqual(lcd(c).slice(234*240),before.slice(234*240))
+  c.input(1,5,0)
+  assert.equal(c.status(9),page)
+  for(let t=0;t<4;t++){
+   const seen=new Set()
+   for(let i=0;i<choices[t];i++){
+    choose(c,t,page?-1:1)
+    const set=patches(c)
+    seen.add(set[t]);instruments.add(set[t])
+    assert.match(partNames(c)[t],/^[一-鿿]{1,5}$/)
+    assert.deepEqual(set.map((z,j)=>t===j?initial[t]:z),initial)
+    assert.deepEqual(unchanged(),snapshot)
+    assert.equal(!!c.status(33),t<c.status(7))
+   }
+   assert.equal(seen.size,choices[t])
+   assert.deepEqual(patches(c),initial)
+  }
+ }
+}
+assert.equal(instruments.size,22)
+const voice=panel(352),stock=patches(voice)
+choose(voice,0,1);assert.equal(partNames(voice)[0],'古琴')
+voice.advance(3000);assert(!voice.status(34))
+choose(voice,1,1);voice.advance(3600)
+assert(!voice.status(34)&&voice.status(35))
+voice.advance(14500);assert(!voice.status(35)&&!voice.status(33))
+const kept=patches(voice)
+tap(voice,7);tap(voice,7);tap(voice,11)
+assert.deepEqual(patches(voice),kept)
+voice.input(0,1,1);assert.notDeepEqual(patches(voice),kept)
+tap(voice,7);voice.input(0,0,1);tap(voice,7)
+assert.deepEqual(patches(voice),kept)
+voice.input(0,2,1);tap(voice,4);assert.deepEqual(patches(voice),kept)
+voice.input(0,1,1);voice.input(0,1,-1);assert.deepEqual(patches(voice),stock)
+voice.input(2,13,1);choose(voice,0,1);assert(!voice.status(33));voice.input(2,13,1)
+voice.input(2,26,1);choose(voice,0,1);assert(voice.status(22)&&!voice.status(33))
+voice.input(2,26,0);assert(!voice.status(22))
+choose(voice,0,1);tap(voice,10);assert(!voice.status(33))
+voice.advance(15000)
+const playTime=[0,3,4,8].map(voice.status)
+choose(voice,2,2)
+assert.deepEqual([0,3,4,8].map(voice.status),playTime)
+assert(!voice.status(33))
+voice.input(1,5,1);tap(voice,6);voice.input(1,5,0);assert.equal(voice.status(9),0)
+tap(voice,7);tap(voice,5);assert.equal(voice.status(9),2)
+console.log('GLO tap / hold, 22 instruments in 33 arrangements, muted parts, audition, live keys, recall and transport OK')
 const playSweep=(c,frames)=>{
  const notes=[]
  let last=0
@@ -124,7 +188,7 @@ for(let id=0;id<11;id++)for(let pal=0;pal<3;pal++){
  assert.equal(c.status(21),0)
  assert.deepEqual(lcd(c),lcd(ref))
  assert.deepEqual([c.status(4),c.status(20),c.status(3),c.status(8),c.status(0)&1024],[seed,mode,0,0,0])
- c.input(1,5,1)
+ c.input(1,5,1);c.input(1,5,0)
  const names=partNames(c),mix=lcd(c),before=levels(c)
  assert(names.every(n=>/^[一-鿿]{1,5}$/.test(n)))
  assert.equal(new Set(names).size,4)

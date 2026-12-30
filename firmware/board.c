@@ -43,24 +43,23 @@ static volatile uint8_t ls_updating,ls_open_pending;
 static int32_t ls_initial_master;
 static void ls_panel(void){
     uint32_t released,pressed=fm1_input_edges(&released);
+    // Publish one scan together so the last detent cannot slip past GLO-up.
+    int delta[NE];
+    for(int i=0;i<NE;i++)delta[i]=panel_enc(i);
     uint32_t irq=fm1__lock();
     ls_pressed|=pressed;ls_released|=released;
     if(pressed||released)ls_activity=fm1_ms;
-    fm1__unlock(irq);
-    for(int i=0;i<NE;i++){
-        int delta=panel_enc(i);
-        if(delta){
-            ls_activity=fm1_ms;
-            irq=fm1__lock();
-            ls_steps[i]=ls_bound(ls_steps[i]+delta,-64,64);
-            fm1__unlock(irq);
-        }
+    for(int i=0;i<NE;i++)if(delta[i]){
+        ls_activity=fm1_ms;
+        ls_steps[i]=ls_bound(ls_steps[i]+delta[i],-64,64);
     }
+    fm1__unlock(irq);
 }
 static void ls_audio(uint32_t n){
     if(ls_updating){
         // The update path already sends all notes off. Never resume a partial greeting.
         ls_open_pending=0;
+        ls.v.glo=L_GLO_UP;ls.audition=0;
         if(ls.v.opening)ls.v.opening=ls.cascade=ls.live=ls.v.flash[0]=0;
         return;
     }
@@ -78,12 +77,13 @@ static void ls_audio(uint32_t n){
         for(int i=0;i<NB;i++){
             uint32_t mask=1u<<panel.btn[i];
             if(pressed&mask)ls_button(i,1);
-            if(released&mask)ls_button(i,0);
+            if(i!=B_GLO&&(released&mask))ls_button(i,0);
         }
     }
     for(int i=0;i<7;i++)if(ls_steps[i]){
         int steps=ls_steps[i];ls_steps[i]=0;ls_turn(i,steps);
     }
+    if(released&(1u<<panel.btn[B_GLO]))ls_button(L_GLO,0);
     uint32_t notes=fm1_in.notes,changed=notes^ls_notes;
     ls_notes=notes;
     if(changed)ls_activity=fm1_ms;

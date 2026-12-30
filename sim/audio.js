@@ -7,9 +7,9 @@ function synth(module,seed,send,mode=0){
  let countdown=0,gain=.66,target=.66
  function frame(){
   const lcd=new Uint16Array(s.memory.buffer,s.display(),57600).slice()
-  const state=Array.from({length:24},(_,i)=>s.status(i))
+  const state=Array.from({length:29},(_,i)=>s.status(i))
   const bytes=new Uint8Array(s.memory.buffer)
-  const names=state[9]===1?Array.from({length:4},(_,i)=>{
+  const names=state[9]===1||state[28]?Array.from({length:4},(_,i)=>{
    const ptr=s.part_name(i)
    return bytes.slice(ptr,bytes.indexOf(0,ptr))
   }):null
