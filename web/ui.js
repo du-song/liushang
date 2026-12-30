@@ -86,7 +86,7 @@ function translate(){
  all('#chapters button').forEach((b,i)=>{b.textContent=stages[i][zh?0:1];b.title=L('跳到','Jump to ')+b.textContent})
  all('#seats button').forEach((b,i)=>{b.textContent=L(['独奏','二重','三重','四重'][i],['Solo','Duo','Trio','Quartet'][i]);b.title=b.textContent})
  all('#palette button').forEach((b,i)=>{
-  b.textContent=L(['丝竹','长音','击节'][i],['Silk','Drone','Pulse'][i])
+  b.textContent=L(['弦歌','长吟','击节'][i],['Cantabile','Drone','Pulse'][i])
   b.title=L(['弹拨与拉弦或吹管对话，四重加入衬奏','低音铺底，三重加吹管，四重加编钟','低声部切分，三重加长音，四重加打击'][i],['Plucks trade phrases with strings or winds','Sustained bass, with winds and bells in larger groups','Syncopated bass, with a drone and drum in larger groups'][i])
  })
  all('#weave button').forEach((b,i)=>{b.textContent=textureName(i);b.title=L(['跟随乐句','长音托住主旋律','声部交错进入','接续上一句'][i],['Follow the phrase','Sustain beneath the melody','Alternate attacks','Answer the phrase'][i])})
@@ -721,10 +721,10 @@ all('select').forEach(s=>s.addEventListener('change',()=>s.blur()))
 $('#guide').onclick=()=>modal(L('演奏指南','Playing guide'),zh?
  '<p><b>选曲</b>　每首古曲带有推荐乐器、速度、合奏方式和技法。换曲时载入新曲目的全部推荐设置，之后可自由调整。重选当前曲名会保留调整并从头播放。点「恢复推荐」可重新采用当前曲目的默认值。</p><p><b>环境声</b>　每次打开页面时默认关闭。在「空间」里选择环境声，换曲、恢复推荐和播放收藏都会保留你的选择。下载音频时沿用当前环境声。</p>'+
  '<p><b>重新演绎</b>　保留曲名与混音，为同一首曲写出新版本。点击其他曲名换曲。自己的跟弹乐句可在下方单独选择保留。</p>'+
- '<p><b>独奏</b>　固定一件乐器演奏整曲。合奏时把密度降到零仍可听到不同主奏轮换。丝竹让各声部对话，长音让低音持续或换气，击节采用稳定拍点。在「表现」里调节变化和技法，在乐器下方选择合奏方式。自动模式的绿点显示当前织体。</p>'+
+ '<p><b>独奏</b>　固定一件乐器演奏整曲。合奏时把密度降到零仍可听到不同主奏轮换。弦歌让各声部对话，长吟让低音持续或换气，击节采用稳定拍点。在「表现」里调节变化和技法，在乐器下方选择合奏方式。自动模式的绿点显示当前织体。</p>'+
  '<p><b>整曲</b> 有五段，点击段落名可以跳转。漫游会一直生成。点「循环本句」重复伴奏，仍可跟弹和应答。点母题旁的播放键可试听原型，听完接着播放。</p><p><b>版本</b>　点击种子可输入编号或复制链接。相同种子配合相同设置可重现同一版。上一版可找回最近十版。收藏将整曲或漫游起点保存在当前浏览器，点右侧箭头查看。整曲可从更多菜单下载 MP3，不含跟弹和回复。</p><p><b>跟弹</b>　播放中连弹两个音再停一拍，乐队就会回应。也可用 A S D F G H J K L 和分号键。自由弹奏时乐器只留给你。</p><p>双击滑杆恢复推荐值。技法调到 0% 可关闭主奏装饰，记忆控制乐队记住跟弹乐句的时间。</p>':
  '<p>Choosing a different title loads its full recommended setup. Adjust it as you like and press <b>Play</b> or Space. Pause and Play resume the piece. <b>Regenerate</b> keeps the title, instruments, speed and mix. It releases Loop and Lock backing. <b>Reset</b> restores the recommended setup for the selected title.</p><p><b>Ambience</b> starts off each time you open the page. Choose a sound in <b>Space</b>. It stays selected across titles, resets and capture playback. Audio downloads include the current ambience.</p>'+
- '<p><b>Piece</b> develops a theme in five sections. Jump using the chapter names. Download a full MP3 from More, excluding live input and replies. Tap the play button by Theme to audition the original, then resume. <b>Flow</b> plays continuously. Choose one to four parts. Silk trades the melody, Drone sustains a low voice, Pulse adds shifting accents and a drum in the fourth seat.</p>'+
+ '<p><b>Piece</b> develops a theme in five sections. Jump using the chapter names. Download a full MP3 from More, excluding live input and replies. Tap the play button by Theme to audition the original, then resume. <b>Flow</b> plays continuously. Choose one to four parts. Cantabile lets the players trade the melody, Drone sustains a low voice, Pulse adds shifting accents and a drum in the fourth seat.</p>'+
  '<p><b>Expression</b> controls density, variation and ornament. Choose how the parts interact below the instruments. Double-click an expression slider to reset it. Dark bars show the lead. Light bars show support. A dot marks the featured technique. Loop a phrase and lower Ornament to 0% to compare. Adjust reverb in Space.</p>'+
  params.map((k,i)=>'<div class="row"><strong>'+k+'</strong><span>'+desc[i]+'</span></div>').join('')+
  '<p><b>Play along</b> opens the keyboard. In Answer, play at least two notes while playing, even during a loop. Pause for a beat to hear an answer. You can also type A S D F G H J K L and semicolon. Choose Keep my phrase before regenerating to keep your notes. Forget clears them. Free play reserves the live instrument for you. In Solo this leaves the entire part to you.</p>'+

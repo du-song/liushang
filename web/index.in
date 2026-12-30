@@ -64,8 +64,8 @@
   <button title="Solo · 独奏">独奏</button><button title="Duo · 二声部">二重</button><button title="Trio · 三声部">三重</button><button title="Quartet · 四声部">四重</button>
  </div><button class="with small" id="jump" data-icon="keys" aria-controls="keyboard">Play along ↓</button></div>
  <div id="palette" role="group" aria-label="配器 · Ensemble style">
-  <button title="弹拨与拉弦或吹管对话，四重加入衬奏">丝竹<span>Silk</span></button>
-  <button title="低音铺底，三重加吹管，四重加编钟">长音<span>Drone</span></button>
+  <button title="弹拨与拉弦或吹管对话，四重加入衬奏">弦歌<span>Cantabile</span></button>
+  <button title="低音铺底，三重加吹管，四重加编钟">长吟<span>Drone</span></button>
   <button title="低声部切分，三重加长音，四重加打击">击节<span>Pulse</span></button>
  </div>
  <div id="mix"></div>

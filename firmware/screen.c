@@ -10,7 +10,7 @@ static const uint16_t washes[][5]={
 };
 #include "font.h"
 static const char *const ls_titles[]={"曲水流觞","梅花三弄","渔樵问答","平沙落雁","良宵引","箕山秋月","秋塞吟","流水","酒狂","潇湘水云","广陵散"};
-static const char *const ls_styles[]={"丝竹","长音","击节"};
+static const char *const ls_styles[]={"弦歌","长吟","击节"};
 static const char *const ls_labels[]={"守意","疏密","变化","技法"};
 static const char *const ls_instruments[54]={
     [0]="古筝",[1]="二胡",[2]="竹笛",[4]="古琴",[5]="琵琶",[6]="阮",

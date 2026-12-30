@@ -33,7 +33,7 @@ firmware package: prepare
 dist: sim package
 	mkdir -p dist
 	cp Liushang.html Liushang-FM1.html Liushang-source.zip dist/
-	cp .build/liushang-ls08.fwsc .build/SHA256SUMS dist/
+	cp .build/liushang-ls09.fwsc .build/SHA256SUMS dist/
 	node tools/lcd.cjs
 	python3 tools/installer.py
 	node installer/test.cjs

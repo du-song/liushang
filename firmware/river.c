@@ -35,8 +35,7 @@ typedef struct {
     uint8_t auditionPart;
     uint8_t hasPrev,loaded,off[4],sounding[4],idx,last,turn;
     uint8_t input[8],n,delay,echo,cascade,heldKey[16],lastWhite,live;
-    int8_t lastAnswer;
-    uint8_t answers,pedalAge;
+    uint8_t style,partner,extra,brush,pedalAge;
     LS_Line line;
 } LS_Player;
 static LS_Player ls;
@@ -189,11 +188,10 @@ static void ls_start_line(void){
     else if(f<50 && ticket>2*f)id=0;
     ls.line=ls_lines[(id*3+bank)*30+v->bar];
     int lead=ls_chair(id,bank,ls.line.lead);
-    ls.lastAnswer=-5;ls.answers=0;
     v->lead=lead; v->step=0; v->length=ls.line.length;
     ls.idx=0; ls.last=ls_head[ls.line.index].key; ls.loaded=1;
-    ls.turn=ls_roll(0,3)%ls.line.count;
-    if(!c->knob[3] || ls_roll(1,4)>=c->knob[3]+15)ls.turn=255;
+    ls_articulation();
+    ls_plan();
 }
 static void ls_phrase_step(void){
     LS_View *v=&ls.v;
@@ -213,8 +211,12 @@ static void ls_phrase_step(void){
             if(!isQuote && b>8 && b<23 && ls_roll(0,59)<c->knob[2]/2)
                 k=ls_move(k,(ls_roll(0,35)%3)-1);
             ls.last=k=ls_fit(k,c->patch[lead]);
-            int accent=ls.idx==ls.turn&&len>=2;
-            ls_sound(lead,k,e->velocity+ls_roll(i,9)%9-4,len,accent);
+            int velocity=e->velocity+ls_roll(i,9)%9-4;
+            int gesture=c->knob[3]&&ls_roll(1,4)<c->knob[3]+15;
+            int offset=(int)ls.idx-ls.turn;
+            if(gesture&&ls.brush&&offset>=0&&offset<3)
+                velocity+=(offset==0?9:offset==1?-6:-3);
+            ls_sound(lead,k,velocity,len,gesture&&!ls.brush&&!offset);
             ls.idx++;
         }
     }

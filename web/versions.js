@@ -175,7 +175,7 @@ function shelf(){
   const row=add(list,'div','');row.className='row'
   const play=add(row,'button','');play.className='item'
   add(play,'strong',titleOf(c.origin)+' · #'+seedText(c.seed))
-  const palette=L(['丝竹','长音','击节'],['Silk','Drone','Pulse'])[c.palette]
+  const palette=L(['弦歌','长吟','击节'],['Cantabile','Drone','Pulse'])[c.palette]
   add(play,'small',(c.song?palette:L('漫游','Flow'))+' · '+c.bpm+' BPM · '+new Date(item.date).toLocaleDateString(zh?'zh-CN':'en'))
   play.title=c.voices.slice(0,c.size).map((z,i)=>names(i,z)).join(' · ')
   if(item.key===address(cfg))play.setAttribute('aria-current','true')

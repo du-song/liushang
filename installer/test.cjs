@@ -6,11 +6,12 @@ const guide=page.split('id="guide">')[1].split('</main>')[0]
 for(const key of ['PLAY','MASTER','PRESETS','SELECT','REC','EDIT','ARP','SEQ','HOME','ALGORITHM',
                   'ENV','K1–K4','GLO','LFO','SCL','FX','OCT','白键','黑键 1–5','黑键 6–11','SAVE'])
  assert(guide.includes('<dt>'+key),key+' missing from panel guide')
+assert(guide.includes('弦歌、长吟、击节')&&page.includes('切回丝竹 SZ53'))
 assert.match(guide,/GLO <span>短按.+调音量/)
 assert.match(guide,/GLO <span>按住.+换乐器/)
 assert(guide.includes('拂弦')&&guide.includes('静音')&&guide.includes('恢复合奏'))
-const firmware=fs.readFileSync('dist/liushang-ls08.fwsc')
-const ls='FM-1_76830008', sz='FM-1_89640053', loader='ota-FM-1_900'
+const firmware=fs.readFileSync('dist/liushang-ls09.fwsc')
+const ls='FM-1_76830009', sz='FM-1_89640053', loader='ota-FM-1_900'
 function rig(identity=sz,after=ls){
  const items={},el=id=>items[id]??={click(){this.clicked=true}}
  const input={name:'Felucca',state:'connected',async open(){}},output={...input}
@@ -93,8 +94,8 @@ async function main(){
  await d.confirm()
  assert.equal(d.upgrades,2)
  assert.equal(d.reads,5)
- assert.match(d.el('state').textContent,/已回读 FM-1_76830008/)
- for(const version of ['FM-1_76830001','FM-1_76830002','FM-1_76830003','FM-1_76830004','FM-1_76830005','FM-1_76830006','FM-1_76830007']){
+ assert.match(d.el('state').textContent,/已回读 FM-1_76830009/)
+ for(const version of ['FM-1_76830001','FM-1_76830002','FM-1_76830003','FM-1_76830004','FM-1_76830005','FM-1_76830006','FM-1_76830007','FM-1_76830008']){
   const prior=rig(version)
   await prior.go()
   assert.equal(prior.upgrades,0)
@@ -102,7 +103,7 @@ async function main(){
   assert.ok(prior.el('go').disabled)
   await prior.confirm()
   assert.equal(prior.upgrades,2)
-  assert.match(prior.el('state').textContent,/已回读 FM-1_76830008/)
+  assert.match(prior.el('state').textContent,/已回读 FM-1_76830009/)
  }
  const badReturn=rig(ls)
  await badReturn.choose(firmware)

@@ -24,54 +24,153 @@ static int ls_chair(int score,int bank,int lead){
     return lead;
 }
 
-// The partner listens for a held note or the end of a group. During runs
-// it sustains one outline tone instead of filling every intervening step.
+// Pick an action before playing the line. Prefer a high, sustained note or
+// the end of an arc. A fast passage can get one three-stroke dynamic gesture
+// instead. Both decisions are reproducible when looping or seeking.
+static void ls_articulation(void){
+    const LS_Note *line=ls_head+ls.line.index;
+    int n=ls.line.count,best=-1,run=-1,weight=-1;
+    ls.turn=255;ls.brush=0;
+    for(int j=0;j<n;j++){
+        int duration=line[j].b-line[j].a;
+        int peak=j&&j+1<n&&line[j-1].key<line[j].key&&line[j].key>=line[j+1].key;
+        int score=ls_roll(line[j].a,3)+peak*40+(j==n-1?24:0);
+        if(duration>=2){
+            score+=ls_bound(duration,2,5)*10;
+            if(score>best){best=score;ls.turn=j;}
+        }else if(j+2<n&&line[j+2].a-line[j].a<=3&&score>weight){
+            weight=score;run=j;
+        }
+    }
+    if(run>=0&&(best<0||n*3>ls.line.length*2)){
+        ls.turn=run;ls.brush=1;
+    }
+}
+
+enum { LS_ALONE, LS_ENDING, LS_BOW, LS_WALK, LS_JOIN };
+static int ls_string(int z){return z==0||z==4||z==5||z==6||z==11||z==12;}
+static int ls_preview(void){
+    const LS_Take *c=&ls.v.now;
+    return (int)(ls_hash(c->seed+c->id*37u)%100u)<c->knob[2];
+}
+
+// Plan in pairs of phrases. The choice of chair and the spacing of a
+// walking part stay related even when the lengths of the two lines differ.
+static void ls_plan(void){
+    LS_View *v=&ls.v;
+    const LS_Take *c=&v->now;
+    int b=v->bar,start=ls_cut[v->chapter],pair=b-((b-start)&1);
+    int air=c->palette==1,id=c->knob[0]?c->id:0;
+    unsigned draw=ls_hash(c->seed+pair*127u+c->id*373u);
+    int seats[3],n=0;
+    ls.style=LS_ALONE;ls.partner=ls.extra=255;
+    if(c->palette==2||!b||b==29)return;
+    for(int t=0;t<c->parts;t++){
+        if(t!=v->lead&&!(air&&t==1))seats[n++]=t;
+    }
+    if(!n)return;
+    int t=seats[draw%n],role=LS_BOW;
+    int change=(int)((draw>>8)%100u)<c->knob[2];
+    int crest=b>=18&&b<=22;
+    if(b<3||b>=27||b==23||b==8)role=LS_ENDING;
+    else if((b==17&&ls_preview())||
+            (b==pair&&change&&((draw>>16)%3==0)&&!crest))role=LS_ALONE;
+    else if(air){
+        if(b==3||b==24||b==14||b==21)role=LS_ALONE;
+        else if(!v->lead)role=change||crest?LS_BOW:LS_ENDING;
+        else {t=0;role=LS_WALK;}
+    }else if(b==18||(b==16&&ls_preview()))role=LS_JOIN;
+    else if(v->lead&&(change||crest||b==5||b==6)){t=0;role=LS_WALK;}
+    else if(b==3||(!change&&b!=pair&&!crest))role=LS_ENDING;
+    if(!air){
+        // The same statement is framed three ways: exposed, carried from
+        // below, then answered after its final attack.
+        if(id==1){
+            if(b==3)role=LS_ALONE;
+            if(b==13){role=LS_WALK;t=0;}
+            if(b==24)role=LS_ENDING;
+        }else if(id==2){
+            if(b==3||b==11||b==12)role=LS_ALONE;
+            if(b==4||b==13)role=LS_ENDING;
+            if(b>=5&&b<=8&&v->lead){t=0;role=LS_WALK;}
+        }else if(id==3){
+            if((b==3||b==4||b==24)&&n>1){t=2;role=b==4?LS_BOW:LS_ENDING;}
+            if(b==7||b==13)role=LS_ALONE;
+        }else if(id==4||id==5){
+            if(b==3||b==11||b==23)role=LS_ALONE;
+            if(b==24)role=LS_ENDING;
+        }else if(id==7){
+            if(b>=9&&b<=12&&v->lead){t=0;role=LS_WALK;}
+            if(b==13||b==21)role=LS_ALONE;
+            if(crest&&b!=21&&n==3){t=3;role=LS_WALK;}
+        }
+    }
+    if(t==v->lead||t>=c->parts)return;
+    if(role==LS_WALK&&!ls_string(c->patch[t]))role=LS_BOW;
+    ls.style=role;ls.partner=t;
+    if(n>1&&!air&&role!=LS_ALONE&&
+       (role==LS_JOIN||(crest&&(change||id==7))||(id==7&&b==12))){
+        for(int j=0;j<n;j++)if(seats[j]!=t){ls.extra=seats[j];break;}
+    }
+}
+
 static void ls_partners(int energy,int density){
     LS_View *v=&ls.v;
     const LS_Take *c=&v->now;
-    int longform=c->palette==1;
-    int i=v->step,left=v->length-i;
-    if(!ls.idx||i<2||left<2||c->parts<=1+longform)return;
-    int players[3],n=0;
-    for(int t=0;t<c->parts;t++)
-        if(t!=v->lead&&!(longform&&t==1))players[n++]=t;
-    if(!n)return;
+    int i=v->step,left=v->length-i,t=ls.partner,style=ls.style;
+    if(style==LS_ALONE||t>=c->parts||t==v->lead||!ls.idx||v->thin)return;
+    if(density<26&&ls_roll(0,73)>=density*100/26)return;
     const LS_Note *line=ls_head+ls.line.index;
-    int age=i-line[ls.idx-1].a;
-    int room=ls.idx<ls.line.count?line[ls.idx].a-i:left;
-    int since=i-ls.lastAnswer;
-    // Brief interlocking is reserved for the crest, never for a whole take.
-    int flourish=!longform&&v->chapter==3&&density>56&&ls_roll(0,72)<c->knob[2];
-    int space=longform?6:c->parts==2?5:4;
-    if(flourish)space=3;
-    if(density>85)space--;
-    if(since<space)return;
-    int echo=age>=1&&room>=2&&(age==2||age+room==3);
-    int anchor=age==0&&i>=3&&since>=space+1&&room<=3;
-    int weave=flourish&&age==1&&room==1;
-    int close=age>=4&&room==3;
-    if(!echo&&!anchor&&!close&&!weave)return;
-    int chance=density+(echo?28:14)+(since>=8?16:0);
-    if(anchor&&!flourish&&(since<7||c->parts==2))chance-=20;
-    if(density<30)chance=chance*density/30;
-    if(ls_roll(i,73)>=chance)return;
-    int seat=ls_roll(0,74)%n;
-    if(n>1&&ls.answers&&(!anchor||ls.answers>1))seat=(seat+ls.answers)%n;
-    int t=players[seat],z=c->patch[t];
-    int settle=ls.idx==ls.line.count||close;
-    int pitch=ls.last;
-    if(!settle&&ls_roll(i,75)<53)pitch=ls_move(pitch,-2);
-    // Put a shared pitch in a separate register where the patch permits it.
-    if(pitch==ls.last){
-        if(pitch-12>=ls_range[z][0])pitch-=12;
-        else if(pitch+12<=ls_range[z][1]&&pitch<ls_range[z][0])pitch+=12;
+    int end=line[ls.line.count-1].a,z=c->patch[t],air=c->palette==1;
+    int late=end+(v->length-end>=5?2:v->length-end>=3?1:0);
+    int first=line[0].a,vel=46+energy/6,span=0,k=ls.last;
+    // A second colour briefly joins the crest, never the next phrase.
+    int other=ls.extra;
+    if(other<c->parts&&other!=v->lead&&density>=42&&
+       (i==(style==LS_JOIN||v->chapter==3?first:end)||
+        (density>75&&i==end&&end-first>=8))){
+        int patch=c->patch[other];
+        ls_sound(other,ls_fit(ls.last-12,patch),vel-4,ls_bound(left,1,8),0);
     }
-    int span=anchor?6:ls_bound(room+1,3,6);
-    if(z==12||weave)span=2;
-    else if(t==3)span=ls_bound(span,2,4);
-    int vel=43+energy/5+(echo?3:0)-(settle?5:0);
-    ls_sound(t,ls_fit(pitch,z),vel,ls_bound(span,1,left),0);
-    ls.lastAnswer=i;ls.answers++;
+    // One delayed entrance brings all four chairs together for a moment.
+    // Recheck live settings so a removed player cannot steal the lead.
+    if(c->parts==4&&other<4&&density>=52&&i==first+3&&
+       (style==LS_JOIN||v->bar==18)){
+        for(int j=0;j<4;j++)if(j!=v->lead&&j!=other&&j!=t)
+            ls_sound(j,ls_fit(ls_move(k,-2),c->patch[j]),vel-8,ls_bound(left,1,4),0);
+    }
+    if(style==LS_ENDING){
+        if(i!=late)return;
+        span=left;vel-=3;
+    }else if(style==LS_WALK){
+        // A short, recurring low/high figure, shaped in groups of four.
+        int plum=c->id==1&&c->knob[0]&&v->bar==13;
+        int rapid=c->id==7&&v->chapter==3&&c->knob[0];
+        int stride=air||density<31?8:4;
+        int offset=plum?0:rapid?3:air?2:1;
+        int u=i-first-offset;
+        if(u<0||left<2)return;
+        if(plum){if(u&&u!=8&&u!=12)return;}
+        else if(rapid){if(u%8!=0&&u%8!=3)return;}
+        else if(u%stride&&!(density>84&&u%8==6&&left>=3))return;
+        int high=plum?u==8:((u/stride)&1);
+        while(k>59)k-=12;
+        if(high||air||rapid)k+=12;
+        if(u&&u%8==4&&ls_roll(0,75)<c->knob[2])k=ls_move(k,-1);
+        span=rapid?2:stride;
+        vel+=(u%8?1:11)-(air?6:0);
+    }else{
+        int join=style==LS_JOIN;
+        int onset=join?first:first+(air?4:2)+ls_roll(0,74)%3;
+        int second=end-onset>=7&&density>32;
+        if(i==onset)span=second?ls_bound(end-i-1,3,9):ls_bound(left,3,10);
+        else if(i==end&&second){span=left;vel-=4;}
+        else if(density>79&&i==onset+6&&end-i>=4)span=3;
+        else span=0;
+        if(!join&&i!=end&&ls_roll(0,75)<c->knob[2])k=ls_move(k,-2);
+    }
+    if(style!=LS_WALK&&k-12>=ls_range[z][0])k-=12;
+    if(span)ls_sound(t,ls_fit(k,z),vel,ls_bound(span,1,left),0);
 }
 
 // A slow colour trajectory above a fixed tonic. The cycle is measured in
@@ -114,7 +213,7 @@ static void ls_pedal(int energy){
         }
     }
     if(!(ls.grid%2)){
-        int depth=c->knob[3],wave=ls_swell(74);
+        int depth=c->knob[3],wave=ls_swell(144+2*(c->seed%19u));
         if(z==53){
             // Let the throat carry the low register. A few partials
             // emerge gradually without a second movement in the bass.
@@ -124,19 +223,40 @@ static void ls_pedal(int energy){
             ls_gesture(1,3,depth*5/6);
         }else if(z==41||z==35||z==22){
             // The reed models can shade in a fifth above the root.
-            ls_gesture(1,3,(wave+energy/5)*depth/(z==41?36:65));
+            ls_gesture(1,3,(3+2*wave+energy/8)*depth/(z==41?40:48));
             ls_gesture(1,1,(2+ls_swell(106))*depth/125);
         }else if(z==20)ls_gesture(1,1,(2+wave)*depth/100);
     }
 }
 
-// Leave the foot on the primary beat. A response belongs to a group of
-// cycles, not to a random tick. Let a drum break silence the offbeat too.
+static void ls_drum(int hit,int rim,int left){
+    int depth=ls.v.now.knob[3];
+    ls_gesture(3,1,ls_bound(rim*depth/75,0,127));
+    ls_sound(3,hit<70?48:rim?43:40,hit,hit<70||left==1?1:2,0);
+}
+
+// Keep the underlying metre running even when one player drops out.
+// A cadence can suspend the cycle for one short, phrase-relative response.
 static void ls_pulse(int energy,int density){
     LS_View *v=&ls.v;
     const LS_Take *c=&v->now;
     int b=v->bar,theme=c->knob[0],blade=c->id==10&&theme,wine=c->id==8&&theme;
-    if((blade&&(!b||b==17||b==23||b>=28))||(wine&&(b==13||b==21)))return;
+    int i=v->step,left=v->length-i,root=ls_scale(-5);
+    int drums=c->parts==4&&!(c->muted&8);
+    if(c->parts==1||v->thin||(blade&&(!b||b==13||b==17||b==23||b>=28))||
+       (wine&&(b==9||b==13||b==17||b==21)))return;
+    if(drums&&((wine&&(b==10||b==14))||(blade&&(b==9||b==14)))){
+        int gap=blade?ls_bound(v->length/4,4,7):2;
+        if(!i)ls_sound(2,root,blade?62:51,v->length-gap,0);
+        if(blade){
+            if(left==gap)ls_drum(85,56,left);
+            else if(left==2||(left==3&&density>40))ls_drum(63,92,left);
+            else if(left==1)ls_drum(111,0,left);
+        }else if(left==2)ls_drum(82,48,left);
+        else if(i%8==5&&left>3&&density>=27)
+            ls_sound(1,ls_fit(ls_move(ls.last,-2),c->patch[1]),55,2,0);
+        return;
+    }
     unsigned period=blade?14u:8u,cycle=ls.grid/period;
     int tick=ls.grid%period,phase=cycle%4;
     unsigned pattern=ls_hash(c->seed+991u*(cycle/4)+c->id*31u);
@@ -183,31 +303,41 @@ static void ls_pulse(int energy,int density){
         else second=shape==0?6:shape==2?3:4;
     }
     if(density<23&&phase!=0)second=third=-1;
+    // The drum takes one complete turn with the lead. On other turns
+    // the bass anticipates or follows it. Reserve unison for an arrival.
+    int feature=drums&&((wine&&b==11)||(blade&&b==12)||(body&&answer&&shape==2));
+    int arrival=(b==18||(b==16&&ls_preview()))&&i<(int)period;
+    int together=arrival||(body&&!phase&&(!change||shape!=1));
+    int strings=wine&&(b<2||b==22||b>=26);
+    int withdraw=change&&phase==1&&body&&shape==4&&!together&&!feature;
     int hit=0;
-    if(!wine||(b>=2&&b!=22&&b<26)){
+    if(drums&&!strings&&!withdraw){
         if(!tick)hit=phase?99:111;
         else if(tick==second)hit=phase==2?89:78;
         else if(tick==third)hit=blade?99:82;
         else if(tick==lift||tick==roll)hit=tick==roll?51:65;
         if(hit){
-            int soft=hit<70;
-            int rim=soft?106:tick?48:0;
-            ls_gesture(3,1,ls_bound(rim*c->knob[3]/75,0,127));
             int accent=(int)((pattern>>(phase*3))&7)-3;
-            ls_sound(3,soft?48:tick?43:40,hit+accent+(energy-64)/6,soft?1:2,0);
+            ls_drum(hit+accent+(energy-64)/6,hit<70?106:tick?48:0,left);
         }
     }
-    if(b<28){
-        if(!tick)ls_sound(2,ls_scale(-5),56,blade?7:5,0);
-        else if(tick==(blade?8:6)&&phase!=1&&!space&&density>28)
-            ls_sound(2,ls_scale(-2),49,2,0);
+    if(feature)return;
+    int bass=c->parts>=3&&!(c->muted&4);
+    int at=(!drums||strings||withdraw||together)?0:blade?6:wine?2:3;
+    if(bass&&b<28&&tick==at&&left>=2){
+        int span=blade?16:wine?10:9;
+        if(arrival||!ls.sounding[2])
+            ls_sound(2,root,together?63:55,ls_bound(span,1,left),0);
     }
-    if(hit||space||!(tick%2)||density<20)return;
-    // The jaw harp / pluck has a repeated answer of its own. Clear it
-    // before the fill, leaving the last accent audible in the full mix.
+    if(density<20||left<2)return;
+    // When only two parts are enabled, the second chair can carry the
+    // metre on its own. Never ask a missing drum to mask an audible note.
     int reply=blade?5:wine?5:3;
-    if(answer&&tick>=reply)return;
-    if(tick!=reply&&(phase==1||ls_roll(v->step,16)>=density-22))return;
-    int k=ls_fit(ls_move(ls.last,-2),c->patch[1]);
-    ls_sound(1,k,(blade?65:50)+(tick==reply?7:0),1+(tick%3==0),0);
+    int foot=!drums&&!bass&&!tick;
+    if(!foot){
+        if(hit||space||!(tick%2)||(answer&&tick>=reply))return;
+        if(tick!=reply&&(phase==1||ls_roll(i,16)>=ls_bound(density-22,0,46)))return;
+    }
+    int k=ls_fit(foot?ls_scale(0):ls_move(ls.last,-2),c->patch[1]);
+    ls_sound(1,k,(blade?65:50)+(foot?13:tick==reply?7:0),1+(tick%3==0),0);
 }

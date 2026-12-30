@@ -91,6 +91,91 @@ static void pedal_controls(void){
     assert(ls.v.now.parts==1&&!key[1]);
     ls_button(L_PLAY,1);assert(!ls.v.play&&!key[1]);
 }
+// Count real key-ons, not decisions in the arranger. Endpoints and role
+// changes must also work when playback starts in a later chapter.
+static void roles(int id,int palette,uint32_t seed){
+    begin(id,palette,seed);
+    int events[30][4]={{0}},first[30]={0},sync=0,apart=0,solo=0,one=0;
+    int brushes=0,turns=0;
+    while(ls.v.play){
+        advance();
+        LS_View *v=&ls.v;
+        if(!v->play)break;
+        int b=v->bar;
+        for(int t=0;t<4;t++)if(t!=v->lead&&attack[t]){
+            events[b][t]++;
+            if(!v->step&&attack[v->lead])first[b]++;
+            if(id==10&&b==9&&t==3)assert(v->length-v->step<=7);
+            if(id==1&&b==24)
+                assert(v->step>ls_head[ls.line.index+ls.line.count-1].a);
+        }
+        if(v->chapter==3&&id==7&&!v->step){
+            int turn=ls.turn;
+            assert(turn<ls.line.count);
+            const LS_Note *e=ls_head+ls.line.index+turn;
+            if(ls.brush){assert(turn+2<ls.line.count&&e[2].a-e[0].a<=3);brushes++;}
+            else {assert(e->b-e->a>=2);turns++;}
+        }
+        if(palette==2&&b>=3&&b<24&&attack[3]&&!((ls.grid-1)%(id==8?8:14))){
+            if(attack[2])sync++;else apart++;
+        }
+    }
+    for(int b=3;b<24;b++){
+        int n=0;
+        for(int t=0;t<4;t++)n+=!!events[b][t];
+        solo+=!n;one+=n==1;
+    }
+    if(id==1){
+        assert(!events[3][1]&&events[13][0]>=2&&events[24][1]==1);
+    }else if(id==2){
+        assert(!events[11][0]&&!events[11][1]&&!events[12][0]&&!events[12][1]);
+        assert(first[18]&&solo>=3&&one>=12);
+        for(int b=5;b<=8;b++)assert(events[b][0]>=2);
+    }else if(id==3){
+        assert(events[3][2]==1&&one>=12&&solo>=2);
+    }else if(id==7){
+        assert(brushes+turns==6&&brushes);
+    }else if(id==9){
+        assert(solo>=3&&one>=10);
+    }else if(palette==2){
+        int b=id==8?11:12;
+        assert(sync&&apart>sync);
+        assert(!events[b][1]&&!events[b][2]&&events[b][3]>=2);
+        if(id==8)assert(!events[9][3]&&events[10][3]==1);
+        if(id==10)assert(events[9][3]>=3&&events[9][2]==1);
+    }
+}
+static void live_edits(void){
+    for(int p=0;p<3;p++){
+        begin(p==2?8:p==1?9:7,p,509);
+        for(int j=0;j<350;j++){
+            if(!(j%13))ls_button(L_ENV,1);
+            if(!(j%23)){ls_button(L_GLO,1);ls_turn(3+j%4,1);ls_button(L_GLO,0);}
+            if(!(j%31))ls_turn(6,(j/31)%2?64:-64);
+            advance();
+            int lead=ls.v.lead;
+            assert(lead<ls.v.now.parts);
+            if(attack[lead]&&!ls.v.now.knob[3])
+                assert(!control[lead][0]&&!control[lead][1]);
+            for(int t=ls.v.now.parts;t<4;t++)assert(!key[t]);
+        }
+    }
+    begin(8,2,33);
+    ls_button(L_ENV,1);ls_button(L_ENV,1);
+    int beats=0;
+    for(int j=0;j<100;j++){
+        advance();assert(!key[2]&&!key[3]);
+        if(!(j%8))beats+=!!attack[1];
+    }
+    assert(beats>=6);
+    begin(3,0,91);ls_button(L_SEQ,1);
+    uint32_t seed=ls.random;int changes=0;
+    for(int j=0;j<3000&&changes<3;j++){
+        advance();
+        if(ls.random!=seed){seed=ls.random;changes++;assert(!ls.v.bar&&!ls.v.step);}
+    }
+    assert(changes==3&&ls.v.play);
+}
 int main(void){
     for(int id=0;id<=10;id++)for(int p=0;p<3;p++)for(unsigned i=0;i<8;i++){
         uint32_t seed=0x534f4e47u+i*8831u;
@@ -98,7 +183,9 @@ int main(void){
         assert(first==check(id,p,seed,-1));
         check(id,p,seed,0);
         check(id,p,seed,100);
+        if((!p&&(id==1||id==2||id==3||id==7))||(p==1&&id==9)||(p==2&&(id==8||id==10)))
+            roles(id,p,seed);
     }
-    pedal_controls();
-    puts("Arrangement OK: 264 takes, repeats, control extremes, drone releases");
+    pedal_controls();live_edits();
+    puts("Arrangement OK: 264 takes, repeats, phrase roles, control extremes, drone releases, live edits, three roam transitions");
 }

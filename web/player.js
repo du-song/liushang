@@ -27,9 +27,9 @@ const registersByPatch={
 }
 class River extends AudioWorkletProcessor {
  // The first voice in each set is plucked. The second can bow or
- // breathe in Silk, sustain in Drone, or play offbeats in Pulse.
+ // breathe in Cantabile, sustain in Drone, or play offbeats in Pulse.
  static preset(id,palette,size){
-  // Silk chairs, size, tempo, texture, density, variation, ornament, space.
+  // Cantabile chairs, size, tempo, texture, density, variation, ornament, space.
   const [silk,parts,bpm,weave,density,variation,ornament,space]=[null,
    [[4,18,2,22],2,66,1,39,34,27,51],
    [[6,2,18,22],2,80,3,48,55,23,37],
