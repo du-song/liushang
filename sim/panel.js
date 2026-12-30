@@ -133,7 +133,7 @@ function bind(e,kind,id){
 }
 turns.forEach(([label,cn,help],i)=>{
  const side=i<3||i===7
- const e=element($(side?'#left':'#right'),'button','knob'+(i===3?' hot':''),'<strong>'+label+'</strong><span class="ring"><i></i></span><small>'+cn+'</small>')
+ const e=element($(side?'#left':'#right'),'button','knob','<strong>'+label+'</strong><span class="ring"><i></i></span><small>'+cn+'</small>')
  e.id='e'+i;tip(e,label+' · '+help)
  if(side){
   e.style.left=(i===7||i===2?0:108)+'px'

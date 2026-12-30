@@ -39,9 +39,6 @@ section{position:absolute}
 .ring i:after{content:"";position:absolute;left:32px;top:3px;width:4px;height:16px;border-radius:2px;background:#fffaee;box-shadow:0 0 2px #1e2121}
 #right .knob .ring{margin:8px 0 5px}
 #right .knob:before{content:"";position:absolute;top:26px;left:8px;width:86px;height:86px;border-radius:50%;border:2px solid #628878;border-bottom-color:transparent}
-.knob.hot .ring{background:repeating-conic-gradient(#965726 0deg 2deg,#e4a04e 3deg 5deg);box-shadow:0 4px 0 #9c591f,0 6px 0 #b97733,0 10px 6px #3e22135e,4px 13px 16px #18332d35}
-.hot .ring:before{background:linear-gradient(150deg,#ffdf9d,#e2a34a);box-shadow:inset 0 1px 1px #fff3c7,inset 0 -2px 2px #c88634}
-.hot .ring:after{background:linear-gradient(155deg,#ffce7d,var(--amber) 60%,#edaa4e);box-shadow:inset 0 1px 1px #bd823d,0 1px 0 #ffe2a2}
 .keys{position:absolute;display:grid;grid-template-columns:repeat(6,1fr);gap:10px;bottom:0;width:100%;background:#a4c3b3;border-radius:17px;padding:10px;box-shadow:inset 0 2px 3px #143c354f,0 1px 2px white}
 #left .keys{grid-template-columns:1fr 1fr}
 .pad,.action{border:1px solid #6e9080;box-shadow:0 3px 0 #96ab9a,0 4px 1px #36594d,0 6px 5px #183e334a,inset 1px 2px 2px #fffef9,inset -1px -2px 2px #e5deca;background:linear-gradient(160deg,#fffdf6,var(--ivory) 46%,#f6f0dc);border-radius:10px;position:relative;touch-action:none}
@@ -52,9 +49,7 @@ section{position:absolute}
 #b10:before{background:#a2753d}
 #b10.down{transform:translateY(4px);box-shadow:inset 1px 2px 4px #67481e67,0 1px 1px #67481e}
 #b10.lit:before{border:1px solid #166453}
-#e3 .ring i:after{background:#234a40;box-shadow:none}
-#e3:before{border-color:#b74a2d;border-bottom-color:transparent}
-#b11,.hot{color:#923721}
+#b11{color:#923721}
 #left .action{height:46px}
 .pad{width:52px;height:96px;position:absolute;border-radius:30px;display:flex;align-items:center;justify-content:center;flex-direction:column;gap:10px;font-size:13px;letter-spacing:.03em;color:#405f54;box-shadow:0 3px 0 #adbeac,0 5px 0 #527367,0 7px 5px #19382d45,inset 1px 2px 2px #fff,inset -1px -2px 3px #cfcdbc}
 .pad.black{color:#fffaee;background:linear-gradient(145deg,var(--jade),var(--pine) 60%,#1b4036);border-color:#112e25;box-shadow:0 4px 0 #16372d,0 6px 2px #0c2b24,0 8px 5px #11342743,inset 1px 2px 2px #689585,inset -1px -2px 3px #102e26}

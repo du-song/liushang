@@ -414,17 +414,60 @@ for(const delay of [0,18200,78000]){
 const brush=panel()
 brush.input(4,0,1);brush.advance(12345);brush.input(2,25,1)
 assert.equal(brush.status(21),0)
-const manual=playSweep(brush,88200,14)
+const manual=playSweep(brush,88200,18)
 assert.equal(manual[0][0],0);brush.input(2,25,0)
 const perform=(c,duration,count)=>{
  c.input(2,25,1);assert(c.status(22))
  return playSweep(c,88200,count,duration).map(pair=>pair[1])
 }
 const quick=perform(panel(),0,4),mid=perform(panel(),24000,0)
-assert(mid.length>4&&mid.length<14)
+assert(mid.length>4&&mid.length<18)
 assert.deepEqual(quick,mid.slice(0,4));assert.deepEqual(manual.slice(0,mid.length).map(n=>n[1]),mid)
+// Check the physical lamp, musical pitch and both ends of each manual stroke.
+// Unlike the greeting, this can travel across all fourteen inner white keys.
+const ranges=fs.readFileSync('.build/score.h','utf8').split(/ls_range\[\d+\]\[3\]=\{/)[1]
+ .split('};')[0].trim().split('\n').map(line=>line.match(/\d+/g).map(Number))
+let strokes=0
+for(let id=0;id<14;id++){
+ const c=panel(218,0x4c530100|id)
+ for(let z=0;z<5;z++){
+  if(z)choose(c,0,1)
+  const [min,max]=ranges[c.status(29)]
+  tap(c,12);tap(c,12)
+  for(let oct=-1;oct<=1;oct++){
+   if(oct>-1)tap(c,13)
+   const pitches=whites.map((_,j)=>(id?43:38)+oct*12+12*Math.floor(j/5)+[0,2,5,7,10][j%5])
+   const lo=Math.max(1,pitches.findIndex(k=>k>=min)-1)
+   const hi=Math.min(14,pitches.findLastIndex(k=>k<=max)+1)
+   const forms=new Set()
+   for(let form=0;form<4;form++){
+    const keys=[]
+    c.input(0,0,form%2?64:-64);c.input(0,0,form%2?64:-64)
+    c.input(2,25,1)
+    for(let n=0;n<88200&&c.status(23);n+=512){
+     const j=pitches.indexOf(c.status(22))
+     assert(j>=lo&&j<=hi)
+     assert.equal(c.status(1)&whiteMask,1<<whites[j])
+     if(keys.at(-1)!==j)keys.push(j)
+     c.advance(512)
+    }
+    c.input(2,25,0)
+    assert(!c.status(23)&&!c.status(22)&&!(c.status(1)&whiteMask))
+    assert.equal(Math.min(...keys),lo);assert.equal(Math.max(...keys),hi)
+    assert.equal(keys.length,hi-lo+5)
+    assert(keys.every((j,k)=>!k||Math.abs(j-keys[k-1])===1))
+    forms.add(keys.join(','));strokes++
+   }
+   assert.equal(forms.size,4)
+  }
+ }
+}
+assert.equal(strokes,840)
+assert.equal(Math.min(...manual.map(x=>x[1])),40)
+assert.equal(Math.max(...manual.map(x=>x[1])),72)
+console.log(strokes,'held strokes: pitches and lamps, turns, 40/160 BPM, five instruments, three octaves OK')
 const repeat=panel(),shapes=new Set()
-for(let i=0;i<4;i++)shapes.add(perform(repeat,80000,14).join(','))
+for(let i=0;i<4;i++)shapes.add(perform(repeat,80000,18).join(','))
 assert.equal(shapes.size,4)
 tap(repeat,11);const unseen=panel();tap(unseen,11);assert.equal(repeat.status(4),unseen.status(4))
 repeat.input(2,25,1);repeat.advance(2000);repeat.input(2,0,1)

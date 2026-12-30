@@ -59,7 +59,7 @@ static void ls_audio(uint32_t n){
     if(ls_updating){
         // The update path already sends all notes off. Never resume a partial greeting.
         ls_open_pending=0;
-        ls.recTime=ls.v.saveTime=ls.cascade=ls.brushHeld=ls.live=0;
+        ls.recTime=ls.v.saveTime=ls.cascade=ls.brushHeld=ls.live=ls.v.brushKey=0;
         if(ls.v.opening)ls.v.opening=ls.v.flash[0]=0;
         return;
     }

@@ -19,7 +19,7 @@ typedef struct {
     uint8_t page,play,loop,thin,bar,step,length,chapter,lead;
     uint8_t note[4],flash[4],msg,msgValue,selected,slots,pick,done;
     int8_t queuedId,queuedBar,oct;
-    uint8_t listening,reply,confirm,savedSlot;
+    uint8_t listening,reply,confirm,savedSlot,brushKey;
     uint32_t saveTime,revision;
     uint32_t toast,opening;
 } LS_View;
@@ -27,6 +27,8 @@ typedef struct {
     LS_View v;
     LS_Take previous,book[LS_PLACES];
     uint8_t entering,brushForm,brushCount,brushHeld;
+    uint8_t brushLow,brushSpan;
+    int8_t brushOrigin;
     uint32_t brushAge,brushUnit,brushNext;
     uint32_t random,grid,clock,interval,blink;
     uint32_t recTime;
@@ -113,7 +115,7 @@ static void ls_clear(void){
     for(int t=0;t<4;t++){
         ls_stop(t); ls.sounding[t]=ls.off[t]=ls.v.flash[t]=0;
     }
-    ls.cascade=ls.n=ls.delay=ls.echo=ls.live=0;
+    ls.cascade=ls.n=ls.delay=ls.echo=ls.live=ls.v.brushKey=0;
     ls.v.opening=0;
     ls.v.listening=ls.v.reply=0; ls.v.whites=0;
 }
@@ -241,7 +243,7 @@ static void ls_phrase_step(void){
 static void ls_live_velocity(int k,int velocity){
     if(ls.live)ls_key(0,ls.live,0);
     ls_quiet(0);
-    ls.live=k;
+    ls.live=k;ls.v.brushKey=0;
     if(k){ls_gesture(0,0,0);ls_gesture(0,1,0);ls_key(0,k,velocity);ls_flash(0,k);}
 }
 static void ls_live(int k){ls_live_velocity(k,97);}
@@ -267,19 +269,26 @@ static void ls_brush_begin(int greeting){
     const LS_View *v=&ls.v;
     unsigned shape=ls_hash(v->now.seed+v->now.id*47u+v->now.palette*67u);
     ls.brushForm=(shape+v->chapter+(greeting?0:ls.brushCount++))%4;
-    ls.cascade=greeting?9:15;
     ls.brushHeld=!greeting;
+    if(greeting){ls.cascade=9;return;}
+    // Use white keys 2..15. Allow one extra scale step around the instrument's
+    // usual register. Freeze the range on key-down, just like a held white key.
+    const uint8_t *r=ls_range[v->now.patch[0]];
+    int lo=1,hi=14;
+    while(lo<hi-4&&ls_white_pitch(v,lo+1)<r[0])lo++;
+    while(hi>lo+4&&ls_white_pitch(v,hi-1)>r[1])hi--;
+    ls.brushOrigin=-4+5*v->oct;
+    ls.brushLow=lo;ls.brushSpan=hi-lo;
+    ls.cascade=ls.brushSpan+6; // Full pass, four notes for turns, note-off.
     ls.brushAge=ls.brushNext=0;
     ls.brushUnit=ls_bound(LS_UNIT/(2*v->now.bpm),LS_MS(52),LS_MS(105));
 }
-static void ls_brush(int index,int velocity){
-    static const uint8_t paths[][14]={
-        {0,1,2,3,4,5,6,7, 6,5,3,2,1,0},
-        {7,6,5,4,3,2,1,0, 1,2,4,5,6,7},
-        {1,3,4,5,7,6,5,3, 2,1,0,2,3,5},
-        {5,4,2,0,1,2,4,5, 7,6,4,3,2,0}
+// The opening stays an eight-note gesture in the instrument's usual register.
+static void ls_opening_note(int index,int velocity){
+    static const uint8_t paths[][8]={
+        {0,1,2,3,4,5,6,7}, {7,6,5,4,3,2,1,0},
+        {1,3,4,5,7,6,5,3}, {5,4,2,0,1,2,4,5}
     };
-    // Fit the whole sweep. Wrapping a single high note would reverse its direction.
     const uint8_t *r=ls_range[ls.v.now.patch[0]];
     int d=3+5*ls.v.oct;
     while(ls_scale(d+7)>r[1])d--;
@@ -287,20 +296,28 @@ static void ls_brush(int index,int velocity){
     ls_live_velocity(velocity?ls_scale(d+paths[ls.brushForm][index]):0,velocity);
     ls.cascade--;
 }
-// A tap completes a four-note figure. Continue only while the pad stays
-// down. Leave the last string open briefly even on a quick release.
+// A tap completes four notes. For a held stroke, ease into the turn and
+// let the return fade. Two contours lead in from just inside the first end.
 static void ls_brush_tick(uint32_t frames){
-    static const uint8_t pace[14]={10,8,7,9,7,6,7,15,9,8,7,7,9,11};
-    static const uint8_t force[14]={85,76,79,87,83,77,72,90,74,71,67,69,63,72};
+    static const uint8_t pace[]={10,8,7,8,6,6,5,6,5,6,6,6,7,7,7,7,8,11};
+    static const uint8_t force[]={85,76,79,87,83,77,72,75,78,74,76,78,80,83,75,71,68,70};
     ls.brushAge+=frames;
-    unsigned n=15-ls.cascade;
-    if(n==14||(n>=4&&!ls.brushHeld)){
+    int span=ls.brushSpan,n=span+6-ls.cascade;
+    if(ls.cascade==1||(n>=4&&!ls.brushHeld)){
         if(ls.brushAge>=ls.brushNext+LS_MS(125)){
-            ls_live(0);ls.cascade=ls.brushHeld=0;
+            ls_live(0);ls.cascade=ls.brushHeld=ls.v.flash[0]=0;
         }
     }else if(ls.brushAge>=ls.brushNext){
-        ls_brush(n,force[n]);
-        ls.brushNext+=ls.brushUnit*pace[n]/8;
+        int offset=n-(ls.brushForm>=2?2:0);
+        if(offset<0)offset=-offset;
+        int turn=offset==span;
+        if(offset>span)offset=2*span-offset;
+        int key=ls.brushLow+((ls.brushForm&1)?span-offset:offset);
+        int last=ls.cascade==2;
+        ls_live_velocity(ls_scale(ls.brushOrigin+key),turn?87:last?70:force[n]);
+        ls.v.brushKey=key;
+        ls.cascade--;
+        ls.brushNext+=ls.brushUnit*(turn?14:last?11:pace[n])/8;
     }
 }
 // Sample time + 1 while opening. The transport, seed and phrase stay untouched.
@@ -328,7 +345,7 @@ static void ls_opening_tick(uint32_t frames){
         unsigned f=ls.brushForm;
         int bend=i&&i<8?(int)((i*(8-i))*(int)f/2):0;
         if(ls.v.opening>LS_MS(notes[i].ms+bend))
-            ls_brush(i,notes[i].velocity);
+            ls_opening_note(i,notes[i].velocity);
     }
     if(ls.v.opening>LS_MS(LS_OPEN_MS))ls.v.opening=0;
 }
@@ -616,6 +633,8 @@ static void ls_init(uint32_t seed,uint32_t mode){
 static uint32_t ls_lamps(const LS_View *v){
     uint32_t keys=1u<<ls_black[v->chapter];
     for(int i=0;i<4;i++)if(i<v->now.parts&&!(v->now.muted>>i&1))keys|=1u<<ls_black[i+5];
+    // Keep the sweep visible even if the ensemble melody moved to another part.
+    if(v->brushKey)return keys|(1u<<ls_white[v->brushKey]);
     for(int j=0;j<16;j++){
         int lit=v->whites?(int)(v->whites>>j&1):
             v->flash[v->lead]>6&&ls_white_pitch(v,j)==v->note[v->lead];
