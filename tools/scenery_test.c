@@ -16,12 +16,43 @@ static void check_seal(int init){
         assert(seal[row][col]==pixel);
     }
 }
+// Work in the original coordinates on either orientation of the painting.
+static void check_crossing(void){
+    const int center=87+wind/4;
+    for(int side=-1;side<=1;side+=2){
+        int foot=center+side*52;
+        // Each abutment sits on dark stone continuously to the screen edge.
+        for(int x=foot;x>=0&&x<240;x+=side)
+            assert(scene_pixel(x,169)<80);
+        for(int y=165;y<=172;y++)
+            assert(scene_pixel(foot,y)<80);
+    }
+    assert(scene_pixel(center,169)>90);
+}
+static void check_waterfall(void){
+    int h=level-falls_y();
+    // Follow the light core all the way down, including the spray.
+    for(int j=0;j<=h;j++)
+        assert(scene_pixel(jet(j,h),falls_y()+j)>111);
+    // With the birds frozen the only moving pixels above the pool must
+    // stay within the stream or the narrow patch of spray at its foot.
+    flight.n=0;
+    ink_motion(380);memcpy(first,paper,sizeof first);
+    ink_motion(381);
+    for(int y=0;y<level;y++)for(int x=0;x<240;x++){
+        int p=240*y+(flipped?239-x:x);
+        if(paper[p]==first[p])continue;
+        int j=y-falls_y();
+        assert(j>=0);
+        assert(ia(x-jet(j,h))<=(y<level-7?2*falls_width():32));
+    }
+}
 // At dusk only the skiff and the single eave lamp have warm reflections.
 // Count actual pigment on the water after folding the composition back.
 static void check_dusk(int k){
     int warm=0;
     for(int y=174;y<240;y++)for(int x=0;x<240;x++){
-        int c=night_pixel(x,y);
+        int c=scene_pixel(x,y);
         if(c<192||c>220)continue;
         int boat=36+k*31,hall=116+wind/2;
         if(ia(x-boat)<=11&&y<=190)continue;
@@ -83,6 +114,8 @@ int main(void){
             ink_motion(UINT32_MAX);
             ink_motion(0);
             assert(memcmp(paper,first,sizeof first)==0);
+            if(id==0)check_crossing();
+            if(id==7)check_waterfall();
         }
         seed=seed*1664525u+1013904223u;
     }

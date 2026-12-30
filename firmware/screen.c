@@ -168,7 +168,7 @@ static void ls_help(void){
         {"PRESETS","换曲","EDIT","音量"},
         {"SELECT","速度","再按","乐器"},
         {"ALGO","织体","ENV","声部"},
-        {"REC","再生","FX","环境"},
+        {"REC","再演绎","FX","环境"},
         {"长按REC","上一版","按住LFO","独奏"},
         {"SAVE","收藏","SCL","应答"},
         {"ARP","句循环","OCT","八度"},
@@ -265,7 +265,7 @@ static void ls_draw(const LS_View *v,const LS_Take *choice,int top,uint16_t *buf
         case L_FLOW:a=v->flow?"漫游":"整曲";break;
         case L_END:a="曲终";break;
         case L_OCT:a="八度";b=v->oct<0?"-1":v->oct?"+1":"0";break;
-        case L_NEW:a="重新演绎";break;
+        case L_NEW:a="再演绎";break;
         case L_CASCADE:a="拂弦";break;
         case L_MUTED:
             if(v->msgValue==4)a="恢复合奏";

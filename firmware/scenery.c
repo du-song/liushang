@@ -414,21 +414,21 @@ static void skiff(int x,int y,int w,int sail,int warm){
 }
 // Sample the painted windows, before drawing any foreground lamps. Reflections
 // are authored in picture coordinates, but the cached painting may be mirrored.
-static int night_pixel(int x,int y){
+static int scene_pixel(int x,int y){
     return paper[y*240+(flipped?239-x:x)];
 }
 static void glint(int x,int y,int w,int c){
     int boat=36+season*31;
     for(int i=x-w;i<=x+w;i++){
         if(y>=172&&y<=190&&ia(i-boat)<16)continue;
-        int base=night_pixel(i,y);
+        int base=scene_pixel(i,y);
         if(base>=23&&base<150)speck(i,y,c);
     }
 }
 static void window_light(int t,int cx,int row,int r,int count){
     for(int j=0;j<count;j++){
         int x=cx+(j*29+air+j*j*7/23)%(2*r)-r;
-        int pane=night_pixel(x,row);
+        int pane=scene_pixel(x,row);
         if(pane<192||pane>208)continue;
         int y=174+(j*47+air+j*j*3/17)%44,phase=t*6+y*18+x*3;
         int pulse=wave(phase);
@@ -711,7 +711,11 @@ static void bridge(int x,int y,int r,int h){
         if(ia(i)>r-8)bottom=y;
         line(x+i,top,x+i,bottom,32+trem(5));speck(x+i,top-1,140);
         speck(x+i,top-5,35);if((r+i)%8==0)line(x+i,top-7,x+i,top,18);
-        if(roll(2))span(x+i-1,x+i+1,y+a+1+trem(2),59);
+        if(roll(2)){
+            int b=y+a+1+trem(2);
+            if(subject==0)b+=12;
+            span(x+i-1,x+i+1,b,59);
+        }
     }
 }
 // Old plum: one broad arc of dry ink, an open centre, then finer, angular
@@ -922,46 +926,6 @@ static void reeds(int right,int count){
         int bend=trem(35);
         stroke(a,b,a+bend/3,b-19,1,1,c);
         stroke(a+bend/3,b-19,a+bend,b-25-roll(10),1,0,c);
-    }
-}
-static void surge(int s){
-    // Continuous contour lines follow the currents. A breaking crest alternates banks.
-    int phase=air+season*29;
-    for(int y=133;y<267;y+=3){
-        int x0=0,v0=y;
-        for(int x=0;x<240;x++){
-            int a=wave(x*2+wave(y*2+wind)+phase)/2+wave(3*x+y*2+phase)/6;
-            int v=y+(a*(s+2))/11+wave(x*5-y+air)/21;
-            int col=bound(132-(y-133)/2+wave(y*19)/4,10,180);
-            if(x)line(x0,v0,x,v,col);
-            if(roll(6)&&ia(a)>26)speck(x,v-1,164+roll(24));
-            x0=x;v0=v;
-        }
-    }
-    for(int k=0;k<1+s;k++){
-        int cx=roll(223),cy=151+roll(64);
-        for(int j=0;j<7;j++){
-            int a=16+j*2,x0=cx-a,y0=cy;
-            for(int u=0;u<215;u+=6){
-                int r=a*(230-u)/230;
-                int x=cx+wave(u-64)*r/64,y=cy-wave(u)*r/85;
-                line(x0,y0,x,y,j%3?150+j*4:44);
-                x0=x;y0=y;
-            }
-        }
-    }
-}
-static void falls(int x,int y,int h,int s){
-    for(int i=-8-s*2;i<=8+s*2;i++){
-        int a=x+i,b=y+roll(15),v=bound(187-ia(i)*3+trem(13),112,191);
-        for(int j=0;j<6;j++){
-            int u=a+wave(j*48+air)/17+trem(1),n=b+h/6;
-            line(a,b,u,n,v);a=u;b=n;
-        }
-        for(int j=0;j<12;j++){
-            int u=a+trem(17),b=y+h+6+trem(9),z=roll(3);
-            dot(u,b,z,154+roll(37));
-        }
     }
 }
 // White carving on cinnabar. The two 16 x 16 matrices read 流觞, top down.
@@ -1375,19 +1339,170 @@ static void drifting(int t){
         }
     }
 }
+// A flat stone approach above a ragged waterline. The near edge continues
+// beneath the end of the deck even when the seed shifts the span.
+static void landing(int right,int tip,int top,int base,int ink){
+    int reach=right?240-tip:tip+1;
+    for(int i=0;i<reach;i++){
+        int x=right?239-i:i,d=reach-1-i;
+        int lip=top+bound(5-d,0,5)-bound((d-22)/8,0,5);
+        int foot=base+wave(x*8+air)/39+wave(x*19)/55;
+        int ledge=ink+roll(9);
+        for(int y=lip;y<=foot;y++){
+            int c=ledge+trem(4)-(y-lip)/2;
+            speck(x,y,y==lip?ink+47:y==lip+1?ink+23:c);
+        }
+        if(!(i%4))span(x-2,x+4,foot+2+roll(3),ink+22);
+    }
+    for(int i=0;i<reach/2;i++){
+        int u=roll(reach),x=right?239-u:u;
+        int y=base-1+trem(2);
+        int r=1+roll(3);
+        dot(x,y-r,r,ink+roll(14));span(x-r,x,y-r-1,ink+27);
+    }
+}
+static void garden(int k,int s){
+    int centre=87+wind/4,r=52,deck=164;
+    int west=centre-r,east=centre+r;
+    sky(105+7*k,177);
+    ridge(123,79,100,171,161,90,2);ridge(146,68,63,153,33,88,2);
+    lake(151,84,0,0);
+    landing(0,west+10,deck,175,21);
+    landing(1,east-10,deck,174,28);
+    pine(210,160,98,-12,26);pine(180,152,54,0,35);
+    hall(178,161,32,14,0);
+    pine(13,165,67,9,22);
+    bridge(centre,deck+4,r,18+s);
+    // Blocks of the abutments and the short path to the hall.
+    for(int side=-1;side<=1;side+=2){
+        int x=centre+side*r;
+        span(x-10,x+10,deck,107);
+        for(int j=1;j<7;j++){
+            span(x-7-j/2,x+7+j/2,deck+j,30+j%3*8);
+            if(j%3==1)speck(x+(j==1?-3:3),deck+j,15);
+        }
+    }
+    for(int j=0;j<26;j++){
+        int x=j%2?4+roll(21):209+roll(31);
+        dot(x,159+trem(4),2+roll(6),18+roll(25));
+    }
+    if(k)skiff(47+27*k,188,11,0,0);
+    bank(0,120,239,32,12);
+    for(int j=0;j<31;j++){
+        int x=24+roll(44);
+        blade(x,230,trem(26),-12-roll(20),1+roll(2),8+roll(25));
+    }
+    flock(65+wind,85-s*4,4,1,38);
+}
+// One continuous drop from a cleft to the pool. The bright moving threads
+// and the wet stone beneath use the same lip, taper and point of impact.
+static int falls_x(void){return 67+wind/2;}
+static int falls_y(void){return 86-(season==4?4:season*5)+air%7-3;}
+static int falls_width(void){return 5+(season==4?1:season*2);}
+static int jet(int j,int h){return falls_x()+j*(2*h-j)*8/(h*h);}
+static void stream_stone(int x,int y,int r,int h,int shade){
+    int tilt=trem(3),v=roll(128),edge=r*2/3;
+    for(int dx=-r;dx<=r;dx++){
+        int cut=bound(ia(dx)-edge,0,r);
+        int height=bound(h-h*cut/(r-edge)+dx*tilt/r+wave(dx*8+v)/24+trem(1),1,h+2);
+        int c=shade+wave(dx*7+v)/8+trem(4)+(dx>r/5?8:0);
+        for(int j=0;j<height;j++){
+            int glaze=j>=height-2?25:0;
+            speck(x+dx,y-j,bound(c+j+glaze,5,140));
+        }
+    }
+    span(x-r-1,x+r,y+1,shade+14);
+    for(int i=0;i<r;i++){
+        int a=x+trem(r);
+        span(a,a+roll(6),y+2+roll(3),shade+52+roll(26));
+    }
+}
+static void waterfall(int s){
+    int x=falls_x(),lip=falls_y(),r=falls_width(),h=level-lip;
+    sky(116+6*season,178);
+    ridge(131,87,96,165,147,86,2);
+    ridge(147,85+s*5,49,126,47,88,2);
+    ridge(154,88,29,114,217,78,3);
+    // The ledge always backs the upper edge of the fall. The two shoulders
+    // hide the ends of the feeder and leave just the notch in view.
+    crag(x-r-18,lip-18,2*r+37,h+18,5,61,51);
+    for(int i=0;i<100;i++){
+        int a=x-r-13+roll(27+2*r);
+        int b=lip-15+wave(8*a+air)/19+trem(2);
+        dot(a,b,1+roll(3),46+roll(34));
+    }
+    for(int i=0;i<9;i++){
+        int a=x+(8-i)*(8-i)/4;
+        int w=2+(r-2)*i/8;
+        span(a-w,a+w,lip-8+i,146+roll(33));
+    }
+    crag(-13,lip-28,60,h+28,-9,27,58);
+    crag(x-r-29,lip-11,31,h+11,2,32,46);
+    crag(x+r-1,lip-12,22,h+12,11,39,66);
+    crag(194,100,56,level-100,-6,26,50);
+    lake(122,50,diffuse_water,0);
+    for(int j=0;j<=h;j++){
+        int a=jet(j,h),w=r+r*j*j/(h*h*2);
+        for(int i=-w;i<=w;i++){
+            int d=i*r/w;
+            int v=159+wave(d*77+air+j/3)/4+wave(5*j+32*d)/11+trem(5);
+            if(ia(i)==w)v-=40;
+            if(ia(i)*2<w)v+=16;
+            speck(a+i,lip+j,bound(v,73,191));
+        }
+        if(roll(3)==0)speck(a+w+1+roll(3),lip+j,135);
+    }
+    int pool=jet(h,h);
+    veil(pool,level-3,46+3*s,20+s,51);
+    for(int i=0;i<128+32*s;i++){
+        int a=pool+trem(12+r)+trem(9);
+        int b=level+trem(4)+trem(4);
+        dot(a,b,roll(3),144+roll(48));
+    }
+    // Broken, horizontal glints spread downriver. None can reach the sky.
+    for(int j=0;j<195;j++){
+        int depth=roll(83),y=level+4+depth;
+        int a=pool+depth+wave(depth*4)/4+trem(24+depth/2);
+        span(a,a+roll(4+depth/9),y,138-depth/2+roll(44));
+    }
+    stream_stone(15,level+4,27,16,27);
+    stream_stone(35,level+6,16,8,46);
+    stream_stone(222,level+7,49,19,22);
+    pine(214,level-5,67,-17,15);
+    stream_stone(179,level+10,21,9,33);
+    stream_stone(159,level+12,9,5,45);
+    stream_stone(9,212,42,22,23);
+    stream_stone(55,216,24,12,35);
+    stream_stone(83,219,10,5,30);
+    stream_stone(215,245,50,38,13);
+    stream_stone(163,242,27,12,27);
+    flock(124+wind/2,74-s*3,3,1,12);
+}
+static void running_water(int t){
+    int lip=falls_y(),h=level-lip,r=falls_width(),pool=jet(h,h);
+    for(int i=0;i<r;i++){
+        int a=(t*3+i*29+air)%h;
+        int dx=i*2-r+1;
+        for(int j=a;j<a+6&&j<h;j++)
+            speck(jet(j,h)+dx+dx*j*j/(h*h*2),lip+j,189);
+    }
+    for(int i=0;i<28;i++){
+        int phase=(t+i*7+air)%21;
+        int d=(i*17+air)%29-14;
+        int a=pool+d+d*phase/25;
+        int b=level+3-phase*(20-phase)/(11+i%7);
+        speck(a,b,186);speck(a+1,b,171);
+    }
+    for(int i=0;i<18;i++){
+        int d=(t+air+23*i)%78;
+        int a=pool+d+wave(d*4)/4+(i*47%43)-21;
+        if(d>6&&d<64)span(a,a+2+i%4,level+5+d,166-d);
+    }
+}
 static void landscape(int id,int k,int s){
     int x=wind;
     switch(id){
-    case 0:
-        sky(105+7*k,177);
-        ridge(123,79,100,171,161,90,2);ridge(146,68,63,153,33,88,2);
-        lake(151,84,0,0);bank(1,83,169,24,31);
-        pine(209,157,98,-12,26);pine(176,149,54,0,35);
-        hall(174,163,33,14,0);bridge(83+x/2,175,59,18+s);
-        if(k)skiff(28+32*k,185,11,0,0);
-        bank(0,48,178,13,22);pine(19,172,62,11,22);
-        bank(0,133,235,37,12);reeds(0,18);
-        flock(65+x,85-s*4,4,1,38);break;
+    case 0:garden(k,s);break;
     case 1:
         sky(114+6*k,168);
         ridge(197,42,133,169,206,95,1);
@@ -1407,17 +1522,23 @@ static void landscape(int id,int k,int s){
         bank(1,88,161,11,64);bank(0,123,206,18,52);
         flock(30+x,57+k*7,7,2,41);
         reeds(0,22);reeds(1,13);break;
-    case 4:
+    case 4:{
         sky(37-8*k,147-13*k);sky_disc(135+x/3-6*k,92-5*k,16+k,216);
         ridge(130,60,59,120,42,73,2);
         ridge(157,72,28,85,202,98,2);
         wash(224,255,0x516d7d,0xc7dee1);
-        lake(94-8*k,12,diffuse_water,0);bank(1,178,166,21,12);
-        tower(183+x/2,144,20,k>0);
+        lake(94-8*k,12,diffuse_water,0);
+        landing(0,41+x/3,161,170,8);
+        landing(1,58+x/2,160,166,12);
+        bank(1,85,160,31,10);
+        int tower_x=183+x/2;
+        for(int i=0;i<16;i++)
+            span(tower_x-16-i/2,tower_x+16+i/2,145+i,i%4==0?31:11);
+        tower(tower_x,144,20,k>0);
         hall(116+x/2,161,53,22,k>0);
-        bridge(44,171,49,12);
         pine(21,167,97,24,5);pine(228,169,68,-9,5);
         skiff(36+k*31,181,11,0,1);reeds(1,21);break;
+    }
     case 5:
         sky(21,129);sky_disc(130-x,99-k*3,25+s*2,190);
         ridge(148,57,64,131,27,101,1);ridge(149,33,45,120,196,78,1);
@@ -1431,15 +1552,7 @@ static void landscape(int id,int k,int s){
         ridge(142,49,92,150,29,123,2);
         ridge(148,30,80,154,207,92,1);
         camp();flock(37+x,67,7,2,27);break;
-    case 7:
-        sky(116+6*k,178);
-        ridge(131,87,96,165,147,86,2);
-        ridge(147,81+s*6,34,126,55,91,2);
-        ridge(154,88,22,114,215,75,3);
-        lake(114,55,0,0);
-        falls(61+x/3,91-s*5,48+s*5,s);
-        pine(214,149,58,-13,18);surge(s);
-        flock(118+x/2,77,3,1,12);break;
+    case 7:waterfall(s);break;
     case 8:
         grove(s);break;
     case 9:
@@ -1474,6 +1587,7 @@ uint8_t *ink_motion(uint32_t tick){
         banner(47+wind/3,89,28,t*10);
         banner(126,112,21,t*10+17);
         banner(194,131,14,t*10+41);break;
+    case 7:running_water(t);break;
     case 8:breeze(t);break;
     case 10:storm(t);break;
     case 11:case 12:case 13:drifting(t);break;

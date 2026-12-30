@@ -72,9 +72,9 @@ function translate(){
   ['#piece','整曲','Piece'],['#flow','漫游','Flow'],['#borrowTitle','借古','Borrowed Echoes'],['#folio','曲目','Pieces'],['.jpLabel b','母题','Theme'],['.ensemble h2','配器','Ensemble'],['.express h2','表现','Expression'],['#answer','应答','Answer'],['#free','自由弹奏','Free play'],['.take strong','我的乐句','Your phrase'],['#forget','忘记','Forget'],['#credits','关于与许可','About & licenses']
  ])set(...entry)
  for(const entry of [
-  ['#gain','总音量','Master volume'],['#previous','上一版','Previous version'],['#more','更多','More'],['#guide','演奏指南','Playing guide'],['#shuffle','重新演绎','Regenerate'],['#minus','减速','Slower'],['#plus','加速','Faster'],['#tempo','每分钟拍数','Beats per minute'],['#form .toggle','曲式','Form'],['#journey','跳到段落','Jump to section'],['#origins','母题','Theme'],['#digits','点简谱弹奏','Play the numbered score'],['#seats','声部数','Ensemble size'],['#palette','配器风格','Ensemble style'],['#techGuide','技法说明','Technique guide'],['#weave','合奏方式','Ensemble texture'],['#air','环境声','Ambience'],['#reverb','混响','Reverb'],['#lead','跟弹乐器','Live instrument'],['.modes .toggle','跟弹模式','Playing mode'],['#keyboard','跟弹','Play along'],['#close','关闭','Close'],['#loop','循环本句','Loop phrase']
+  ['#gain','总音量','Master volume'],['#previous','上一版','Previous version'],['#more','更多','More'],['#guide','演奏指南','Playing guide'],['#shuffle','再演绎','Regenerate'],['#minus','减速','Slower'],['#plus','加速','Faster'],['#tempo','每分钟拍数','Beats per minute'],['#form .toggle','曲式','Form'],['#journey','跳到段落','Jump to section'],['#origins','母题','Theme'],['#digits','点简谱弹奏','Play the numbered score'],['#seats','声部数','Ensemble size'],['#palette','配器风格','Ensemble style'],['#techGuide','技法说明','Technique guide'],['#weave','合奏方式','Ensemble texture'],['#air','环境声','Ambience'],['#reverb','混响','Reverb'],['#lead','跟弹乐器','Live instrument'],['.modes .toggle','跟弹模式','Playing mode'],['#keyboard','跟弹','Play along'],['#close','关闭','Close'],['#loop','循环本句','Loop phrase']
  ])aria(...entry)
- $('#shuffle>span').innerHTML=L('重新演绎','Regen<span class="long">erate</span>')
+ $('#shuffle>span').innerHTML=L('再演绎','Regen<span class="long">erate</span>')
  $('#guide').title=L('演奏指南','Playing guide')
  $('#reset').title=L('恢复本曲推荐设置','Restore this title’s settings')
  $('#render').title=L('下载整曲，不含跟弹和回复','Download the piece without live input or replies')
@@ -268,7 +268,7 @@ function borrowUI(){
  $('#fidelity').value=cfg.fidelity
  $('#amount').value=f+'%'
  fill($('#fidelity'))
- $('#shuffle').title=id?L('保留曲名与混音，重新演绎','Keep this title and mix'):L('保留混音，重新生成','Start a new arrangement with this mix')
+ $('#shuffle').title=id?L('保留曲名与混音，再演绎','Keep this title and mix'):L('保留混音，再演绎','Start a new arrangement with this mix')
 }
 function cue(){
  all('.guideNote, #digits .lit').forEach(x=>x.classList.remove('guideNote','lit'))
@@ -681,7 +681,7 @@ function regenerate(seed){
  const keep=!!theme&&$('#keep').checked
  // Recompose with the current title, player identities and mix.
  restart(keep)
- notice(titleOf(cfg.origin)+' · '+(keep?L('已保留跟弹乐句','Your phrase was kept'):playing?L('重新演绎','New arrangement'):L('按播放试听','Ready to play')))
+ notice(titleOf(cfg.origin)+' · '+(keep?L('已保留跟弹乐句','Your phrase was kept'):playing?L('再演绎','New arrangement'):L('按播放试听','Ready to play')))
 }
 $('#reset').onclick=()=>{
  restoreRecommended(cfg.origin)
@@ -724,7 +724,7 @@ $('#dialog').onclick=e=>{const b=$('#dialog').getBoundingClientRect();if(e.targe
 all('select').forEach(s=>s.addEventListener('change',()=>s.blur()))
 $('#guide').onclick=()=>modal(L('演奏指南','Playing guide'),zh?
  '<p><b>选曲</b>　每首古曲带有推荐乐器、速度、合奏方式和技法。换曲时载入新曲目的全部推荐设置，之后可自由调整。重选当前曲名会保留调整并从头播放。点「恢复推荐」可重新采用当前曲目的默认值。</p><p><b>环境声</b>　每次打开页面时默认关闭。在「空间」里选择环境声，换曲、恢复推荐和播放收藏都会保留你的选择。下载音频时沿用当前环境声。</p>'+
- '<p><b>重新演绎</b>　保留曲名与混音，为同一首曲写出新版本。点击其他曲名换曲。自己的跟弹乐句可在下方单独选择保留。</p>'+
+ '<p><b>再演绎</b>　保留曲名与混音，为同一首曲写出新版本。点击其他曲名换曲。自己的跟弹乐句可在下方单独选择保留。</p>'+
  '<p><b>独奏</b>　固定一件乐器演奏整曲。合奏时把密度降到零仍可听到不同主奏轮换。弦歌让各声部对话，长吟让低音持续或换气，击节采用稳定拍点。在「表现」里调节变化和技法，在乐器下方选择合奏方式。自动模式的绿点显示当前织体。</p>'+
  '<p><b>整曲</b> 有五段，点击段落名可以跳转。漫游会一直生成。点「循环本句」重复伴奏，仍可跟弹和应答。点母题旁的播放键可试听原型，听完接着播放。</p><p><b>版本</b>　点击种子可输入编号或复制链接。相同种子配合相同设置可重现同一版。上一版可找回最近十版。收藏将整曲或漫游起点保存在当前浏览器，点右侧箭头查看。整曲可从更多菜单下载 MP3，不含跟弹和回复。</p><p><b>跟弹</b>　播放中连弹两个音再停一拍，乐队就会回应。也可用 A S D F G H J K L 和分号键。自由弹奏时乐器只留给你。</p><p>双击滑杆恢复推荐值。技法调到 0% 可关闭主奏装饰，记忆控制乐队记住跟弹乐句的时间。</p>':
  '<p>Choosing a different title loads its full recommended setup. Adjust it as you like and press <b>Play</b> or Space. Pause and Play resume the piece. <b>Regenerate</b> keeps the title, instruments, speed and mix. It releases Loop and Lock backing. <b>Reset</b> restores the recommended setup for the selected title.</p><p><b>Ambience</b> starts off each time you open the page. Choose a sound in <b>Space</b>. It stays selected across titles, resets and capture playback. Audio downloads include the current ambience.</p>'+

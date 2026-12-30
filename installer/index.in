@@ -112,7 +112,7 @@ footer span{flex-wrap:wrap}
 <dt>MASTER</dt><dd>总音量</dd>
 <dt>PRESETS</dt><dd>换曲，演奏中下一句生效</dd>
 <dt>SELECT</dt><dd>调速度，40–160 BPM</dd>
-<dt>REC</dt><dd>短按重新演绎，长按回上一版</dd>
+<dt>REC</dt><dd>短按再演绎，长按回上一版</dd>
 <dt>EDIT</dt><dd>按一次调音量，再按换乐器</dd>
 <dt>ARP</dt><dd>循环当前乐句</dd>
 <dt>SEQ</dt><dd>整曲播完即停，漫游续奏</dd>
