@@ -22,11 +22,11 @@ a{color:inherit;text-underline-offset:3px}footer{color:#526760;font-size:12px;pa
 @media(max-width:700px){body{padding:16px}section{display:block}article{padding:24px}aside{display:grid;grid-template-columns:1fr 96px;padding:22px 28px;justify-items:start}h1{font-size:31px;line-height:1.15;margin:0}em{display:block;margin-top:8px}img{grid-area:1/2/3/3}aside small{margin-top:7px;font-size:11px}footer{gap:6px}}
 </style>
 <main>
-<header><span>LIUSHANG &nbsp; / &nbsp; FM-1</span><span>LS03 &nbsp; · &nbsp; SiZhu bccd19e</span></header>
+<header><span>LIUSHANG &nbsp; / &nbsp; FM-1</span><span>LS04 &nbsp; · &nbsp; SiZhu bccd19e</span></header>
 <section>
 <aside><h1>流觞 <em>Liushang</em></h1><img alt="《流水》全屏画面" src="data:image/png;base64,__ART__"><small>流 水　·　引 子</small></aside>
 <article>
-<h2>安装流觞 LS03</h2>
+<h2>安装流觞 LS04</h2>
 <p>把一台 FM-1 用 USB 数据线接到电脑，停止播放，关闭其他 MIDI 软件。使用桌面版 Chrome 或 Edge，允许访问 MIDI 设备。</p>
 <p id="state" role="status">固件已内置。首次连接只读取设备信息。</p>
 <progress id="bar" max="1" value="0" hidden></progress>

@@ -55,8 +55,8 @@ os.chdir(stage)
 sys.path.insert(0,str(stage/'tools'))
 import build
 build.CFLAGS.append('-DSIZHU_RELEASE')
-build.PRODUCT='FM-1_76830003'   # LS (76, 83), build 0003
-build.VERSION='Liushang LS03'
+build.PRODUCT='FM-1_76830004'   # LS (76, 83), build 0004
+build.VERSION='Liushang LS04'
 img,syms,dis,rt=build.build_app()
 errors,notes=build.check(img,syms,dis,rt)
 errors.extend(build.mmio_check())

@@ -16,6 +16,21 @@ static void check_seal(int init){
         assert(seal[row][col]==pixel);
     }
 }
+// At dusk only the skiff and the single eave lamp have warm reflections.
+// Count actual pigment on the water after folding the composition back.
+static void check_dusk(int k){
+    int warm=0;
+    for(int y=174;y<240;y++)for(int x=0;x<240;x++){
+        int c=night_pixel(x,y);
+        if(c<192||c>220)continue;
+        int boat=36+k*31,hall=116+wind/2;
+        if(ia(x-boat)<=11&&y<=190)continue;
+        if(k==0)assert(ia(x-(hall-3))<=6 && y<=195);
+        if(k==1&&x<hall-5)assert(ia(x-(hall-37))<=6 && y<=195);
+        warm++;
+    }
+    if(k>=2)assert(warm>0);
+}
 int main(void){
     int high=0;
     uint32_t seed=0x534f4e47u;
@@ -32,6 +47,7 @@ int main(void){
                 if(tiles>high)high=tiles;
                 if(!changed&&memcmp(first,paper,192*240))changed=1;
                 if(tick%15==0)check_seal(0);
+                if(id==4&&tick%8==0)check_dusk(k);
             }
             assert(changed&&stroke_seed==random_state);
             ink_motion(UINT32_MAX);
