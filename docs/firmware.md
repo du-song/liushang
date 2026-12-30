@@ -4,13 +4,13 @@
 
 打开 [面板模拟器](../dist/Liushang-FM1.html) 下载后用浏览器运行。桌面上方与 FM-1 的物理面板同序，窄屏上旋钮和功能键会移到屏幕下方。中文功能名是模拟器的提示。机身上沿用英文丝印。第一次按键或转动旋钮时启动音频。
 
-## 在 FM-1 上安装 LS02
+## 在 FM-1 上安装 LS03
 
 **仅适用于 M-VAVE FM-1。** 这是基于 [SiZhu main · bccd19e](https://github.com/du-song/fm1-sizhu/commit/bccd19ed2dda517adee1818afbab6907506a03724c6a491e71ef0b1d40ea476e) 的流觞独立开发固件，未做实机验证。切换固件有丢失工程、设置或采样的风险。请先保存完整备份，单个工程文件不含用户采样。
 
-1. 下载 [Liushang-Install.html](https://github.com/du-song/fm1-liushang/raw/refs/heads/main/dist/Liushang-Install.html)，在桌面版 Chrome 或 Edge 打开。安装页内置 [liushang-ls02.fwsc](../dist/liushang-ls02.fwsc) 并核对 [SHA-256](../dist/SHA256SUMS)。如果浏览器禁止访问本地文件，可在下载目录执行 `python3 -m http.server 3000 --bind 127.0.0.1` 后打开 [本机安装页](http://127.0.0.1:3000/Liushang-Install.html)。
-2. 停止播放，关闭其他 MIDI 软件。通过 USB 数据线只接一台 FM-1，点「连接 FM-1」，允许访问 MIDI 设备。丝竹或支持备份的 Felucca 会先读取、校验并下载备份。确认 JSON 已保存。原厂 V15 或 V16 需事先自行保存数据。从流觞 LS01 升级前，请另行记录收藏的演绎。
-3. 核对版本后点「安装流觞 LS02」。保持供电和 USB 连接，等待重启。安装页回读到 `FM-1_76830002` 后才会报告成功。先调低总音量，再按 PLAY。
+1. 下载 [Liushang-Install.html](https://github.com/du-song/fm1-liushang/raw/refs/heads/main/dist/Liushang-Install.html)，在桌面版 Chrome 或 Edge 打开。安装页内置 [liushang-ls03.fwsc](../dist/liushang-ls03.fwsc) 并核对 [SHA-256](../dist/SHA256SUMS)。如果浏览器禁止访问本地文件，可在下载目录执行 `python3 -m http.server 3000 --bind 127.0.0.1` 后打开 [本机安装页](http://127.0.0.1:3000/Liushang-Install.html)。
+2. 停止播放，关闭其他 MIDI 软件。通过 USB 数据线只接一台 FM-1，点「连接 FM-1」，允许访问 MIDI 设备。丝竹或支持备份的 Felucca 会先读取、校验并下载备份。确认 JSON 已保存。原厂 V15 或 V16 需事先自行保存数据。从流觞 LS01 或 LS02 升级前，请另行记录收藏的演绎。
+3. 核对版本后点「安装流觞 LS03」。保持供电和 USB 连接，等待重启。安装页回读到 `FM-1_76830003` 后才会报告成功。先调低总音量，再按 PLAY。
 4. 若写入中断且设备留在升级模式，重新连接并用**同一个包**继续。正常运行时同时按住两个 OCT 键五秒会进入 UBOOT 调试恢复模式。常规更新使用 USB-MIDI，无需进入 UBOOT。
 
 切回丝竹时，在同一安装页展开「切回丝竹 SZ53」，选择它链接的官方发布包。页面会核对官方 SHA-256。安装完成再到[丝竹固件页](https://sizhu.rollingcode.org/zh-hans/firmware/)恢复兼容版本的工程备份。若原来使用其他版本，恢复数据可能需要先安装原来的版本。命令行用户可使用 SiZhu 的 `python3 upstream/src/tools/fm1_install.py --info` 检查版本，安装需要 Python 包 mido 和 python-rtmidi。
@@ -67,6 +67,6 @@ make test-install
 
 ### 验证边界
 
-LS02 的单核应用占 414,776 字节，应用区剩余 166,788 字节。静态 RAM 占 53,736 / 73,728 字节，内存池占 343,132 / 368,640 字节。升级包包含加载器和填充，共 612,216 字节。
+LS03 的单核应用占 414,684 字节，应用区剩余 166,880 字节。静态 RAM 占 53,736 / 73,728 字节，内存池占 343,132 / 368,640 字节。升级包包含加载器和填充，共 612,216 字节。
 
 模拟器覆盖 44 次完整曲式、11 组开头的实际合成、55 幅分段画面和同种子重放。绘景测试遍历 8 个种子下的 440 景，每景连续检查 320 帧，验证印章位置、回到首帧时的底色及动画缓存用量。实机仍需验证冷启动、旋钮方向、键灯、屏幕、USB 重连和四声部实时负载，尤其是每 128 帧约 2.90 ms 的音频期限。

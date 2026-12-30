@@ -152,7 +152,7 @@ static void veil(int cx,int cy,int rx,int ry,int amount){
         }
     }
 }
-static void sky(int top,int rim,int moonX,int moonY,int r,int sun){
+static void sky(int top,int rim){
     for(int y=0;y<240;y++){
         int c=mixi(top,rim,bound(y,0,level),level);
         int fog=wave(y*5+air)/12+wave(y*13+wind)/32;
@@ -161,17 +161,13 @@ static void sky(int top,int rim,int moonX,int moonY,int r,int sun){
             speck(x,y,bound(col,0,184));
         }
     }
-    if(!r)return;
-    // Leave the sky visible through the crescent. A high moon has a pale
-    // penumbra, a setting sun gathers vermilion at its lower limb.
-    int moon=subject==0||subject==1||subject==4||subject==5||subject==8;
-    veil(moonX,moonY,r*3,r*3,moon?26:16);
-    if(!moon){
-        if(subject==6)wash(224,255,0xff9942,0xd7451e);
-        else if(subject==10)wash(224,255,0xf76733,0xbf3016);
-        else wash(224,255,0xffefbc,0xffb059);
-    }
-    if(moon)veil(moonX,moonY,r+6,r+6,17);
+}
+// Called only for the two moons and two sunsets. Zero selects a solar wash.
+static void sky_disc(int cx,int cy,int r,int moon){
+    veil(cx,cy,r*3,r*3,moon?26:16);
+    if(moon)veil(cx,cy,r+6,r+6,17);
+    else if(subject==6)wash(224,255,0xff9942,0xd7451e);
+    else wash(224,255,0xffefbc,0xffb059);
     for(int j=-r;j<=r;j++)for(int i=-r;i<=r;i++){
         int d=r*r-i*i-j*j;
         if(d<0)continue;
@@ -180,8 +176,8 @@ static void sky(int top,int rim,int moonX,int moonY,int r,int sun){
             if(u*u+v*v<r*r)continue;
         }
         int grain=(int)((unsigned)(i*137+j*71+i*j*67)&15)-6;
-        int color=moon?sun-(d<r?3:0):224+bound(((r+j)*64/r+grain)/4,0,31);
-        speck(moonX+i,moonY+j,color);
+        int color=moon?moon-(d<r?3:0):224+bound(((r+j)*64/r+grain)/4,0,31);
+        speck(cx+i,cy+j,color);
     }
 }
 // Distant ridges in dilute bands, then rock faces in broken vertical strokes.
@@ -225,6 +221,9 @@ static void ridge(int base,int height,int tint,int fade,int centre,int width,int
         }
     }
 }
+// Scatter the highlights across unlit water, using the same number of
+// brush samples as a reflection so the shoreline keeps its seeded shape.
+enum { diffuse_water=-1 };
 static void lake(int rim,int foot,int reflection,int glow){
     for(int y=level;y<240;y++){
         int c=mixi(rim,foot,y-level,240-level),d=y-level;
@@ -235,10 +234,15 @@ static void lake(int rim,int foot,int reflection,int glow){
             int b=x+roll(4+d/7);
             span(x,b,y,bound(c+trem(14),1,188));
         }
-        if(glow&&roll(5)){
-            int r=4+d/5,x=reflection+trem(r);
-            int a=x-roll(r);
-            span(a,x+roll(r),y,glow);
+        if((glow||reflection==diffuse_water)&&roll(5)){
+            int r=4+d/5;
+            if(reflection==diffuse_water){
+                int x=roll(240),w=roll(r);
+                span(x,x+w,y,bound(c+trem(12),1,188));
+            }else{
+                int x=reflection+trem(r),a=x-roll(r);
+                span(a,x+roll(r),y,glow);
+            }
         }
     }
 }
@@ -783,16 +787,19 @@ static void banner(int x,int y,int w,int phase){
     }
 }
 static void cliffs(int s){
-    sky(44-s*6,164,97+wind-6*season,97-4*s,17+s*2,196);
+    // The return shares the exposition's storm intensity. Let the rain
+    // thin out and the overcast lift as the final phrase settles.
+    int clearing=season==4;
+    sky(44-s*6+(clearing?16:0),164);
     ridge(144,103,63,160,201,87,3);
     ridge(161,96,34,155,162,74,3);
     ridge(182,72,24,124,215,62,4);
     flock(22,72,5+s,2,8);
-    lake(132,29,97+wind-6*season,194);
+    lake(132,29,diffuse_water,0);
     bank(0,108,186,46,9);
     pine(34,157,61,20,8);
     stroke(-4,189,97,179,12,0,9);
-    for(int k=0;k<10+s*7;k++){
+    for(int k=0;k<(clearing?6:10+s*7);k++){
         int u=roll(240),v=80+roll(154);
         line(u,v,u-6,v+15,roll(2)?140:50);
     }
@@ -801,7 +808,7 @@ static void landscape(int id,int k,int s){
     int x=wind;
     switch(id){
     case 0:
-        sky(105+7*k,177,67+x,82-5*k,12,185);
+        sky(105+7*k,177);
         ridge(123,79,100,171,161,90,2);ridge(146,68,63,153,33,88,2);
         lake(151,84,0,0);bank(1,83,169,24,31);
         pine(209,157,98,-12,26);pine(176,149,54,0,35);
@@ -811,26 +818,26 @@ static void landscape(int id,int k,int s){
         bank(0,133,235,37,12);reeds(0,18);
         flock(65+x,85-s*4,4,1,38);break;
     case 1:
-        sky(121+6*k,174,157+x/3-2*k,68-k*4,22+k,189);
+        sky(121+6*k,174);
         ridge(197,42,133,169,206,95,1);
         plum(1+s);break;
     case 2:
-        sky(142-8*k,183,72+x,68+6*k,15,203);
+        sky(142-8*k,183);
         ridge(115,65,98,181,155,87,1);ridge(134,56,69,162,52,92,2);
         ridge(151,80,43,136,230,101,2);
-        lake(168,98,72+x,178);bank(0,62,160,22,44);
+        lake(168,98,diffuse_water,0);bank(0,62,160,22,44);
         hall(31,157,17,7,0);bank(1,85,194,31,30);pine(209,176,76,-19,19);
         skiff(52+20*k+x/2,167+s*2,16,0,0);
         flock(100+x,90,3+s,1,35);reeds(1,16);break;
     case 3:
-        sky(88,166,73+x,80+7*k,19,206);
+        sky(88,166);sky_disc(73+x,80+7*k,19,0);
         ridge(141,35,111,170,203,124,1);
         lake(165,114,73+x,186);
         bank(1,88,161,11,64);bank(0,123,206,18,52);
         flock(30+x,57+k*7,7,2,41);
         reeds(0,22);reeds(1,13);break;
     case 4:
-        sky(37-8*k,147-13*k,135+x/3-6*k,92-5*k,16+k,216);
+        sky(37-8*k,147-13*k);sky_disc(135+x/3-6*k,92-5*k,16+k,216);
         ridge(130,60,59,120,42,73,2);
         ridge(157,72,28,85,202,98,2);
         lake(94-8*k,12,146+x/2-8*k,202);bank(1,178,166,21,12);
@@ -844,7 +851,7 @@ static void landscape(int id,int k,int s){
         }
         skiff(36+k*31,181,11,0,1);reeds(1,21);break;
     case 5:
-        sky(21,129,130-x,99-k*3,25+s*2,190);
+        sky(21,129);sky_disc(130-x,99-k*3,25+s*2,190);
         ridge(148,57,64,131,27,101,1);ridge(149,33,45,120,196,78,1);
         lake(120,24,130-x,175);bank(1,108,188,32,14);
         pine(225,172,135,-30,5);
@@ -852,12 +859,12 @@ static void landscape(int id,int k,int s){
         dot(163,166,2,5);stroke(163,167,168,174,1,3,8);line(162,169,157,166,7);
         bank(0,71,214,28,21);reeds(0,12);break;
     case 6:
-        sky(89+4*k,177,169+x/2,80+4*k,24,195);
+        sky(89+4*k,177);sky_disc(169+x/2,80+4*k,24,0);
         ridge(142,49,92,150,29,123,2);
         ridge(148,30,80,154,207,92,1);
         camp();flock(37+x,67,7,2,27);break;
     case 7:
-        sky(116+6*k,178,0,0,0,0);
+        sky(116+6*k,178);
         ridge(131,87,96,165,147,86,2);
         ridge(147,81+s*6,34,126,55,91,2);
         ridge(154,88,22,114,215,75,3);
@@ -866,14 +873,14 @@ static void landscape(int id,int k,int s){
         pine(214,149,58,-13,18);surge(s);
         flock(118+x/2,77,3,1,12);break;
     case 8:
-        sky(42-6*k,142,87+x/4,93+k,11,218);
+        sky(42-6*k,142);
         ridge(143,66,52,105,215,132,1);
-        lake(81,15,73,199);bank(1,171,168,18,20);
+        lake(81,15,diffuse_water,0);bank(1,171,168,18,20);
         tower(126,148,24,1);hall(175,158,39,16,1);
         cords();
         skiff(79+k*16,184,17,0,1);break;
     case 9:
-        sky(117-6*s,183,0,0,0,0);
+        sky(117-6*s,183);
         ridge(105,62+s*6,115,181,143+x,84,2);
         ridge(123,72,93,182,48+x,97,1);
         ridge(143,74,70,177,180+x,77,2);

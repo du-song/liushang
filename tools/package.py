@@ -40,7 +40,7 @@ def assemble(root, build, app):
     flash = pkg.flash_image(app, pkg.KEY)
     (root/'.build/expected-test-image').write_bytes(flash)
     data = pkg.ufw(flash, loader, build.PRODUCT)
-    path = root/'.build/liushang-ls02.fwsc'
+    path = root/'.build/liushang-ls03.fwsc'
     temp = path.with_suffix('.pending')
     temp.write_bytes(data)
     verify(temp, build, app, loader)
