@@ -19,7 +19,7 @@
 
 左下角的「流觞」朱印会在安装包的加载器接管屏幕后出现。最初的校验画面由设备上原有的固件控制。升级协议和恢复按键不变。断线时请保持供电，重新接好 USB 线。
 
-切回丝竹时，在同一安装页展开「切回丝竹 SZ53」，选择它链接的官方发布包。页面会核对官方 SHA-256。安装完成再到[丝竹固件页](https://sizhu.rollingcode.org/zh-hans/firmware/)恢复兼容版本的工程备份。若原来使用其他版本，恢复数据可能需要先安装原来的版本。命令行用户可使用 SiZhu 的 `python3 upstream/src/tools/fm1_install.py --info` 检查版本，安装需要 Python 包 mido 和 python-rtmidi。
+切回丝竹时，在同一安装页展开「切回丝竹 SZ53」，选择它链接的官方发布包。页面会核对官方 SHA-256。安装完成再到[丝竹固件页](https://sizhu.org/zh-hans/firmware/)恢复兼容版本的工程备份。若原来使用其他版本，恢复数据可能需要先安装原来的版本。命令行用户可使用 SiZhu 的 `python3 upstream/src/tools/fm1_install.py --info` 检查版本，安装需要 Python 包 mido 和 python-rtmidi。
 
 ## 先听，再接一句
 

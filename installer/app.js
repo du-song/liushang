@@ -213,6 +213,6 @@ bindLanguage(()=>{
   $('upgradeMark').alt=L('流觞','Liushang')
   $('bar').setAttribute('aria-label',L('备份或写入进度','Backup or installation progress'))
   $('file').setAttribute('aria-label',L('选择丝竹 SZ53 固件','Choose the SiZhu SZ53 firmware'))
-  $('backupHelp').href='https://sizhu.rollingcode.org/'+L('zh-hans/','')+'firmware/'
+  $('backupHelp').href='https://sizhu.org/'+L('zh-hans/','')+'firmware/'
   paint()
 })
