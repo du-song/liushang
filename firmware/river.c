@@ -35,6 +35,8 @@ typedef struct {
     uint8_t auditionPart;
     uint8_t hasPrev,loaded,off[4],sounding[4],idx,last,turn;
     uint8_t input[8],n,delay,echo,cascade,heldKey[16],lastWhite,live;
+    int8_t lastAnswer;
+    uint8_t answers,pedalAge;
     LS_Line line;
 } LS_Player;
 static LS_Player ls;
@@ -171,6 +173,7 @@ static void ls_regen(void){
     LS_Take next=ls.v.now; next.seed=ls_next();
     ls_change(next); ls_tip(L_NEW,0);
 }
+#include "arrangement.h"
 static void ls_start_line(void){
     LS_View *v=&ls.v;
     LS_Take *c=&v->now;
@@ -185,8 +188,8 @@ static void ls_start_line(void){
     }else if(!f){id=0;bank=ticket%3;}
     else if(f<50 && ticket>2*f)id=0;
     ls.line=ls_lines[(id*3+bank)*30+v->bar];
-    int lead=ls.line.lead;
-    if(lead>=c->parts || c->palette==2 || (c->palette==1&&lead==1))lead=0;
+    int lead=ls_chair(id,bank,ls.line.lead);
+    ls.lastAnswer=-5;ls.answers=0;
     v->lead=lead; v->step=0; v->length=ls.line.length;
     ls.idx=0; ls.last=ls_head[ls.line.index].key; ls.loaded=1;
     ls.turn=ls_roll(0,3)%ls.line.count;
@@ -215,37 +218,10 @@ static void ls_phrase_step(void){
             ls.idx++;
         }
     }
+    if(c->palette==1)ls_pedal(energy);
     if(!density||b==29)return;
-    if(c->palette==2){
-        int blade=c->id==10&&c->knob[0],wine=c->id==8&&c->knob[0];
-        int tick=(int)(ls.grid%(blade?14u:8u));
-        int strike=blade?(tick==0||tick==4||tick==8):wine?(tick==0||tick==3||tick==6):!(tick%4);
-        if((blade&&(!b||b==17||b==23||b>=28))||(wine&&(b==13||b==21)))return;
-        if(strike&&(!wine||(b>=2&&b!=22&&b<26)) &&
-           (!tick||ls_roll(i,14)<density+20))
-            ls_sound(3,tick?43:40,tick?87:110,2,0);
-        if((!tick||tick==(blade?8:6))&&b<28)
-            ls_sound(2,ls_scale(tick?-2:-5),56,!tick?(blade?7:5):2,0);
-        if(!strike && (tick%2) && ls_roll(i,16)<density+6)
-            ls_sound(1,ls_fit(ls_move(ls.last,-2),c->patch[1]),blade?74:58,1+(tick%3==0),0);
-        return;
-    }
-    if(c->palette==1 && i==0 && b<28){
-        int k=ls_scale((b%5==2||b==17)?-2:-5);
-        ls_sound(1,ls_fit(k,c->patch[1]),55,ls_bound(v->length-2,2,16),0);
-    }
-    // Leave the first attack exposed. Let the second player catch the
-    // previous tone in the gaps, then add a short reply and low punctuation.
-    for(int t=0;t<c->parts;t++){
-        if(t==lead || (c->palette==1&&t==1))continue;
-        int lag=(t+4-lead)%4;
-        int gap=lag==1?4:lag==2?6:8;
-        if(c->id==9)gap=8;
-        if(i%gap!=lag || ls_roll(i,20+t)>=density+12-lag*5)continue;
-        int k=ls_move(ls.last,lag==1?-2:lag==2?2:-5);
-        int dur=ls_bound(v->length-i,1,lag==1?4:2);
-        ls_sound(t,ls_fit(k,c->patch[t]),44+energy/5,dur,0);
-    }
+    if(c->palette==2)ls_pulse(energy,density);
+    else ls_partners(energy,density);
 }
 // White keys take the first chair. Releasing the last key leaves one beat
 // of space. The echo inverts its last interval and returns to the ensemble.

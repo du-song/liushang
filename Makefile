@@ -18,6 +18,8 @@ test: sim
 	.build/scenery-test
 	$(CC) -std=c11 -O2 -Wall -Wextra -Werror -Iupstream/src/firmware tools/resume_test.c -o .build/resume-test
 	.build/resume-test
+	$(CC) -std=c11 -O2 -Wall -Wextra -Werror -Wno-unused-function -I.build tools/arrangement_test.c -o .build/arrangement-test
+	.build/arrangement-test
 	node sim/check.cjs
 	cd web && node check.cjs
 
@@ -31,7 +33,7 @@ firmware package: prepare
 dist: sim package
 	mkdir -p dist
 	cp Liushang.html Liushang-FM1.html Liushang-source.zip dist/
-	cp .build/liushang-ls07.fwsc .build/SHA256SUMS dist/
+	cp .build/liushang-ls08.fwsc .build/SHA256SUMS dist/
 	node tools/lcd.cjs
 	python3 tools/installer.py
 	node installer/test.cjs
