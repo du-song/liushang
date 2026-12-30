@@ -6,7 +6,7 @@ function frame(id,clean){
  const p=new WebAssembly.Instance(moduleData,{wasi_snapshot_preview1:{random_get:()=>0}}).exports
  p._initialize()
  p.boot(0x534f4e47)
- if(id!==7)p.input(0,2,id-7)
+ if(id)p.input(0,2,id)
  p.input(1,10,1)
  p.advance(44100*(clean?6:1))
  return new Uint16Array(p.memory.buffer,p.display(),240*240).slice()
@@ -34,4 +34,4 @@ function png(frames){
   chunk('IDAT',zlib.deflateSync(pixels)),chunk('IEND',Buffer.alloc(0))])
 }
 fs.writeFileSync('.build/river.png',png([frame(7,true)]))
-fs.writeFileSync('.build/screens.png',png([frame(7,false),frame(1,true),frame(6,true),frame(8,true)]))
+fs.writeFileSync('.build/screens.png',png([frame(0,false),frame(1,true),frame(3,true),frame(10,true)]))

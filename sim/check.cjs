@@ -1,15 +1,28 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 const assert=require('node:assert/strict'),fs=require('node:fs')
 const moduleData=new WebAssembly.Module(fs.readFileSync('.build/panel.wasm'))
-function panel(seed=0x534f4e47){
+function panel(seed=0x534f4e47,mode=0){
  const c=new WebAssembly.Instance(moduleData,{wasi_snapshot_preview1:{random_get:()=>0}}).exports
- c._initialize();assert.equal(c.boot(seed),44100)
+ c._initialize();assert.equal(c.boot(seed,mode),44100)
  return c
 }
 const s=panel(),{input,status:S,advance}=s
 const button=b=>{input(1,b,1);input(1,b,0)}
 const turn=(id,n)=>input(0,id,n),pad=k=>{input(2,k,1);input(2,k,0)}
-assert.equal(S(2),7);assert.equal(S(12),0);assert.equal(S(5),80)
+assert.equal(S(2),0);assert.equal(S(12),0);assert(S(0)&512);assert(!(S(0)&1024))
+assert.equal(panel(123,0x4c53013f).status(2),0)
+const previous=panel(0x12345678)
+previous.input(0,2,10);previous.input(0,1,-1);previous.input(1,9,1)
+for(const seed of [0,0xffffffff,previous.status(4)]){
+ const restored=panel(seed,previous.status(20))
+ assert.equal(restored.status(4)>>>0,seed>>>0)
+ assert.deepEqual([restored.status(2),restored.status(6),restored.status(0)&(1024|512)],[10,1,0])
+}
+const roam=panel(951)
+roam.input(1,10,1)
+for(let n=0;n<4200&&roam.status(4)===951;n++)roam.advance(4410)
+assert.notEqual(roam.status(4),951);assert(roam.status(0)&1024)
+turn(2,7);assert.equal(S(5),80)
 const first=S(4)
 button(7);button(7);assert.equal(S(11),1)
 button(11);assert.notEqual(S(4),first);button(4);assert.equal(S(4),first)
@@ -30,7 +43,8 @@ assert.equal(S(11),8)
 for(let id=0;id<=10;id++){
  for(const fidelity of [0,44,75,100]){
   const c=panel(4200+id)
-  c.input(0,2,id-7)
+  c.input(0,2,id)
+  c.input(1,9,1) // Switch from continuous flow to one complete form.
   c.input(0,3,-64);c.input(0,3,fidelity/2)
   c.input(1,10,1)
   let step=0
@@ -46,7 +60,7 @@ for(let id=0;id<=10;id++){
 console.log('44 complete forms, transport, answer, mutes, ambience and eight session slots OK')
 function render(id,seed=72100,seconds=10){
  const c=panel(seed)
- c.input(0,2,id-7);c.input(1,10,1)
+ c.input(0,2,id);c.input(1,10,1)
  let peak=0,total=0,hash=1
  const blocks=Math.ceil(44100*seconds/128)
  for(let n=0;n<blocks;n++){
@@ -69,20 +83,37 @@ const imageHashes=new Set()
 for(let id=0;id<=10;id++){
  for(const key of [1,3,5,8,10]){
   const a=panel(72100)
-  if(id!==7)a.input(0,2,id-7)
+  if(id)a.input(0,2,id)
   a.input(2,key,1);a.input(2,key,0)
   a.input(1,10,1);a.input(1,10,0)
   const withControls=lcd(a)
   a.advance(44100*5-1)
   assert.deepEqual(lcd(a).slice(0,240*28),withControls.slice(0,240*28))
+  const full=panel(72100)
+  full.input(0,2,id);full.input(2,key,1);full.input(2,key,0)
+  full.input(1,10,1);full.input(1,10,0)
+  full.advance(44100*5)
   a.advance(1)
-  const art=lcd(a)
-  assert.deepEqual(lcd(a),art)
-  assert.notDeepEqual(art.slice(0,240*28),withControls.slice(0,240*28))
-  a.input(3,0,0) // Wake without moving the clock or changing the take.
-  assert.deepEqual(art.slice(48*240,192*240),lcd(a).slice(28*240,172*240))
-  if([1,3,6,8].includes(id))assert.notDeepEqual(art.slice(48*240,192*240),withControls.slice(28*240,172*240))
+  const center=f=>f.slice(48*240,192*240)
+  let art,prev=withControls
+  for(let i=0;i<6;i++){
+   if(i){a.advance(4410);full.advance(4410)}
+   const shown=lcd(a)
+   art=lcd(full)
+   assert.deepEqual(center(shown),center(art))
+   assert.notDeepEqual(shown.slice(0,240*28),prev.slice(0,240*28))
+   if(i<5)assert.notDeepEqual(shown,art)
+   else assert.deepEqual(shown,art)
+   prev=shown
+  }
   imageHashes.add(require('node:zlib').crc32(art))
+  a.input(3,0,0) // Wake without moving the clock or changing the take.
+  assert.deepEqual(lcd(a),art)
+  for(let i=0;i<3;i++){
+   a.advance(4410);full.advance(4410)
+   assert.deepEqual(center(lcd(a)),center(lcd(full)))
+  }
+  assert.deepEqual(lcd(a).slice(0,240*28),withControls.slice(0,240*28))
   a.input(1,7,1)
   assert.notDeepEqual(lcd(a),art)
   a.advance(44100*6)

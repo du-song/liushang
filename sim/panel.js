@@ -2,15 +2,23 @@
 const $=sel=>document.querySelector(sel),$$=sel=>[...document.querySelectorAll(sel)]
 const canvas=$('canvas'),ctx=canvas.getContext('2d'),screenPixels=ctx.createImageData(240,240)
 const moduleData=new WebAssembly.Module(Uint8Array.from(atob(bytes),x=>x.charCodeAt(0)))
-const seed=crypto.getRandomValues(new Uint32Array(1))[0]
-const turns=[['SELECT','速度','转动调整每分钟拍数 · 收藏时选版本'],['ALGORITHM','织体','切换丝竹、长音、脉冲'],['PRESETS','选曲','转动换曲 · 演奏中等到下句切换'],['K1','守意','保留母题的程度'],['K2','疏密','伴奏的疏密'],['K3','变化','展开时旋律的变化幅度'],['K4','技法','长音上的点染 · 归零关闭'],['MASTER','音量','总音量']]
+const resumeKey='liushang.fm1.start'
+let seed=crypto.getRandomValues(new Uint32Array(1))[0],mode=0,lastStart=''
+try{
+ const saved=JSON.parse(localStorage.getItem(resumeKey))
+ if(Array.isArray(saved)&&saved.length===2&&saved.every(n=>Number.isInteger(n)&&n===(n>>>0))&&
+    saved[0]>>>7===0x4c530100>>>7&&(saved[0]&15)<11&&(saved[0]>>4&3)<3){
+  mode=saved[0]; seed=saved[1]
+ }
+}catch{}
+const turns=[['SELECT','速度','转动调整每分钟拍数 · 收藏时选版本'],['ALGORITHM','织体','切换丝竹、长音、击节'],['PRESETS','选曲','转动换曲 · 演奏中等到下句切换'],['K1','守意','保留母题的程度'],['K2','疏密','伴奏的疏密'],['K3','变化','展开时旋律的变化幅度'],['K4','技法','长音上的点染 · 归零关闭'],['MASTER','音量','总音量']]
 const actions=[
  ['FX','环境','无、雨声、泉水、竹林'],['SCL','应答','开启后弹两音，停一拍听回应'],['ENV','声部','轮换一至四声部'],
  ['LFO','留白','按住只留主奏，松开恢复'],['EDIT','上一版','切回上一版'],['GLO','混音','用 K1 至 K4 调四部音量'],
  ['HOME','返回','取消预选或返回演奏页'],['SAVE','收藏','再按一次保存，转 SELECT 浏览'],['ARP','循环','循环本句'],
  ['SEQ','漫游','曲终后自动重奏新版本'],['PLAY','播放','播放或暂停 · 空格'],['REC','再生','保留设置，生成新版本 · R'],
  ['OCT −','','降低八度'],['OCT +','','升高八度']]
-const titles=['自由','梅花三弄','渔樵问答','平沙落雁','良宵引','箕山秋月','秋塞吟','流水','酒狂','潇湘水云','广陵散']
+const titles=['曲水流觞','梅花三弄','渔樵问答','平沙落雁','良宵引','箕山秋月','秋塞吟','流水','酒狂','潇湘水云','广陵散']
 const white=[0,2,4,6,7,9,11,12,14,16,18,19,21,23,24,26],black=[1,3,5,8,10,13,15,17,20,22,25]
 const blacks=['引子','呈示','变奏','高潮','回归','一','二','三','四','合','瀑']
 const keys='asdfghjkl;'
@@ -18,7 +26,7 @@ let sound=null,ac,contextStarted,send=null,pending=[],state=[],master=66,hover='
 function message(){
  let active=state[0]&1024
  $('#hint').textContent=failure||hover||(active?
-  titles[state[2]]+'　／　第 '+(state[3]+1)+' 句，共 30 句　·　'+['丝竹','长音','脉冲'][state[6]]:
+  titles[state[2]]+'　／　第 '+(state[3]+1)+' 句，共 30 句　·　'+['丝竹','长音','击节'][state[6]]:
   '按 PLAY 或空格开始')
  $('#pilot').classList.toggle('on',!!active)
 }
@@ -31,6 +39,11 @@ function paint(data){
  }
  ctx.putImageData(screenPixels,0,0)
  state=values
+ const next=JSON.stringify([state[20],state[4]>>>0])
+ if(lastStart!==next){
+  lastStart=next
+  try{localStorage.setItem(resumeKey,next)}catch{}
+ }
  $$('.action').forEach(el=>el.classList.toggle('lit',!!(state[0]>>el.dataset.k&1)))
  $$('.pad').forEach(el=>el.classList.toggle('lit',!!(state[1]>>el.dataset.k&1)))
  $('#b10 small').textContent=state[0]&1024?'暂停':'播放'
@@ -38,7 +51,7 @@ function paint(data){
  message()
 }
 const worklet=$('#audio').textContent
-function localSynth(){return synth(moduleData,seed,paint)}
+function localSynth(){return synth(moduleData,seed,paint,mode)}
 async function start(){
  ac=new AudioContext({sampleRate:44100,latencyHint:'interactive'})
  await ac.resume()
@@ -47,7 +60,7 @@ async function start(){
   const url=URL.createObjectURL(new Blob([worklet],{type:'text/javascript'}))
   try{
    await ac.audioWorklet.addModule(url)
-   sound=new AudioWorkletNode(ac,'fm1',{numberOfInputs:0,numberOfOutputs:1,outputChannelCount:[2],processorOptions:{module:moduleData,seed}})
+   sound=new AudioWorkletNode(ac,'fm1',{numberOfInputs:0,numberOfOutputs:1,outputChannelCount:[2],processorOptions:{module:moduleData,seed,mode}})
    send=data=>sound.port.postMessage(data)
    sound.port.onmessage=e=>paint(e.data)
   }catch(err){console.warn('AudioWorklet unavailable',err)}

@@ -1,13 +1,13 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 // Identical render path in an AudioWorklet and in the fallback processor.
-function synth(module,seed,send){
+function synth(module,seed,send,mode=0){
  const s=new WebAssembly.Instance(module,{wasi_snapshot_preview1:{random_get:()=>0}}).exports
  s._initialize()
- if(s.boot(seed)!==44100)throw Error('Unexpected sample rate')
+ if(s.boot(seed,mode)!==44100)throw Error('Unexpected sample rate')
  let countdown=0,gain=.66,target=.66
  function frame(){
   const lcd=new Uint16Array(s.memory.buffer,s.display(),57600).slice()
-  send({lcd,state:Array.from({length:20},(_,i)=>s.status(i))},[lcd.buffer])
+  send({lcd,state:Array.from({length:21},(_,i)=>s.status(i))},[lcd.buffer])
  }
  function input([kind,id,value]){
   if(kind===3)target=value/100
@@ -31,8 +31,8 @@ if(typeof AudioWorkletProcessor!=='undefined'){
  class Panel extends AudioWorkletProcessor{
   constructor(opt){
    super()
-   const {module,seed}=opt.processorOptions
-   this.core=synth(module,seed,(data,transfer)=>this.port.postMessage(data,transfer))
+   const {module,seed,mode}=opt.processorOptions
+   this.core=synth(module,seed,(data,transfer)=>this.port.postMessage(data,transfer),mode)
    this.port.onmessage=e=>this.core.input(e.data)
   }
   process(_,outputs){this.core.block(outputs[0]);return true}

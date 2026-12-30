@@ -76,10 +76,21 @@ static void ls_audio(uint32_t n){
     if(changed)for(int k=0;k<27;k++)if(changed>>k&1)ls_pad(k,(notes>>k)&1);
     ls_tick(n);
 }
+static int ls_erase_resume(uint32_t off){
+    uint32_t irq=irq_save(),took;
+    audio_silence();
+    fm1__led_lines(0);
+    int rc=fl_erase4k(off,&took);
+    irq_restore(irq);
+    return rc;
+}
+#include "resume.c"
 static void ls_boot(void){
     led_pos_init();
     song.g[G_RTYPE]=2;song.g[G_RSIZE]=90;
-    ls_init(ls_hash(fm1_ticks() ^ ((uint32_t)master_knob<<12)));
+    ls_scan();
+    uint32_t seed=ls_store.last.mode?ls_store.last.seed:ls_hash(fm1_ticks() ^ ((uint32_t)master_knob<<12));
+    ls_init(seed,ls_store.last.mode);
 }
 static uint16_t ls_stripe[240*16] __attribute__((section(".pool")));
 static void ls_frame(void){
@@ -95,6 +106,9 @@ static void ls_frame(void){
     view=ls.v;
     choice=view.pick?ls.book[view.pick-1]:view.now;
     fm1__unlock(irq);
+    if(!ui.uboot&&!ls_updating&&!usb.ota_req)
+        ls_remember(ls_mode(view.now.id,view.now.palette,view.flow),view.now.seed,
+                    !view.play&&!view.whites&&fm1_ms-ls_activity>1000u,fm1_ms);
     uint8_t leds[FM1_NCOL]={0};
     uint32_t buttons=ls_buttons(&view),keys=ls_lamps(&view);
     for(int i=0;i<NB;i++)if(i!=B_PLAY)led_put(leds,panel.btn[i],(buttons>>i)&1);

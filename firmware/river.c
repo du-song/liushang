@@ -6,6 +6,7 @@ typedef struct { uint8_t bpm, parts, space, density, variation, ornament, patch[
 typedef struct { uint8_t a,b,key,velocity; } LS_Note;
 typedef struct { uint16_t index; uint8_t length,count,lead; } LS_Line;
 #include "score.h"
+#include "startup.h"
 
 enum { L_FX, L_SCL, L_ENV, L_LFO, L_EDIT, L_GLO, L_HOME, L_SAVE, L_ARP,
        L_SEQ, L_PLAY, L_REC, L_DOWN, L_UP };
@@ -146,7 +147,7 @@ static void ls_start_line(void){
     int ticket=(int)(ls_hash(c->seed+(quote?3:v->bar))%100);
     int bank=f>=75?(ticket<(f-75)*4?0:1):(ticket<f*4-200?1:2);
     if(!id){
-        // In Free, fidelity is the tendency to keep returning to one flute cell.
+        // In Drifting Cups, fidelity is the tendency to keep returning to one flute cell.
         bank=ticket<f?(int)(c->seed%3):ticket%3;
     }else if(!f){id=0;bank=ticket%3;}
     else if(f<50 && ticket>2*f)id=0;
@@ -419,10 +420,13 @@ static void ls_button(int b,int down){
         v->oct=ls_bound(v->oct+(b==L_DOWN?-1:1),-1,1);ls_tip(L_OCT,v->oct+1);break;
     }
 }
-static void ls_init(uint32_t seed){
+static void ls_init(uint32_t seed,uint32_t mode){
     static const LS_Player blank;ls=blank;
     ls.random=seed;ls.v.now.seed=seed;ls.v.answer=1;
-    ls_defaults(7,-1);ls_patch_all();ls_locate(0);
+    if(!ls_valid_mode(mode))mode=ls_mode(0,ls_default[0],1);
+    ls.v.flow=(mode>>6)&1;
+    ls_defaults(mode&15,(mode>>4)&3);
+    ls_patch_all();ls_locate(0);
 }
 static uint32_t ls_lamps(const LS_View *v){
     uint32_t keys=1u<<ls_black[v->chapter];

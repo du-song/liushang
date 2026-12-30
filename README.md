@@ -4,14 +4,14 @@
 
 [在线听 Web 版](https://liushang-sizhu.netlify.app/) · [下载 FM-1 面板模拟器](https://github.com/du-song/fm1-liushang/raw/refs/heads/main/dist/Liushang-FM1.html) · [下载离线 Web 版](https://github.com/du-song/fm1-liushang/raw/refs/heads/main/dist/Liushang.html)
 
-![《流水》面板与《梅花三弄》《秋塞吟》《酒狂》的全屏画面](docs/screens.png)
+![《曲水流觞》面板与《梅花三弄》《平沙落雁》《广陵散》的全屏画面](docs/screens.png)
 
-按 **PLAY** 听《流水》。转动 **PRESETS** 换曲，按 **REC** 换一种演绎，按 **EDIT** 回到上一版。
+首次开机选中《曲水流觞》，默认漫游。下次开机恢复选曲、织体、播放模式和种子。按 **PLAY** 从引子开始。转动 **PRESETS** 换曲，按 **REC** 换一种演绎，按 **EDIT** 回到上一版。
 
 - 点左边五颗黑键选段，下一句转入。按住 **LFO**，让伴奏暂时退场。
 - 用白键弹两三个音，松手一拍听回应。电脑上也能用 **A S D F**。
 - 连按两次 **SAVE** 收藏。按一次再转 **SELECT** 找回版本，关机或刷新后清空。
 
-[下载 FM-1 安装页 · LS04](https://github.com/du-song/fm1-liushang/raw/refs/heads/main/dist/Liushang-Install.html)　用桌面 Chrome 或 Edge 打开，先备份再安装。**开发版，尚未实机验证。**
+[下载 FM-1 安装页 · LS05](https://github.com/du-song/fm1-liushang/raw/refs/heads/main/dist/Liushang-Install.html)　用桌面 Chrome 或 Edge 打开，先备份再安装。**开发版，尚未实机验证。**
 
 [演奏与构建](docs/firmware.md) · [Web 版说明](web/README.md) · [AGPL-3.0-only](LICENSE) · [第三方许可](vendor/README.md)

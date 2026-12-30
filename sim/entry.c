@@ -16,7 +16,7 @@ static void tick_panel(uint32_t frames){
     display_frames+=frames;
     ls_tick(frames);
 }
-EX int boot(uint32_t seed){int rate=start();display_frames=idle_frames=0;ls_init(seed);return rate;}
+EX int boot(uint32_t seed,uint32_t mode){int rate=start();ls_cached_scene=-1;display_frames=idle_frames=0;ls_init(seed,mode);return rate;}
 EX void input(int kind,int id,int value){
     idle_frames=0;
     if(kind==0)ls_turn(id,value);
@@ -42,6 +42,7 @@ EX uint32_t status(int index){
     case 14:return v->now.muted;case 15:return v->now.knob[0];
     case 16:return v->now.knob[1];case 17:return v->now.knob[2];
     case 18:return v->now.knob[3];case 19:return v->length;
+    case 20:return ls_mode(v->now.id,v->now.palette,v->flow);
     default:return 0;
     }
 }

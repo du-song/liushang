@@ -66,7 +66,7 @@
  <div id="palette" role="group" aria-label="配器 · Ensemble style">
   <button title="弹拨与拉弦或吹管对话，四重加入衬奏">丝竹<span>Silk</span></button>
   <button title="低音铺底，三重加吹管，四重加编钟">长音<span>Drone</span></button>
-  <button title="低声部切分，三重加长音，四重加打击">脉冲<span>Pulse</span></button>
+  <button title="低声部切分，三重加长音，四重加打击">击节<span>Pulse</span></button>
  </div>
  <div id="mix"></div>
  <div id="weave" role="group" aria-label="合奏方式 · Ensemble texture">

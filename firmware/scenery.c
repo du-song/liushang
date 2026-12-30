@@ -51,7 +51,7 @@ static const uint32_t pigments[11][8]={
  {0x0c2c35,0x215665,0x69948d,0xd9c9a1,0xfff2d0,0xb03b23,0xffb846,0x3d8383},
  {0x101d1a,0x355349,0x83967b,0xd9cea2,0xfff4d6,0xa22113,0xffb846,0x9b5135},
  {0x102634,0x32556a,0x7c999f,0xc5d0c6,0xf7f1dd,0x9f261e,0xf2a85b,0x438796},
- {0x12121c,0x3d3740,0x857873,0xc7b59a,0xf2deb3,0x91201a,0xff6623,0x4c4d56}
+ {0x090f18,0x293646,0x60798a,0xb9bab0,0xffefd0,0x91201a,0xff6623,0x4c4d56}
 };
 static void palette(int id){
     const uint32_t *p=pigments[id];
@@ -62,19 +62,19 @@ static void palette(int id){
     ink_table[221]=pigment(174,36,25);
     ink_table[222]=pigment(246,132,78);
 }
-// Restore only tiles touched by the previous moving foreground. At most one
-// copy per 8 x 8 tile, even when several feathers or ribs share the pixels.
-enum { tile_limit=192 };
-static struct {
-    uint8_t pixels[tile_limit][64];
-    uint16_t key[tile_limit];
+// Local movement saves 8 x 8 tiles. Sparse rain spans the whole screen,
+// so reuse that same space as a reverse-order undo log for individual dots.
+enum { tile_limit=192, trace_limit=tile_limit*66/3 };
+static union {
+    struct { uint8_t pixels[tile_limit][64]; uint16_t key[tile_limit]; } paint;
+    struct { uint16_t at[trace_limit]; uint8_t old[trace_limit]; } rain;
 } under
 #ifdef INK_STORAGE
 __attribute__((section(".pool")))
 #endif
 ;
 static uint8_t marked[30*30];
-static int tiles,moving,flipped,subject;
+static int tiles,traces,moving,flipped,subject;
 static uint32_t last_tick;
 static void copy_tile(uint8_t *to,int stride,const uint8_t *from,int step){
     for(int j=0;j<8;j++)
@@ -84,10 +84,14 @@ static uint8_t *tile_at(int key){
     return paper+(key/30)*8*240+(key%30)*8;
 }
 static void clear_motion(void){
+    while(traces){
+        int i=--traces;
+        paper[under.rain.at[i]]=under.rain.old[i];
+    }
     while(tiles){
-        int k=under.key[--tiles];
+        int k=under.paint.key[--tiles];
         marked[k]=0;
-        copy_tile(tile_at(k),240,under.pixels[tiles],8);
+        copy_tile(tile_at(k),240,under.paint.pixels[tiles],8);
     }
 }
 static void speck(int x,int y,int c){
@@ -95,12 +99,20 @@ static void speck(int x,int y,int c){
     if(moving){
         if(flipped)x=239-x;
         if(x<31&&y>=192)return; // keep the seal clear
+        if(subject==10){
+            int at=y*240+x;
+            if(traces==trace_limit||paper[at]==c)return;
+            under.rain.at[traces]=(uint16_t)at;
+            under.rain.old[traces++]=paper[at];
+            paper[at]=(uint8_t)c;
+            return;
+        }
         int k=(y/8)*30+x/8;
         if(!marked[k]){
             if(tiles==tile_limit)return;
             marked[k]=1;
-            under.key[tiles]=(uint16_t)k;
-            copy_tile(under.pixels[tiles++],8,tile_at(k),240);
+            under.paint.key[tiles]=(uint16_t)k;
+            copy_tile(under.paint.pixels[tiles++],8,tile_at(k),240);
         }
     }
     paper[y*240+x]=(uint8_t)c;
@@ -305,44 +317,65 @@ static void distant_birds(int t){
         span(x-1,x+1,y,ink);
     }
 }
-// Two tapered fans meet at the wrist. The outer flight feathers trail the
-// stroke so the wing folds on the upstroke and opens on the downstroke.
+// The wings are painted as closed silhouettes. Follow both edges from the
+// shoulder to the wrist and primaries, then fill every covered scanline.
+typedef struct { int8_t x,y; } wing_point;
 static void wing(int x,int y,int w,int phase,int side,int c){
-    int shoulder=wave(phase),tip=wave(phase-25);
-    int elbow=x+side*w/3,ey=y-w*(shoulder+21)/128;
-    int end=elbow+(side>0?w*3/4:-w/5),ty=ey-w*tip/110;
-    if(side<0)ty+=w/6;
-    for(int j=0;j<=w;j++){
-        int u=mixi(x,elbow,j,w),v=mixi(y,ey,j,w);
-        span(u-w/5,u+w/4,v,c+8-j*5/w);
-        int a=mixi(elbow,end,j,w),b=mixi(ey,ty,j,w);
-        int feather=(w-j)*2/3;
-        int gap=ia(tip)>34&&j>w*2/3&&j%3==0;
-        line(a-(w-j)/7,b,a+feather-gap,b+1,c+3-j*3/w);
-        if(j%3==0&&j>w/2)line(a,b,a+feather+2,b+(tip>0?-2:2),c-3);
+    int bend=wave(phase),fan=wave(phase-23);
+    int wrist=side>0?w/3:-w/2,tip=side>0?w*7/6:-w*4/5;
+    int rise=-w*(bend+14)/132,reach=rise-w*fan/97;
+    int chord=w/2,outer=(reach<rise?-1:1);
+    // At a level glide the projected chord is narrow, never transparent.
+    int depth=side>0?2:1;
+    wing_point edge[]={
+        {-w/4,-1},{wrist-w/5,rise+outer},
+        {(wrist+tip)/2-w/8,(rise+reach)/2+outer},{tip,reach},
+        {tip+(side>0?0:w/6),reach-outer*depth},{(3*tip+wrist)/4+w/5,(3*reach+rise)/4-outer*depth},
+        {wrist+chord,rise-outer*depth},{w*2/5,1}
+    };
+    // Coordinates stay local to the bird. At the largest size (18 px)
+    // even the fully raised tips are within 26 rows of the shoulder.
+    wing_point extent[53];
+    int top=26,bottom=-26;
+    for(int j=0;j<53;j++){extent[j].x=32;extent[j].y=-32;}
+    for(int j=0;j<8;j++){
+        wing_point a=edge[j],b=edge[(j+1)%8];
+        int length=ia(b.x-a.x)+ia(b.y-a.y)+1;
+        for(int i=0;i<=length;i++){
+            int u=mixi(a.x,b.x,i,length),v=mixi(a.y,b.y,i,length);
+            wing_point *row=&extent[v+26];
+            if(u<row->x)row->x=u;
+            if(u>row->y)row->y=u;
+            if(v<top)top=v;
+            if(v>bottom)bottom=v;
+        }
+    }
+    for(int v=top;v<=bottom;v++){
+        wing_point row=extent[v+26];
+        int shade=bound(10-ia(v)*14/w,0,10);
+        span(x+row.x,x+row.y,y+v,c+shade);
+        if(row.y-row.x>=3)speck(x+row.y,y+v,c);
     }
 }
+// A continuous taper from breast to tail, with a slender, extended neck.
 static void goose(int t,int x,int y,int w,int delay){
     int f=t+delay,run=f%66;
     // Three continuous beats, then extend both wings into a shallow glide.
     int phase=run<42?run*768/42+25:25+wave((run-42)*256/24)/10;
     y+=wave(f*4)/15-wave(phase)/40;
-    int c=w<15?26:10;
-    wing(x-1,y,w,phase,-1,c+21);
-    line(x+2,y,x+w*2/3,y-2,c);
-    line(x+w/3,y+1,x+w*2/3+2,y-1,c+8);
-    for(int i=-w/2;i<=w/2;i++){
-        int r=w/5-i*i*4/(w+1);
-        if(r<0)r=0;
-        line(x+i,y-r,x+i,y+r,c+14);
-        if(r>0)speck(x+i,y+r,128);
+    int c=w<15?23:7;
+    wing(x-1,y,w,phase,-1,c+15);
+    int a=x-w-2,b=y+(w>=15?wave(f*3)/48-1:0);
+    for(int i=-1;i<1+(w>=15);i++)line(a,b+i,x-w/4,y+i,c);
+    dot(a,b,w>=15?2:1,c);span(a-2-w/7,a-2,b+1,193);
+    if(w>=15){speck(a+1,b+1,146);speck(a-1,b-1,102);}
+    for(int i=-w/2;i<=w*3/4;i++){
+        int r=bound((w+1)/6-(i*i*9)/(w*w),1,3);
+        int v=y-(i>0?i*3/w:0);
+        line(x+i,v-r,x+i,v+r,c+(i>w/3?2:9));
+        if(r>=2)speck(x+i,v+r,c+62);
     }
-    // Breast, outstretched neck, cheek and bill.
-    int a=x-w+1,b=y+wave(f*3)/38;
-    for(int i=0;i<2+(w>=15);i++)line(x-w/4,y+i-1,a,b+i-1,c);
-    dot(a,b,w>=15?2:1,c);span(a-4,a-2,b+1,193);
-    speck(a+1,b+1,184);speck(a-1,b-1,165);
-    wing(x+1,y-1,w,phase,1,c);
+    wing(x+1,y,w,phase,1,c);
 }
 static void near_geese(int t){
     for(int j=2;j>=0;j--){
@@ -541,7 +574,12 @@ static void fallen_flask(void){
     ibox(x+10,y-6,3,11,227);line(x+12,y-5,x+12,y+3,236);
     ibox(x-17,y-2,2,10,225);line(x-17,y-1,x-17,y+5,241);
     line(x-15,y-2,x-12,y+6,193);line(x-14,y-2,x-11,y+6,196);
+    // The wet cord drops from the collar, then lies in the rock's shadow.
     dot(x-14,y-2,2,192);
+    line(x-15,y-1,x-16,y+7,193);line(x-14,y,x-15,y+7,197);
+    line(x-16,y+7,x-12,y+10,192);line(x-15,y+7,x-12,y+9,196);
+    span(x-12,x-9,y+10,193);line(x-9,y+10,x-5,y+9,192);
+    span(x-7,x-4,y+10,195);
     span(x-31,x-20,y+8,200);span(x-26,x-21,y+7,208);
     span(x-36,x-34,y+9,201);
 }
@@ -609,6 +647,7 @@ static void breeze(int t){
         int j=(t+air+i*39)%140;
         int x=35+j/5+(i*47)%98+wave(j*3+41*i)/5;
         int y=37+j;
+        if(i==2&&y>121)x-=y-121;
         blade(x,y,3+wave(j*8)/6,5,1,47+i*7);
     }
     // A leaf reaches the water, and the current pulls the rings apart.
@@ -622,12 +661,6 @@ static void breeze(int t){
             span(x-r/2,x+r/2,y+1+r/7,c);
             blade(x-4,y-1,8,1,1,65);
         }
-    }
-    // A short silk tie at the mouth of the fallen flask.
-    int x=flask_x()-14;
-    for(int j=0;j<13;j++){
-        int y=164-j/5+wave(phase-6*j)*j*force/980;
-        line(x-j,y-1,x-j,y,193+j%3);
     }
 }
 static void roof(int x,int y,int r,int h){
@@ -1034,22 +1067,176 @@ static void banner(int x,int y,int w,int phase){
         }
     }
 }
+// Guangling. A cleft between two walls of rock, under a bank of torn cloud.
+// The same wind drives the rain, bent pine and foam back up the river.
+static const int squall[]={0,1,2,4,1};
+static void thunderheads(int s){
+    int lift=season==4?18:0;
+    for(int x=0;x<240;x++){
+        int edge=48+s*7-lift-x/13+wave(2*x+air)/8+wave(x*6+wind)/16;
+        for(int y=0;y<level;y++){
+            int v=y-edge,fold=y+x/11+wave(2*x+17*y/3+air)/17;
+            int light=bound(51+v*3,23,158);
+            light+=wave(fold*9+air)/6+wave(fold*22+x/5)/12+wave(fold*33-x/3)/19;
+            light+=bound(50-ia(v-19)*2,0,39)+lift;
+            speck(x,y,bound(light,6,185));
+        }
+    }
+    for(int i=0;i<94;i++){
+        int x=roll(280),y=roll(51)+s*5-lift;
+        int n=12+roll(66);
+        line(x,y,x-n,y+n/12,25+roll(55));
+    }
+    veil(101,85,65,47,28);
+    ridge(138,33,118,176,124+wind,67,1);
+    ridge(149,74,71,149,233,79,2);
+    ridge(134,58,83,155,64,47,2);
+    ridge(154,102,43,138,26,58,3);
+    // Slanted veils of spray across successive planes of rock.
+    for(int i=0;i<38;i++){
+        int a=roll(340),w=3+roll(26);
+        for(int y=24;y<level;y++){
+            int x=a-y*4/5;
+            for(int j=0;j<w;j++)if((unsigned)(x+j)<240){
+                uint8_t *at=paper+y*240+x+j;
+                *at=mixi(*at,137,bound(3+wave(j*123/w)/10,0,9),64);
+            }
+        }
+    }
+}
+// Splintered strata. Parallel fissures cut through the brow of the cliff.
+static void crag(int x,int y,int w,int h,int slant,int ink,int mist){
+    int k=roll(256),foot=y+h;
+    for(int i=0;i<w;i++){
+        int u=i*256/w;
+        int v=y+(256-u)*h/1536+wave(i*7+k)/17+wave(i*22+k)/41+trem(1);
+        int facet=wave(i*8+k)/8+wave(i*23+k)/12+trem(4);
+        int a=x+i+(v-y)*slant/h;
+        int cut=roll(10);
+        for(int j=v;j<=foot;j++){
+            int q=j-v,b=x+i+(j-y)*slant/h;
+            int c=ink+facet+wave(j*2+i*9+k)/10;
+            if(q<cut)c+=14+q;
+            if(i<4)c+=15;
+            if(mist)c+=mist*q*q/(h*h);
+            speck(b,j,bound(c,2,146));
+        }
+        if(roll(3)==0){
+            int dy=roll(h/2);
+            line(a,v,a+dy*slant/h,v+dy,ink+19+roll(15));
+        }
+    }
+}
+static const uint8_t sprays[][3]={
+    {153,66,20},{138,70,14},{164,72,11},{131,88,18},
+    {114,93,12},{153,90,11},{193,80,13},{180,83,11},{164,107,13},{151,110,11}
+};
+static void cliff_pine(void){
+    static const joint tree[]={{213,140,7},{191,120,5},{185,100,4},{161,93,4},
+        {167,83,3},{157,71,2},{145,68,1},{134,71,0}};
+    static const joint arm[]={{162,93,3},{137,97,2},{123,91,1},{110,94,0}};
+    static const joint high[]={{185,101,2},{194,86,1},{184,82,0}};
+    static const joint low[]={{195,123,2},{178,116,1},{171,108,1},{152,111,0}};
+    bough(tree,8);bough(arm,4);bough(high,3);bough(low,4);
+    for(int i=0;i<10;i++){
+        int x=px(sprays[i][0]),y=py(sprays[i][1]),r=sprays[i][2];
+        stroke(x+4,y+6,x-r/2,y,1,0,5);
+        for(int j=0;j<46;j++){
+            int u=trem(r/2),v=y+trem(2)+ia(u)/4;
+            int a=x+u;
+            line(a,v,a-3-roll(6),v-2,5+ia(u)%8);
+        }
+    }
+}
 static void cliffs(int s){
-    // The return shares the exposition's storm intensity. Let the rain
-    // thin out and the overcast lift as the final phrase settles.
-    int clearing=season==4;
-    sky(44-s*6+(clearing?16:0),164);
-    ridge(144,103,63,160,201,87,3);
-    ridge(161,96,34,155,162,74,3);
-    ridge(182,72,24,124,215,62,4);
-    flock(22,72,5+s,2,8);
-    lake(132,29,diffuse_water,0);
-    bank(0,108,186,46,9);
-    pine(34,157,61,20,8);
-    stroke(-4,189,97,179,12,0,9);
-    for(int k=0;k<(clearing?6:10+s*7);k++){
-        int u=roll(240),v=80+roll(154);
-        line(u,v,u-6,v+15,roll(2)?140:50);
+    wash(248,255,0x506379,0xffffed);
+    level=147;
+    thunderheads(s);
+    lake(112,27,diffuse_water,0);
+    crag(-18,26,50,133,-13,23,55);
+    crag(18,49,29,111,-10,31,48);
+    crag(-10,69,38,100,-7,9,40);
+    crag(42,104,16,49,-6,38,55);
+    // Dark folds of water beneath the moving, broken ridges of white.
+    for(int j=0;j<8;j++)for(int x=0;x<165;x++){
+        int u=5*x+72*j+air+wave(3*x+41*j)/2,v=149+j*13+wave(u)/(23-j*2)+wave(15*x+j*44)/32;
+        for(int n=0;n<6+j;n++){
+            int c=88-j*8+n*3+wave(u)/6+trem(6);
+            speck(x,v+n,n<2?c+30:c);
+        }
+        if(wave(u)<-29)speck(x,v-1,126+trem(18));
+    }
+    crag(209,107,75,156,-21,21,0);
+    crag(158,126,70,145,13,22,0);
+    crag(131,122,96,127,35,13,0);
+    crag(163,144,43,110,28,7,0);
+    crag(131,180,49,80,20,21,0);
+    crag(91,206,60,68,-21,16,0);
+    crag(106,217,100,58,13,7,0);
+    stroke(131,143,204,133,2,5,7);
+    stroke(150,136,233,123,1,6,15);
+    for(int i=0;i<200;i++){
+        int x=132+roll(110),y=142-(x-132)/5+trem(3);
+        int r=roll(3);
+        dot(x,y,r,6+roll(24));
+    }
+    cliff_pine();
+}
+static void storm(int t){
+    int s=squall[season],gust=wave(t*5+air)/23;
+    // A brief fork of distant lightning at the height of the storm.
+    // Only the filament lights up. No palette or screen flash.
+    if(season==3 && t%97<6){
+        static const uint8_t path[][2]={{117,19},{109,30},{110,36},{94,49},
+            {99,47},{84,64},{89,63},{74,83},{74,87},{64,101}};
+        int c=255-t%97;
+        for(int j=1;j<10;j++){
+            line(path[j-1][0],path[j-1][1],path[j][0],path[j][1],c);
+            if(j<5)line(path[j-1][0]+1,path[j-1][1],path[j][0]+1,path[j][1],c-2);
+        }
+        line(89,63,95,71,c-1);line(95,71,94,77,c-1);line(94,77,100,84,c-2);
+    }
+    for(int i=0;i<10;i++){
+        int x=px(sprays[i][0]),y=py(sprays[i][1]),r=sprays[i][2];
+        int lift=wave(t*9+x*2)*(s+3)/104;
+        for(int j=0;j<7;j++){
+            int a=x-(j*13%r),b=y+(j*7%5)-1;
+            line(a,b,a-5-j-gust,b-1-lift+j%3,6+j*2);
+        }
+    }
+    // Breaking crests and windblown spindrift at the foot of the rock.
+    for(int i=0;i<16;i++){
+        int row=i%8,u=(i*59+t*(2+row/3)+air)%149-16;
+        int y=149+13*row;
+        for(int j=0;j<17;j++){
+            int x=u+j,v=y+wave(5*x+72*row+air+wave(3*x+41*row)/2)/(23-row*2)+wave(x*15+row*44)/32;
+            if(x>131-row*3)continue;
+            speck(x,v-1,166-j*3);
+            if(j<8)speck(x,v,131+j*3);
+        }
+    }
+    int surge_phase=(t+8)%32;
+    for(int i=0;i<74;i++){
+        int f=(surge_phase+i%9)%32,h=14+s*5+i*11%23;
+        int x=142-f*(7+i*3%17)/13-i%7;
+        int y=181-(h*f*(32-f))/256+i%8;
+        line(x,y,x-1-i%5,y+(f-16)/4,184-i%54);
+    }
+    // Foreground rain travels continuously in world space, with long
+    // wind-aligned near strokes and a finer curtain in the distance.
+    int drops=season==4?48:78+s*18;
+    for(int i=0;i<drops;i++){
+        int speed=8+i*7%10,dx=speed*(7+s)/12;
+        int x=(i*103+air+288-(t%288)*dx%288)%288-24;
+        int y=(i*71+i*i*13+(t%291)*speed)%291-24;
+        int n=speed+s+gust;
+        for(int j=0;j<n;j++){
+            int u=x-dx*j/speed,v=y+j;
+            if((unsigned)u>=240||(unsigned)v>=240)continue;
+            int c=paper[v*240+(flipped?239-u:u)];
+            int strength=(35+(speed-8)*6)*(n+j)/(n*2);
+            speck(u,v,bound(c+strength,16,191));
+        }
     }
 }
 static void landscape(int id,int k,int s){
@@ -1149,6 +1336,7 @@ uint8_t *ink_motion(uint32_t tick){
         banner(126,112,21,t*10+17);
         banner(194,131,14,t*10+41);break;
     case 8:breeze(t);break;
+    case 10:storm(t);break;
     }
     moving=0;
     return paper;

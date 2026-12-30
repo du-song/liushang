@@ -11,8 +11,8 @@ function newSeed(){
  return n
 }
 const keysV=['palette','size','first','bpm','weave','density','variation','ornament','space','fidelity','memory']
-function defaults(origin,seed){
- const c=recommendations(origin)
+function defaults(origin,seed,palette){
+ const c=recommendations(origin,palette)
  return {...c,origin,seed,offset:opening(seed),song:true,lead:c.first,fidelity:70,free:false,live:Math.min(c.palette?0:2,c.size-1)}
 }
 function settings(c){
@@ -81,8 +81,27 @@ window.addEventListener('storage',e=>{
   if(!$('#shelf').hidden)shelf()
  }
 })
+// A shared URL always wins. A bare visit restores just the title, style,
+// playback mode and seed, leaving temporary performance settings out.
+const startupKey='liushang.start.1'
+let lastStart=''
+function startup(){
+ try{
+  const {origin,seed,palette,song}=JSON.parse(localStorage.getItem(startupKey))
+  if(Number.isInteger(origin)&&origin>=0&&origin<routes.length&&seed===(seed>>>0)&&
+     Number.isInteger(palette)&&palette>=0&&palette<3&&typeof song==='boolean')
+   return {...defaults(origin,seed,palette),song}
+ }catch{}
+ return {...defaults(0,newSeed()),song:false}
+}
 function versionUI(){
  if(!cfg)return
+ const {origin,seed,palette,song}=cfg
+ const start=JSON.stringify({origin,seed,palette,song})
+ if(lastStart!==start){
+  lastStart=start
+  try{localStorage.setItem(startupKey,start)}catch{}
+ }
  const key=address(cfg),saved=pieces.some(item=>item.key===key)
  $('#previous').disabled=!previous.length
  $('#seed').textContent='#'+seedText(cfg.seed)
@@ -156,7 +175,7 @@ function shelf(){
   const row=add(list,'div','');row.className='row'
   const play=add(row,'button','');play.className='item'
   add(play,'strong',titleOf(c.origin)+' · #'+seedText(c.seed))
-  const palette=L(['丝竹','长音','脉冲'],['Silk','Drone','Pulse'])[c.palette]
+  const palette=L(['丝竹','长音','击节'],['Silk','Drone','Pulse'])[c.palette]
   add(play,'small',(c.song?palette:L('漫游','Flow'))+' · '+c.bpm+' BPM · '+new Date(item.date).toLocaleDateString(zh?'zh-CN':'en'))
   play.title=c.voices.slice(0,c.size).map((z,i)=>names(i,z)).join(' · ')
   if(item.key===address(cfg))play.setAttribute('aria-current','true')
@@ -217,6 +236,11 @@ $('#seed').onclick=()=>{
 }
 function openExample(){
  const raw=location.hash.slice(1)
+ if(!cfg&&!raw){
+  const saved=startup()
+  loadArrangement(saved.origin,null,saved)
+  return
+ }
  const demos={matou:[5,1,2,39],lusheng:[5,1,2,41],rawap:[6,2,4,33],xun:[3,1,2,20],duo:[4,0,2],drone:[5,1,2],techno:[6,2,4]}
  const demo=Object.hasOwn(demos,raw)?demos[raw]:null
  const c=decode(raw),id=routes.indexOf(raw)
@@ -224,6 +248,6 @@ function openExample(){
  if(c)recall({key:raw})
  else{
   loadArrangement(demo?.[0]??Math.max(0,id),demo)
-  if(raw&&id<0&&!demo)notice(L('版本链接无效，已打开自由模式','Invalid version link. Opened Free.'))
+  if(raw&&id<0&&!demo)notice(L('版本链接无效，已打开《曲水流觞》','Invalid version link. Opened Drifting Cups.'))
  }
 }

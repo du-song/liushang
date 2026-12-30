@@ -31,8 +31,29 @@ static void check_dusk(int k){
     }
     if(k>=2)assert(warm>0);
 }
+// Flood from open sky around an isolated silhouette. A blank pixel enclosed
+// by feathers cannot be reached from outside, even for just one wing beat.
+static void check_wings(void){
+    const int sizes[]={10,13,18};
+    int queue[64*64],step[]={1,-1,240,-240};
+    for(int k=0;k<3;k++)for(int t=0;t<132;t++){
+        memset(paper,191,sizeof paper);
+        goose(t,120,120,sizes[k],0);
+        int count=1;
+        queue[0]=88*240+88;
+        paper[queue[0]]=190;
+        for(int j=0;j<count;j++)for(int dir=0;dir<4;dir++){
+            int n=queue[j]+step[dir],x=n%240,y=n/240;
+            if(x<88||x>=152||y<88||y>=152||paper[n]!=191)continue;
+            paper[n]=190;queue[count++]=n;
+        }
+        for(int y=88;y<152;y++)for(int x=88;x<152;x++)
+            assert(paper[240*y+x]!=191);
+    }
+}
 int main(void){
-    int high=0;
+    check_wings();
+    int high=0,peak=0;
     uint32_t seed=0x534f4e47u;
     for(int pass=0;pass<8;pass++){
         for(int id=0;id<11;id++)for(int k=0;k<5;k++){
@@ -44,10 +65,19 @@ int main(void){
             for(int tick=0;tick<320;tick++){
                 ink_motion(tick);
                 assert(tiles<tile_limit);
+                assert(traces<trace_limit);
+                if(traces>peak)peak=traces;
                 if(tiles>high)high=tiles;
                 if(!changed&&memcmp(first,paper,192*240))changed=1;
                 if(tick%15==0)check_seal(0);
                 if(id==4&&tick%8==0)check_dusk(k);
+                if(id==8){
+                    // The wet tie stays on the lip and stone in every pose.
+                    for(int y=162;y<178;y++)for(int x=flask_x()-17;x<=flask_x()-4;x++){
+                        int at=y*240+(flipped?239-x:x);
+                        assert(paper[at]==first[at]);
+                    }
+                }
             }
             assert(changed&&stroke_seed==random_state);
             ink_motion(UINT32_MAX);
@@ -56,6 +86,6 @@ int main(void){
         }
         seed=seed*1664525u+1013904223u;
     }
-    printf("Motion: 440 scenes, peak %d / %d saved tiles, stable seal, no trails\n",high,tile_limit);
+    printf("Motion: 440 scenes, peak %d / %d saved tiles, %d / %d rain pixels, stable seal, no trails\n",high,tile_limit,peak,trace_limit);
     return 0;
 }

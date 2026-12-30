@@ -2,6 +2,7 @@
 
 Open Liushang.html in a current desktop browser. Press Play or Space. The single HTML file includes the WebAssembly engine, input material and fonts. If a browser restricts local HTML, serve its directory with `python3 -m http.server 3000 --bind 127.0.0.1` and open http://127.0.0.1:3000/Liushang.html.
 
+- First launch opens Drifting Cups in Flow. Returning to the base address recalls the last title, texture, play mode and seed. A shared link takes priority.
 - The header switches between Chinese and English. The first visit follows the browser language. Changing language keeps playback and the current arrangement in place.
 - Press Regenerate to start a new take with the current title, instruments, speed and mix. Previous version returns to the preceding take. The last ten are available in this tab, including across reloads when session storage works. Pause and Play resume the current arrangement. Piece ends on its own. Flow cycles continuously.
 - Use the instrument menus and individual volume and mute controls. Choose the texture under Ensemble. Expression contains Density, Variation and Ornament. Double-click an expression slider to restore it. Reset restores the title defaults, including Fidelity, mix and tempo. Ambience starts off on every page load. Choose it in Space independently of reverb. Changing the title or ensemble, resetting the arrangement, and playing a favorite preserve your choice.
@@ -17,13 +18,15 @@ Open Liushang.html in a current desktop browser. Press Play or Space. The single
 
 ## 整曲与配器 · Piece and Groups
 
-默认「整曲」用同一主题写成五段，共 30 句。引子先露出句首，主题段第 1 句呈示原型。变奏段拆分句首和句尾，作五声调式内的移位、倒影、紧缩和应答。高潮段用加密的起音、合奏和高音长音推到顶点。回归段从原来的完整主题开始，逐步减去伴奏，拉长时值，最后由主奏落在宫音。
+首次打开从《曲水流觞》的漫游开始。下次打开无参数的首页，恢复上次的曲目、织体、整曲或漫游和种子。带有曲目或版本的链接优先。
+
+「整曲」用同一主题写成五段，共 30 句。引子先露出句首，主题段第 1 句呈示原型。变奏段拆分句首和句尾，作五声调式内的移位、倒影、紧缩和应答。高潮段用加密的起音、合奏和高音长音推到顶点。回归段从原来的完整主题开始，逐步减去伴奏，拉长时值，最后由主奏落在宫音。
 
 点段名可直接跳转，暂停时跳转后再按 Play。段落条表示这一段的乐句进度。分段旁的时间按当前速度估算谱面位置与总长，播放键旁是本次实际播放时间。曲终按 Play 重播，Regenerate 换一个版本。漫游模式连续运行。两次古句之间，自由乐句有时沿用上一句末尾的音程，换用新句的节奏。
 
 每次生成时，从主题中选出三个音，给它们一个固定的长短组合。「遥应」先奏出这三个音，「移位」重新接起，之后拆开、倒转和加快。「归途」再把它们拉长。提高 Variation 会增加倒影、经过音和移位变化。它不改动「呈示」和「再现」的原句。
 
-生成器在整曲范围内选择每句的八度，兼顾乐器音区、相邻乐句的距离与高潮的高度。接句时，下一位主奏可以在上一句的长音上提前唱出下一句的开头。遇到挤在一起的音程会让开。接近曲终时只留简短回应，最后让主奏单独收尾。长音和脉冲模式另有低音铺底。
+生成器在整曲范围内选择每句的八度，兼顾乐器音区、相邻乐句的距离与高潮的高度。接句时，下一位主奏可以在上一句的长音上提前唱出下一句的开头。遇到挤在一起的音程会让开。接近曲终时只留简短回应，最后让主奏单独收尾。长音和击节模式另有低音铺底。
 
 「守意」同时影响整曲和漫游。100% 原貌指照奏屏幕上的母题简谱。75% 变奏保留两端和重要跳进，改变部分音高与时值。50% 化用保留上行、下行和同音关系，重写音程和节奏。25% 取意让自由笛句包围短小的母题片段。0% 自由关闭古曲特有的写法，保留所选琴曲的 F 宫五声调式，方便继续跟弹。百分数是控制位置，不能按相同音符的数量来理解。
 
@@ -35,7 +38,7 @@ Open Liushang.html in a current desktop browser. Press Play or Space. The single
 
 ## 随曲配器
 
-选古曲时自动应用下表。丝竹、长音、脉冲各有一套适配每首曲目的编配。换曲时自动载入新曲目的全部推荐设置，重置音色、速度、声部数、混音、混响、演奏参数和 70% 守意。换回之前的曲目也从推荐值开始。选曲后可自由调整，重选同一曲名或重新演绎会保留当前调整。「恢复推荐」可随时恢复这首曲目的默认值。环境声每次打开页面时默认关闭，可在「空间」里单独选择。换曲、恢复推荐和播放收藏都保留当前选择。整曲和收藏的下载都采用当前环境声。
+选古曲时自动应用下表。丝竹、长音、击节各有一套适配每首曲目的编配。换曲时自动载入新曲目的全部推荐设置，重置音色、速度、声部数、混音、混响、演奏参数和 70% 守意。换回之前的曲目也从推荐值开始。选曲后可自由调整，重选同一曲名或重新演绎会保留当前调整。「恢复推荐」可随时恢复这首曲目的默认值。环境声每次打开页面时默认关闭，可在「空间」里单独选择。换曲、恢复推荐和播放收藏都保留当前选择。整曲和收藏的下载都采用当前环境声。
 
 独奏允许选一件弹拨、拉弦或吹管乐器，整首使用同一席位。独奏时密度与合奏方式不参与伴奏。合奏时密度归零，主奏仍会轮换。跟弹的自由演奏会把当前乐器留给玩家，因此独奏时选择自由演奏将听不到自动旋律。声部数和配器改变时，整曲从当前句重奏，漫游从头开始。
 
@@ -48,9 +51,9 @@ Open Liushang.html in a current desktop browser. Press Play or Space. The single
 | 箕山秋月 | 长音 · 古琴、埙 | 古琴 | 54 | 托腔 | 32 | 30 | 17 |
 | 秋塞吟 | 丝竹 · 琵琶、中胡、埙 | 中胡 | 60 | 托腔 | 47 | 38 | 36 |
 | 流水 | 丝竹 · 古筝、二胡、笛、扬琴 | 古筝 | 80 | 穿插 | 54 | 52 | 40 |
-| 酒狂 | 脉冲 · 琵琶、口弦、呼麦、大鼓 | 琵琶 | 108 | 接句 | 52 | 61 | 34 |
+| 酒狂 | 击节 · 琵琶、口弦、呼麦、大鼓 | 琵琶 | 108 | 接句 | 52 | 61 | 34 |
 | 潇湘水云 | 长音 · 古琴、低音笙、箫 | 古琴 | 56 | 托腔 | 42 | 38 | 21 |
-| [广陵散](https://liushang-sizhu.netlify.app/#guangling) | 脉冲 · 古琴、低音热瓦普、马头琴、堂鼓 | 古琴 | 92 | 穿插 | 59 | 57 | 32 |
+| [广陵散](https://liushang-sizhu.netlify.app/#guangling) | 击节 · 古琴、低音热瓦普、马头琴、堂鼓 | 古琴 | 92 | 穿插 | 59 | 57 | 32 |
 
 英文曲名采用写意译法。依表格顺序为 Three Blooms、Oar & Axe、Geese Alight、Night Prelude、Autumn Moon、Border Lament、Flowing Water、Drunken Revelry、River Mist、Hidden Blade。
 
@@ -61,15 +64,15 @@ Open Liushang.html in a current desktop browser. Press Play or Space. The single
 | [丝竹 · 良宵引](https://liushang-sizhu.netlify.app/#duo) | 古琴和二胡，68 BPM | 吹管 | 衬奏，可选笙、巴乌、阮、箜篌、扬琴或编钟 |
 | [长音 · 平沙落雁](https://liushang-sizhu.netlify.app/#xun) | 古琴和埙，58 BPM | 箫 | 编钟 |
 | [长音 · 箕山秋月](https://liushang-sizhu.netlify.app/#drone) | 古琴和呼麦，58 BPM | 箫 | 编钟 |
-| [脉冲 · 秋塞吟](https://liushang-sizhu.netlify.app/#techno) | 琵琶和口弦，112 BPM | 呼麦 | 大鼓 |
+| [击节 · 秋塞吟](https://liushang-sizhu.netlify.app/#techno) | 琵琶和口弦，112 BPM | 呼麦 | 大鼓 |
 
-长音模式中，呼麦的基音贯穿乐句，喉压和口型缓慢变化，泛音随全曲起伏移动。呼麦、芦笙等使用不同长度的慢周期，跨句延续。可以把呼麦换成埙、笙或低音笙。脉冲模式用同一个十六分音符时钟，遇到奇数长度的乐句也不重置鼓点。口弦保留支点音，在每五或七个十六分音符处轮换重音。主奏起音时避开额外的轻拨。随着乐曲渐强，切分逐渐加密，高潮前后短暂撤鼓。口弦可换阮或箜篌，大鼓可换堂鼓或木鱼。Density 归零后，下一句只保留主线。
+长音模式中，呼麦的基音贯穿乐句，喉压和口型缓慢变化，泛音随全曲起伏移动。呼麦、芦笙等使用不同长度的慢周期，跨句延续。可以把呼麦换成埙、笙或低音笙。击节模式用同一个十六分音符时钟，遇到奇数长度的乐句也不重置鼓点。口弦保留支点音，在每五或七个十六分音符处轮换重音。主奏起音时避开额外的轻拨。随着乐曲渐强，切分逐渐加密，高潮前后短暂撤鼓。口弦可换阮或箜篌，大鼓可换堂鼓或木鱼。Density 归零后，下一句只保留主线。
 
-**古琴与埙**　选「长音」第二席或「脉冲」第三席的「埙 · Xun」。采用 SiZhu 现有埙音色的低音区。埙围绕宫音和徵音吹长音，渐入后略加气震，在句末收弱，趁琴弦起音换气。较长的乐句会分成两口或多口气。丝竹第三席的埙仍可领奏和接句。
+**古琴与埙**　选「长音」第二席或「击节」第三席的「埙 · Xun」。采用 SiZhu 现有埙音色的低音区。埙围绕宫音和徵音吹长音，渐入后略加气震，在句末收弱，趁琴弦起音换气。较长的乐句会分成两口或多口气。丝竹第三席的埙仍可领奏和接句。
 
-**拉弦和芦笙**　选「长音」第二席或「脉冲」第三席。以《箕山秋月》为例，[马头琴](https://liushang-sizhu.netlify.app/#matou) 在旋律起音附近换弓，发展段偶用泛音。[芦笙](https://liushang-sizhu.netlify.app/#lusheng) 在同一个声部中渐渐加入五度，回归时收弱。两个入口都选古琴二重奏，58 BPM。
+**拉弦和芦笙**　选「长音」第二席或「击节」第三席。以《箕山秋月》为例，[马头琴](https://liushang-sizhu.netlify.app/#matou) 在旋律起音附近换弓，发展段偶用泛音。[芦笙](https://liushang-sizhu.netlify.app/#lusheng) 在同一个声部中渐渐加入五度，回归时收弱。两个入口都选古琴二重奏，58 BPM。
 
-**低音热瓦普**　「长音」第二席以疏拨衬托长音。「脉冲」第二席用切分回应鼓点，句子换了仍延续原来的拍子。[试听《秋塞吟》四重奏](https://liushang-sizhu.netlify.app/#rawap)，112 BPM。切到二重可单听琵琶与低音热瓦普。
+**低音热瓦普**　「长音」第二席以疏拨衬托长音。「击节」第二席用切分回应鼓点，句子换了仍延续原来的拍子。[试听《秋塞吟》四重奏](https://liushang-sizhu.netlify.app/#rawap)，112 BPM。切到二重可单听琵琶与低音热瓦普。
 
 ### 音色覆盖 · SiZhu bccd19e
 
@@ -98,7 +101,7 @@ Piece follows a finite 3 + 6 + 9 + 6 + 6 phrase form. The Theme and Return butto
 
 ### Implementation
 
-The main line adapts to each instrument’s register. Connecting phrases move up a fourth to share the F pentatonic collection. The Silk backing draws on the current line. In Piece, an incoming player may also anticipate the opening notes of the next phrase. It can simplify, echo, reverse or extend those pitches. In Free, the flute remains in the original collection. The planner ranks potential next phrases by proximity to the previous landing, recent use and seeded variation. The timing curve is normalised to preserve the nominal BPM over a full phrase. The seed and arrangement settings reproduce both orchestration and timing. Live replies keep their recorded note order and follow the common elastic grid.
+The main line adapts to each instrument’s register. Connecting phrases move up a fourth to share the F pentatonic collection. The Silk backing draws on the current line. In Piece, an incoming player may also anticipate the opening notes of the next phrase. It can simplify, echo, reverse or extend those pitches. In Drifting Cups, the flute remains in the original collection. The planner ranks potential next phrases by proximity to the previous landing, recent use and seeded variation. The timing curve is normalised to preserve the nominal BPM over a full phrase. The seed and arrangement settings reproduce both orchestration and timing. Live replies keep their recorded note order and follow the common elastic grid.
 
 ## 技法 · Playing techniques
 
@@ -119,7 +122,7 @@ The main line adapts to each instrument’s register. Connecting phrases move up
 
 Select a title and press Play. Tap the title again to restart. Fidelity shapes both the theme and its return. At 100% the two statements play the numbered reduction exactly, allowing for the register of the instrument. At 75% the opening, landing and selected inner notes remain. At 50% the direction of each interval survives. Around 25% a short fragment remains within free material. At zero, title-specific development stops and the free material plays in the same F pentatonic collection as the keyboard. In Flow, Fidelity also sets how often a subject enters. At 70% seven of the first ten phrases use variants. At 100% the reading passes between the available voices continuously. Density controls how much space the other instruments fill around the reading. Loop phrase repeats the current backing. Adjusting Fidelity releases the loop.
 
-Regenerate stays on the selected title and reworks the arrangement. Selecting a different title loads all of its recommended settings, even when returning to an earlier title. Customise the arrangement after selection. Tapping the current title restarts it with your adjustments intact. Your own take has its own Keep my phrase switch. Changing the reference alone preserves a completed take. In Answer, tap the numbered buttons during playback and pause for a beat. Paused playback lets you audition notes without recording. The keyboard follows the score in F pentatonic with octave dots, and returns to C pentatonic in Free. Octave dots and rests follow standard numbered notation.
+Regenerate stays on the selected title and reworks the arrangement. Selecting a different title loads all of its recommended settings, even when returning to an earlier title. Customise the arrangement after selection. Tapping the current title restarts it with your adjustments intact. Your own take has its own Keep my phrase switch. Changing the reference alone preserves a completed take. In Answer, tap the numbered buttons during playback and pause for a beat. Paused playback lets you audition notes without recording. The keyboard follows the score in F pentatonic with octave dots, and returns to C pentatonic in Drifting Cups. Octave dots and rests follow standard numbered notation.
 
 ### What to listen for in Piece
 

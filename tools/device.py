@@ -11,7 +11,7 @@ root=Path(__file__).resolve().parents[1]
 stage=root/'.build/fm1'
 shutil.copytree(root/'upstream/src',stage,dirs_exist_ok=True)
 src=stage/'firmware/src'
-for f in (root/'firmware').glob('*.c'):
+for f in (root/'firmware').glob('*.[ch]'):
     shutil.copy(f,src)
 for f in (root/'.build').glob('*.h'):
     shutil.copy(f,stage/'build/gen')
@@ -55,8 +55,8 @@ os.chdir(stage)
 sys.path.insert(0,str(stage/'tools'))
 import build
 build.CFLAGS.append('-DSIZHU_RELEASE')
-build.PRODUCT='FM-1_76830004'   # LS (76, 83), build 0004
-build.VERSION='Liushang LS04'
+build.PRODUCT='FM-1_76830005'   # LS (76, 83), build 0005
+build.VERSION='Liushang LS05'
 img,syms,dis,rt=build.build_app()
 errors,notes=build.check(img,syms,dis,rt)
 errors.extend(build.mmio_check())

@@ -20,12 +20,12 @@
 </footer>
 <dialog aria-labelledby="how">
 <form method="dialog"><button aria-label="关闭">×</button></form>
-<h2 id="how">从《流水》开始</h2>
-<p>按 PLAY 听一段。五秒不操作，画面会展开。碰一下旋钮或按键即可唤回面板。左边五颗黑键可以选段，试试切到「高潮」，再按住 LFO，让乐队只留主奏。松手，伴奏会跟着原来的拍子回来。</p>
+<h2 id="how">从《曲水流觞》开始</h2>
+<p>首次打开选中《曲水流觞》，默认漫游。下次恢复选曲、织体、整曲或漫游和种子，按 PLAY 从引子开始。五秒不操作，上下两栏会淡出。碰一下旋钮或按键即可唤回面板。左边五颗黑键可以选段，试试切到「高潮」，再按住 LFO，让乐队只留主奏。松手，伴奏会跟着原来的拍子回来。</p>
 <h3>选曲与配器</h3>
 <dl>
-<dt>PRESETS</dt><dd>十首借古与自由。演奏中预选，下一句换曲并恢复推荐设置。HOME 取消预选。</dd>
-<dt>ALGORITHM</dt><dd>丝竹、长音、脉冲。切换后从当前句重奏，保留速度和四个表情值。</dd>
+<dt>PRESETS</dt><dd>《曲水流觞》与十首借古。演奏中预选，下一句换曲并恢复推荐设置。HOME 取消预选。</dd>
+<dt>ALGORITHM</dt><dd>丝竹、长音、击节。切换后从当前句重奏，保留速度和四个表情值。</dd>
 <dt>MASTER / SELECT</dt><dd>音量 / 速度。上下拖动或滚轮，聚焦后也能用方向键。</dd>
 <dt>K1 – K4</dt><dd>守意、疏密、变化、技法。技法归零可关。按 GLO 后分别调四部音量，再按一次返回。</dd>
 <dt>ENV / FX</dt><dd>轮换一至四声部 / 环境声。默认关闭，可选雨、泉、竹林。</dd>
@@ -38,7 +38,7 @@
 <dt>REC / EDIT</dt><dd>用新种子重奏 / 切回上一版。REC 不录音。</dd>
 <dt>SAVE</dt><dd>按两次收藏当前版本。按一次再转 SELECT 浏览，SAVE 取回，HOME 退出。最多八个版本，关机或刷新清空。</dd>
 </dl>
-<p class="fine">流觞 · 开发版 &nbsp; / &nbsp; LS04 · SiZhu bccd19e · Felucca<br>
+<p class="fine">流觞 · 开发版 &nbsp; / &nbsp; LS05 · SiZhu bccd19e · Felucca<br>
 此面板与独立固件共用曲式、交互和屏幕代码。Web 完整版的种子与本版分开使用。
 <a href="Liushang-source.zip" download>AGPLv3 · 源码与许可</a></p>
 </dialog>

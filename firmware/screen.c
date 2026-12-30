@@ -9,12 +9,12 @@ static const uint16_t washes[][5]={
     {0xefbd, 0x4391, 0x4351, 0x3b30, 0x1147}
 };
 #include "font.h"
-static const char *const ls_titles[]={"自由","梅花三弄","渔樵问答","平沙落雁","良宵引","箕山秋月","秋塞吟","流水","酒狂","潇湘水云","广陵散"};
-static const char *const ls_styles[]={"丝竹","长音","脉冲"};
+static const char *const ls_titles[]={"曲水流觞","梅花三弄","渔樵问答","平沙落雁","良宵引","箕山秋月","秋塞吟","流水","酒狂","潇湘水云","广陵散"};
+static const char *const ls_styles[]={"丝竹","长音","击节"};
 static const char *const ls_labels[]={"守意","疏密","变化","技法"};
 static const char *const ls_stages[]={"引子","呈示","变奏","高潮","回归"};
 static const char *const ls_amb[]={"无","雨声","泉水","竹林"};
-static const int ls_colors[]={0,1,0,3,3,1,2,0,2,3,2};
+static const int ls_colors[]={0,1,0,3,3,1,2,0,2,3,3};
 static uint16_t *ls_px;
 static int ls_top;
 static void ls_box(int x,int y,int w,int h,uint16_t color){
@@ -66,10 +66,21 @@ static void ls_code(int x,int y,uint32_t seed,uint16_t color){
         ls_char(x+9*i,y,"0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZ"[seed%36],0,color); seed/=36;
     }
 }
-static int ls_clean;
+// The picture is anchored at (0,0) in both views. Only the two 48-row
+// control strips dissolve. Keep a reversible envelope on the display clock.
+static int ls_clean,ls_reveal;
+static const uint8_t ls_alpha[]={0,2,8,16,24,30,32};
+static uint16_t ls_blend(uint16_t ui,uint16_t art,unsigned a){
+    unsigned b=32-a;
+    return ((((ui&0xf81fu)*b+(art&0xf81fu)*a+0x8010u)>>5)&0xf81fu)|
+           ((((ui&0x07e0u)*b+(art&0x07e0u)*a+0x0200u)>>5)&0x07e0u);
+}
 static int ls_cached_scene=-1;
 static void ls_picture(const LS_View *v,int uboot,int idle,uint32_t tick){
-    static uint32_t last_seed;
+    static uint32_t last_seed,previous;
+    int first=ls_cached_scene<0;
+    unsigned elapsed=tick-previous;
+    previous=tick;
     int scene=v->now.id*5+v->chapter;
     if(ls_cached_scene!=scene || last_seed!=v->now.seed){
         ink_draw(v->now.id,v->chapter,v->now.seed);
@@ -79,44 +90,52 @@ static void ls_picture(const LS_View *v,int uboot,int idle,uint32_t tick){
     ink_motion(tick);
     ls_clean=idle && v->play && !v->page && !v->toast && !v->thin && !v->listening &&
              !v->reply && !uboot && v->queuedId<0 && v->queuedBar<0;
+    if(first)ls_reveal=ls_clean?6:0;
+    else if(elapsed){
+        int step=elapsed>6?1:(int)elapsed;
+        ls_reveal=ls_bound(ls_reveal+(ls_clean?step:-2*step),0,6);
+    }
 }
 static void ls_draw(const LS_View *v,const LS_Take *choice,int top,uint16_t *buf,int uboot){
     const LS_Take *c=&v->now;
     const uint16_t *p=washes[ls_colors[c->id]];
     const uint16_t ink=p[4],light=p[0],orange=0xfd08,dim=0xa5d5;
     ls_top=top;ls_px=buf;
-    for(int y=top;y<top+16;y++)for(int x=0;x<240;x++){
-        int at=(y-top)*240+x;
-        if(ls_clean)buf[at]=ink_table[paper[y*240+x]];
-        else if(y>=28&&y<172)buf[at]=ink_table[paper[(y+20)*240+x]];
-        else buf[at]=ink;
+    int border=top<48||top>=192;
+    if(!border||ls_reveal==6){
+        for(int i=0;i<16*240;i++)buf[i]=ink_table[paper[top*240+i]];
+        if(ls_clean&&ls_reveal==6)return;
+    }else for(int i=0;i<16*240;i++)buf[i]=ink;
+    if(top<48){
+        ls_text(8,11,ls_titles[c->id],1,light);
+        ls_text(123,16,ls_styles[c->palette],0,dim);
+        ls_number(197,16,c->bpm,light);
+        ls_text(206,16,"BPM",0,light);
     }
-    if(ls_clean)return;
-    if(top<28){
-        ls_text(7,2,ls_titles[c->id],1,light);
-        ls_text(127,6,ls_styles[c->palette],0,dim);
-        ls_number(197,6,c->bpm,light);
-        ls_text(206,6,"BPM",0,light);
-    }
-    if(top>=160){
+    if(top>=192){
         for(int i=0;i<5;i++){
             int x=10+45*i,here=v->chapter==i;
             uint16_t fg=here?orange:v->queuedBar==ls_cut[i]?0xffff:dim;
-            ls_text(x+4,174,ls_stages[i],0,fg);
-            ls_box(x,192,39,2,p[3]);
+            ls_text(x+4,193,ls_stages[i],0,fg);
+            ls_box(x,211,39,2,p[3]);
             int n=(ls_cut[i+1]-ls_cut[i])*v->length;
-            if(i<=v->chapter)ls_box(x,191,here&&!v->done?2+37*((v->bar-ls_cut[i])*v->length+v->step)/n:39,3,here?orange:dim);
+            if(i<=v->chapter)ls_box(x,210,here&&!v->done?2+37*((v->bar-ls_cut[i])*v->length+v->step)/n:39,3,here?orange:dim);
         }
         for(int i=0;i<4;i++){
-            int x=12+57*i,mix=v->page==L_MIX,active=!mix||(i<c->parts&&!(c->muted>>i&1));
+            int x=4+59*i,mix=v->page==L_MIX,active=!mix||(i<c->parts&&!(c->muted>>i&1));
             uint16_t fg=active?light:p[1];
-            if(!mix)ls_text(x+6,197,ls_labels[i],0,dim);
-            else{ls_text(x+2,197,"声部",0,dim);ls_number(x+41,197,i+1,dim);}
+            if(!mix)ls_text(x,216,ls_labels[i],0,dim);
+            else{ls_text(x,216,"声",0,dim);ls_number(x+25,216,i+1,dim);}
             int n=mix?c->level[i]:c->knob[i];
             if(v->toast&&v->msg==L_VERSION&&v->selected==i)fg=orange;
-            ls_number(x+(n>99?35:n>9?31:26),214,n,fg);
-            ls_box(x,232,42,2,p[3]);ls_box(x,231,42*n/(mix?127:100),3,fg);
+            ls_number(x+56,216,n,fg);
+            ls_box(x+1,234,52,2,p[3]);ls_box(x+1,234,52*n/(mix?127:100),2,fg);
         }
+    }
+    if(border){
+        if(ls_reveal)for(int i=0;i<16*240;i++)
+            buf[i]=ls_blend(buf[i],ink_table[paper[top*240+i]],ls_alpha[ls_reveal]);
+        return;
     }
     if(v->page==L_BOOK&&!uboot){
         ls_box(9,57,222,94,ink);ls_box(9,57,3,94,orange);

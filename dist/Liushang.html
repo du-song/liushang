@@ -676,7 +676,7 @@ html:lang(en) :is(#weave,#palette,#chapters) button{font-family:Inter,sans-serif
  <div id="palette" role="group" aria-label="配器 · Ensemble style">
   <button title="弹拨与拉弦或吹管对话，四重加入衬奏">丝竹<span>Silk</span></button>
   <button title="低音铺底，三重加吹管，四重加编钟">长音<span>Drone</span></button>
-  <button title="低声部切分，三重加长音，四重加打击">脉冲<span>Pulse</span></button>
+  <button title="低声部切分，三重加长音，四重加打击">击节<span>Pulse</span></button>
  </div>
  <div id="mix"></div>
  <div id="weave" role="group" aria-label="合奏方式 · Ensemble texture">
@@ -757,7 +757,7 @@ const terms={
  泛音:'Harmonic',吟猱:'Pitch shading',揉弦:'Vibrato',气震音:'Breath vibrato',滑音:'Slide',轮音:'Roll',轮指:'Finger roll',轻弹:'Light pluck',摇指:'Tremolo'
 }
 const term=k=>zh?k:terms[k]??k
-const titleOf=id=>id?folios[id][zh?0:1]:L('自由','Free')
+const titleOf=id=>id?folios[id][zh?0:1]:L('曲水流觞','Drifting Cups')
 const countNotes=n=>L(n+' 个音',n+' notes')
 const fields=['密度','变化','技法','记忆']
 const detail=i=>L(['控制伴奏疏密。调至零时只保留主旋律。','控制主题变形与经过音，漫游时影响接句。','控制技法出现的频率与力度。调至零时关闭主奏装饰。','跟弹的乐句在合奏中保留多久。'][i],desc[i])
@@ -806,7 +806,7 @@ function translate(){
  all('#chapters button').forEach((b,i)=>{b.textContent=stages[i][zh?0:1];b.title=L('跳到','Jump to ')+b.textContent})
  all('#seats button').forEach((b,i)=>{b.textContent=L(['独奏','二重','三重','四重'][i],['Solo','Duo','Trio','Quartet'][i]);b.title=b.textContent})
  all('#palette button').forEach((b,i)=>{
-  b.textContent=L(['丝竹','长音','脉冲'][i],['Silk','Drone','Pulse'][i])
+  b.textContent=L(['丝竹','长音','击节'][i],['Silk','Drone','Pulse'][i])
   b.title=L(['弹拨与拉弦或吹管对话，四重加入衬奏','低音铺底，三重加吹管，四重加编钟','低声部切分，三重加长音，四重加打击'][i],['Plucks trade phrases with strings or winds','Sustained bass, with winds and bells in larger groups','Syncopated bass, with a drone and drum in larger groups'][i])
  })
  all('#weave button').forEach((b,i)=>{b.textContent=textureName(i);b.title=L(['跟随乐句','长音托住主旋律','声部交错进入','接续上一句'][i],['Follow the phrase','Sustain beneath the melody','Alternate attacks','Answer the phrase'][i])})
@@ -1441,7 +1441,7 @@ all('select').forEach(s=>s.addEventListener('change',()=>s.blur()))
 $('#guide').onclick=()=>modal(L('演奏指南','Playing guide'),zh?
  '<p><b>选曲</b>　每首古曲带有推荐乐器、速度、合奏方式和技法。换曲时载入新曲目的全部推荐设置，之后可自由调整。重选当前曲名会保留调整并从头播放。点「恢复推荐」可重新采用当前曲目的默认值。</p><p><b>环境声</b>　每次打开页面时默认关闭。在「空间」里选择环境声，换曲、恢复推荐和播放收藏都会保留你的选择。下载音频时沿用当前环境声。</p>'+
  '<p><b>重新演绎</b>　保留曲名与混音，为同一首曲写出新版本。点击其他曲名换曲。自己的跟弹乐句可在下方单独选择保留。</p>'+
- '<p><b>独奏</b>　固定一件乐器演奏整曲。合奏时把密度降到零仍可听到不同主奏轮换。丝竹让各声部对话，长音让低音持续或换气，脉冲采用稳定拍点。在「表现」里调节变化和技法，在乐器下方选择合奏方式。自动模式的绿点显示当前织体。</p>'+
+ '<p><b>独奏</b>　固定一件乐器演奏整曲。合奏时把密度降到零仍可听到不同主奏轮换。丝竹让各声部对话，长音让低音持续或换气，击节采用稳定拍点。在「表现」里调节变化和技法，在乐器下方选择合奏方式。自动模式的绿点显示当前织体。</p>'+
  '<p><b>整曲</b> 有五段，点击段落名可以跳转。漫游会一直生成。点「循环本句」重复伴奏，仍可跟弹和应答。点母题旁的播放键可试听原型，听完接着播放。</p><p><b>版本</b>　点击种子可输入编号或复制链接。相同种子配合相同设置可重现同一版。上一版可找回最近十版。收藏将整曲或漫游起点保存在当前浏览器，点右侧箭头查看。整曲可从更多菜单下载 MP3，不含跟弹和回复。</p><p><b>跟弹</b>　播放中连弹两个音再停一拍，乐队就会回应。也可用 A S D F G H J K L 和分号键。自由弹奏时乐器只留给你。</p><p>双击滑杆恢复推荐值。技法调到 0% 可关闭主奏装饰，记忆控制乐队记住跟弹乐句的时间。</p>':
  '<p>Choosing a different title loads its full recommended setup. Adjust it as you like and press <b>Play</b> or Space. Pause and Play resume the piece. <b>Regenerate</b> keeps the title, instruments, speed and mix. It releases Loop and Lock backing. <b>Reset</b> restores the recommended setup for the selected title.</p><p><b>Ambience</b> starts off each time you open the page. Choose a sound in <b>Space</b>. It stays selected across titles, resets and capture playback. Audio downloads include the current ambience.</p>'+
  '<p><b>Piece</b> develops a theme in five sections. Jump using the chapter names. Download a full MP3 from More, excluding live input and replies. Tap the play button by Theme to audition the original, then resume. <b>Flow</b> plays continuously. Choose one to four parts. Silk trades the melody, Drone sustains a low voice, Pulse adds shifting accents and a drum in the fourth seat.</p>'+
@@ -1466,8 +1466,8 @@ function newSeed(){
  return n
 }
 const keysV=['palette','size','first','bpm','weave','density','variation','ornament','space','fidelity','memory']
-function defaults(origin,seed){
- const c=recommendations(origin)
+function defaults(origin,seed,palette){
+ const c=recommendations(origin,palette)
  return {...c,origin,seed,offset:opening(seed),song:true,lead:c.first,fidelity:70,free:false,live:Math.min(c.palette?0:2,c.size-1)}
 }
 function settings(c){
@@ -1536,8 +1536,27 @@ window.addEventListener('storage',e=>{
   if(!$('#shelf').hidden)shelf()
  }
 })
+// A shared URL always wins. A bare visit restores just the title, style,
+// playback mode and seed, leaving temporary performance settings out.
+const startupKey='liushang.start.1'
+let lastStart=''
+function startup(){
+ try{
+  const {origin,seed,palette,song}=JSON.parse(localStorage.getItem(startupKey))
+  if(Number.isInteger(origin)&&origin>=0&&origin<routes.length&&seed===(seed>>>0)&&
+     Number.isInteger(palette)&&palette>=0&&palette<3&&typeof song==='boolean')
+   return {...defaults(origin,seed,palette),song}
+ }catch{}
+ return {...defaults(0,newSeed()),song:false}
+}
 function versionUI(){
  if(!cfg)return
+ const {origin,seed,palette,song}=cfg
+ const start=JSON.stringify({origin,seed,palette,song})
+ if(lastStart!==start){
+  lastStart=start
+  try{localStorage.setItem(startupKey,start)}catch{}
+ }
  const key=address(cfg),saved=pieces.some(item=>item.key===key)
  $('#previous').disabled=!previous.length
  $('#seed').textContent='#'+seedText(cfg.seed)
@@ -1611,7 +1630,7 @@ function shelf(){
   const row=add(list,'div','');row.className='row'
   const play=add(row,'button','');play.className='item'
   add(play,'strong',titleOf(c.origin)+' · #'+seedText(c.seed))
-  const palette=L(['丝竹','长音','脉冲'],['Silk','Drone','Pulse'])[c.palette]
+  const palette=L(['丝竹','长音','击节'],['Silk','Drone','Pulse'])[c.palette]
   add(play,'small',(c.song?palette:L('漫游','Flow'))+' · '+c.bpm+' BPM · '+new Date(item.date).toLocaleDateString(zh?'zh-CN':'en'))
   play.title=c.voices.slice(0,c.size).map((z,i)=>names(i,z)).join(' · ')
   if(item.key===address(cfg))play.setAttribute('aria-current','true')
@@ -1672,6 +1691,11 @@ $('#seed').onclick=()=>{
 }
 function openExample(){
  const raw=location.hash.slice(1)
+ if(!cfg&&!raw){
+  const saved=startup()
+  loadArrangement(saved.origin,null,saved)
+  return
+ }
  const demos={matou:[5,1,2,39],lusheng:[5,1,2,41],rawap:[6,2,4,33],xun:[3,1,2,20],duo:[4,0,2],drone:[5,1,2],techno:[6,2,4]}
  const demo=Object.hasOwn(demos,raw)?demos[raw]:null
  const c=decode(raw),id=routes.indexOf(raw)
@@ -1679,7 +1703,7 @@ function openExample(){
  if(c)recall({key:raw})
  else{
   loadArrangement(demo?.[0]??Math.max(0,id),demo)
-  if(raw&&id<0&&!demo)notice(L('版本链接无效，已打开自由模式','Invalid version link. Opened Free.'))
+  if(raw&&id<0&&!demo)notice(L('版本链接无效，已打开《曲水流觞》','Invalid version link. Opened Drifting Cups.'))
  }
 }
 
