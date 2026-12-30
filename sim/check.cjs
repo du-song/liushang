@@ -63,3 +63,38 @@ function render(id,seed=72100,seconds=10){
 for(let id=0;id<=10;id++)render(id)
 assert.equal(render(7,13,4),render(7,13,4))
 assert.notEqual(render(7,13,4),render(7,257,4))
+
+const lcd=c=>new Uint16Array(c.memory.buffer,c.display(),240*240).slice()
+const imageHashes=new Set()
+for(let id=0;id<=10;id++){
+ for(const key of [1,3,5,8,10]){
+  const a=panel(72100)
+  if(id!==7)a.input(0,2,id-7)
+  a.input(2,key,1);a.input(2,key,0)
+  a.input(1,10,1);a.input(1,10,0)
+  const withControls=lcd(a)
+  a.advance(44100*5-1)
+  assert.deepEqual(lcd(a).slice(0,240*28),withControls.slice(0,240*28))
+  a.advance(1)
+  const art=lcd(a)
+  assert.deepEqual(lcd(a),art)
+  assert.notDeepEqual(art.slice(0,240*28),withControls.slice(0,240*28))
+  assert.deepEqual(art.slice(48*240,192*240),withControls.slice(28*240,172*240))
+  imageHashes.add(require('node:zlib').crc32(art))
+  a.input(1,7,1)
+  assert.notDeepEqual(lcd(a),art)
+  a.advance(44100*6)
+  assert.equal(a.status(9),2)
+  assert.notDeepEqual(lcd(a).slice(0,240*28),art.slice(0,240*28))
+ }
+}
+assert.equal(imageHashes.size,55)
+const watch=panel(), blind=panel()
+for (const p of [watch,blind])p.input(1,10,1)
+for(let i=0;i<3000;i++){
+ if(i===1500)for(const p of [watch,blind]){p.input(1,11,1);p.input(1,11,0)}
+ if(i%32===0)lcd(watch)
+ const pcm=p=>new Int32Array(p.memory.buffer,p.process_audio(),256)
+ assert.deepEqual(pcm(watch),pcm(blind))
+}
+console.log('55 RGB565 scenes, idle, controls and audio with/without LCD OK')

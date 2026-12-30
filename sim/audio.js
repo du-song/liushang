@@ -11,7 +11,7 @@ function synth(module,seed,send){
  }
  function input([kind,id,value]){
   if(kind===3)target=value/100
-  else s.input(kind,id,value)
+  s.input(kind,id,value)
   countdown=0
  }
  function block([l,r]){

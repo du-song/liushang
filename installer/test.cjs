@@ -1,0 +1,121 @@
+// SPDX-License-Identifier: AGPL-3.0-only
+// Run the actual bundled page against a local Web MIDI double. No USB access.
+const assert=require('node:assert/strict'),fs=require('node:fs'),vm=require('node:vm')
+const page=fs.readFileSync('dist/Liushang-Install.html','utf8')
+const firmware=fs.readFileSync('dist/liushang-ls01.fwsc')
+const ls='FM-1_76830001', sz='FM-1_89640053', loader='ota-FM-1_900'
+function rig(identity=sz,after=ls){
+ const items={},el=id=>items[id]??={click(){this.clicked=true}}
+ const input={name:'Felucca',state:'connected',async open(){}},output={...input}
+ const midi={inputs:new Map([[1,input]]),outputs:new Map([[2,output]])}
+ const doc={getElementById:el,querySelector:el,createElement:el}
+ const errors=[]
+ const context=vm.createContext({console,crypto,TextEncoder,Blob,URL,atob,btoa,document:doc,
+   navigator:{requestMIDIAccess:async()=>midi},window:{isSecureContext:true},clearTimeout,
+   setTimeout:(f,ms)=>setTimeout(f,ms===30000?1:Math.min(5,ms))})
+ vm.runInContext(page.match(/<script>([\s\S]+)<\/script>/)[1]+
+   '\nObject.assign(globalThis,{lsBytes,pack7,unpack7,bkCrc,bkU32,bkPack,logicalImage,readBackup})',context)
+ assert.deepEqual(Buffer.from(context.lsBytes),firmware)
+ let image=context.logicalImage(firmware)
+ const send=bytes=>input.onmidimessage({data:Uint8Array.from([240,...bytes,247])})
+ const reply=body=>send(context.pack7([...body,~body.slice(6).reduce((a,b)=>a+b,0)&255]))
+ const backupData=[Uint8Array.from([22,110,214]),Uint8Array.from([11,42,167])]
+ let waiting=null,queue=[],upgrades=0,reads=0
+ function ask(){
+   waiting=queue.shift()
+   const [off,n]=waiting
+   reply([0,89,48,8,0,0,0,off&255,off>>8&255,off>>16&255,off>>>24,n&255,n>>8,0])
+ }
+ output.send=msg=>{
+  try{
+   if(msg[1]===125){
+     const [cmd,id]=msg.slice(4)
+     if(cmd===1)send([125,70,76,1,...Buffer.from('SiZhu SZ53\0')])
+     else if(cmd===65){
+       const ids=[0,1,2,3,4,5,6,7,8,9,32,33,34]
+       send([125,70,76,65,1,0,13,...ids.flatMap(i=>{
+         const b=backupData[i]||[]
+         return [i,...context.bkU32(b.length),...context.bkU32(context.bkCrc(b))]
+       })])
+     }else if(cmd===66){
+       const b=backupData[id]
+       send([125,70,76,66,id,0,0,0,0,0,0,b.length,0,...context.bkPack(b)])
+     }else throw Error('Unexpected editor command')
+   }else if(msg[1]===34&&msg[4]===127){
+     upgrades++
+     queue=identity===loader?[[0,512],[1024,512],[image.length-512,512],[0xf0000000,8]]:
+                              [[0,64],[64,160],[0xe0000000,8]]
+     ask()
+   }else{
+     const p=context.unpack7(msg.slice(1,-1))
+     if(p[2]===17){
+       const text=p[3]||identity===loader?identity:identity.slice(0,8)
+       reply([0,89,17,27,0,0,...Buffer.from(text.padEnd(27,'\0'))])
+     }else{
+       const [address,n]=waiting
+       const a=Buffer.from(p.slice(14,-1))
+       assert.equal(Buffer.from(p).readUInt32LE(7),address)
+       if(address>=0xe0000000){
+         assert.equal(a.toString(),'success\0')
+         identity=identity===loader?after:loader
+       }else{
+         assert.deepEqual(a,Buffer.from(image.slice(address,address+n)))
+         reads++;ask()
+       }
+     }
+   }
+  }catch(e){errors.push(e);throw e}
+ }
+ const choose=async file=>{
+    el('file').files=[{size:file.length,arrayBuffer:()=>Uint8Array.from(file).buffer}]
+    await el('file').onchange()
+    image=context.logicalImage(file)
+ }
+ const go=async()=>{await el('go').onclick();if(errors.length)throw errors[0]}
+ const confirm=async()=>{el('ack').checked=true;el('ack').onchange();await go()}
+ return {go,confirm,choose,el,context,midi,input,output,get upgrades(){return upgrades},get reads(){return reads}}
+}
+async function main(){
+ const d=rig()
+ await d.go()
+ assert.match(d.el('go').textContent,/备份/)
+ await d.go()
+ assert.ok(d.el('a').clicked)
+ assert.ok(d.el('go').disabled)
+ assert.equal(d.upgrades,0)
+ await d.confirm()
+ assert.equal(d.upgrades,2)
+ assert.equal(d.reads,5)
+ assert.match(d.el('state').textContent,/已回读 FM-1_76830001/)
+ const badReturn=rig(ls)
+ await badReturn.choose(firmware)
+ assert.match(badReturn.el('state').textContent,/校验失败/)
+ if(process.env.SZ53_PACKAGE){
+   const back=rig(ls,sz)
+   await back.choose(fs.readFileSync(process.env.SZ53_PACKAGE))
+   assert.match(back.el('state').textContent,/官方 SZ53 文件校验通过/)
+   await back.go();await back.confirm()
+   assert.equal(back.upgrades,2)
+   assert.match(back.el('state').textContent,/已回读 FM-1_89640053/)
+   console.log('Verified optional SZ53 return path')
+ }
+ const resume=rig(loader);await resume.go();await resume.confirm()
+ assert.equal(resume.upgrades,1)
+ assert.match(resume.el('state').textContent,/已回读/)
+ const wrong=rig('XY-1_015');await wrong.go();assert.match(wrong.el('state').textContent,/未找到/)
+ const many=rig();many.midi.inputs.set(3,{...many.input});await many.go()
+ assert.match(many.el('state').textContent,/多个/)
+ const broken=rig();broken.context.lsBytes[500]^=1;await broken.go()
+ assert.match(broken.el('state').textContent,/校验失败/)
+ const dropped=rig();await dropped.go();await dropped.go();dropped.input.state='disconnected'
+ dropped.midi.onstatechange();assert.match(dropped.el('state').textContent,/断开/)
+ const mismatch=rig(loader,sz);await mismatch.go();await mismatch.confirm()
+ assert.match(mismatch.el('state').textContent,/与目标不符/)
+ const same=rig(ls);await same.go();assert.match(same.el('state').textContent,/当前已安装/)
+ const switched=rig();await switched.go();await switched.go()
+ switched.midi.outputs.set(2,{...switched.output});await switched.confirm()
+ assert.match(switched.el('state').textContent,/设备已更换/)
+ for(const test of [wrong,many,broken,dropped,same,switched])assert.equal(test.upgrades,0)
+ console.log('Installer: full backup, staged transfer, resume, readback and refusal cases OK')
+}
+main().catch(e=>{console.error(e);process.exitCode=1})

@@ -1,0 +1,52 @@
+<!doctype html>
+<html lang="zh-Hans">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data:; base-uri 'none'; form-action 'none'">
+<title>流觞 · FM-1 固件安装</title>
+<link rel="icon" href="data:,">
+<style>
+*{box-sizing:border-box}body{background:#eeeee6;color:#172e2d;font:15px/1.7 system-ui,sans-serif;margin:0;display:grid;place-items:center;min-height:100dvh;padding:30px}main{max-width:850px;width:100%}
+header,footer{display:flex;justify-content:space-between;align-items:center;gap:14px;flex-wrap:wrap}
+header{font:600 12px/1.4 monospace;letter-spacing:.10em;padding-bottom:16px;color:#526760}
+section{display:grid;grid-template-columns:40% 60%;background:#fcfcf7;box-shadow:0 14px 36px #132a2410;border-radius:10px;overflow:hidden}
+aside{background:#142f30;color:#f5f1de;padding:38px 30px;display:flex;flex-direction:column;justify-content:center;align-items:center}
+h1{margin:0 0 22px;font:normal 38px/1.3 "Songti SC","Noto Serif CJK SC",serif;letter-spacing:6px}em{font:15px Georgia,serif;letter-spacing:2px}img{width:min(100%,240px);display:block;outline:1px solid #fcfcf738;outline-offset:6px}
+aside small{margin-top:22px;color:#aac3b6;letter-spacing:3px}
+article{padding:34px 40px}h2{font-size:24px;font-weight:600;margin:0 0 8px}p{margin:0 0 18px}
+#state{background:#edf1e9;padding:12px 16px;border-radius:6px;overflow-wrap:anywhere}
+#state.bad{color:#972e19;background:#fcf0e7}progress{width:100%;accent-color:#215849;height:9px}
+label{display:block;margin-bottom:12px;font-size:14px}input[type=checkbox]{width:17px;height:17px;vertical-align:middle;accent-color:#215449}button{cursor:pointer;line-height:1.5;font-family:inherit;font-size:16px;font-weight:600;background:#1e5150;color:white;border:0;padding:13px 18px;width:100%;border-radius:6px}
+button:hover:not(:disabled){background:#163e3c}button:disabled{opacity:.46;cursor:default}button.alt{padding:10px;background:none;color:#235049;font-weight:400;font-size:14px}button.alt:hover{color:white}summary{cursor:pointer}details{border-top:1px solid #d7dfd6;margin-top:20px;padding-top:15px;font-size:14px}details p{margin:10px 0}input[type=file]{max-width:100%}
+a{color:inherit;text-underline-offset:3px}footer{color:#526760;font-size:12px;padding:16px 0}footer span{display:flex;gap:18px}code{font-size:12px}small{font-size:13px}#warning{color:#864324;font-size:13px;margin-top:12px;margin-bottom:0} [hidden]{display:none!important}
+@media(max-width:700px){body{padding:16px}section{display:block}article{padding:24px}aside{display:grid;grid-template-columns:1fr 96px;padding:22px 28px;justify-items:start}h1{font-size:31px;line-height:1.15;margin:0}em{display:block;margin-top:8px}img{grid-area:1/2/3/3}aside small{margin-top:7px;font-size:11px}footer{gap:6px}}
+</style>
+<main>
+<header><span>LIUSHANG &nbsp; / &nbsp; FM-1</span><span>LS01 &nbsp; · &nbsp; SiZhu bccd19e</span></header>
+<section>
+<aside><h1>流觞 <em>Liushang</em></h1><img alt="《流水》全屏画面" src="data:image/png;base64,__ART__"><small>流 水　·　引 子</small></aside>
+<article>
+<h2>安装流觞 LS01</h2>
+<p>把一台 FM-1 用 USB 数据线接到电脑，停止播放，关闭其他 MIDI 软件。使用桌面版 Chrome 或 Edge，允许访问 MIDI 设备。</p>
+<p id="state" role="status">固件已内置。首次连接只读取设备信息。</p>
+<progress id="bar" max="1" value="0" hidden></progress>
+<label id="safety" hidden><input type="checkbox" id="ack"> <span id="note"></span></label>
+<button id="go" type="button">连接 FM-1</button>
+<button id="again" type="button" class="alt" hidden>重新连接</button>
+<p id="warning">开发版，尚未实机验证。切换固件可能重置工程和采样。请先备份，写入时保持供电和 USB 连接。</p>
+<details id="return"><summary>切回丝竹 SZ53</summary>
+<p>选择 <a href="https://github.com/du-song/fm1-sizhu/releases/download/sizhu-0053/sizhu-sz0053.fwsc" target="_blank" rel="noopener">官方 SZ53 固件</a>。本页核对文件后可从流觞切回丝竹。工程需另行恢复。</p>
+<input id="file" type="file" accept=".fwsc" aria-label="选择丝竹 SZ53 固件">
+<button id="reset" class="alt" hidden>改为安装流觞</button></details>
+</article>
+</section>
+<footer><span>离线运行　备份仅保存在本机</span><span><a href="https://sizhu.rollingcode.org/zh-hans/firmware/" target="_blank" rel="noopener">丝竹备份与恢复</a><a href="https://github.com/du-song/fm1-liushang" target="_blank" rel="noopener">源码与许可</a></span></footer>
+</main>
+<script>
+'use strict';
+__LIBRARIES__
+const lsBytes=Uint8Array.from(atob('__PACKAGE__'),c=>c.charCodeAt(0))
+const lsHash='__SHA__'
+__APP__
+</script>
+</html>

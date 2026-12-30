@@ -1,7 +1,11 @@
 # SPDX-License-Identifier: AGPL-3.0-only
-"""Build an FM-1 development app. No update package, device access or flash writes."""
+"""Cross-compile the app. With --package, build the stock FM-1 update loader too."""
 from pathlib import Path
-import os, shutil, sys
+import argparse, os, shutil, sys
+
+parser=argparse.ArgumentParser(description=__doc__)
+parser.add_argument("--package", action="store_true")
+args=parser.parse_args()
 
 root=Path(__file__).resolve().parents[1]
 stage=root/'.build/fm1'
@@ -21,6 +25,18 @@ change('felucca.c','#include "fx.c"','static void ls_audio(uint32_t n);\n#includ
 change('felucca.c','#include "main.c"','#include "board.c"\n#include "main.c"')
 change('fx.c','    events_block(n);','    events_block(n);\n    ls_audio(n);')
 change('main.c','    uint32_t ms;','')
+# Keep the board's flash identification and OTA paths. Do not store panel
+# edits, service the project editor or auto-save a Liushang performance.
+change('main.c','        settings_save();','')
+change('main.c','        if (ed_service())                               /* OTA only for a held non-editor frame */\n            ota_service();',
+       '        ota_service();')
+change('main.c','            ed_service();                       /* editor replies without waiting for the next frame */',
+       '            ota_service();')
+# The update progress dialog uses cv_px too. Redraw the painting if the user cancels.
+change('main.c','            panic_req = (1u << NTRK) - 1u;',
+       '            ls_updating = 1;\n            panic_req = (1u << NTRK) - 1u;')
+change('main.c','                ota_session();                          /* returns only if nothing was committed */',
+       '                ota_session();\n            ls_cached_scene = -1;\n            ls_updating = 0;')
 change('main.c','    draw_splash(!boot_tone_wanted());','    lcd_fill(0,0,240,240,0);')
 change('main.c','    audio_init();','    ls_boot();\n    audio_init();')
 s=(src/'main.c').read_text()
@@ -31,12 +47,16 @@ s=(src/'main.c').read_text()
 change('main.c',s[s.index('        boot_tone_tick();'):s.index('        felucca_dbg.stage = 9;')],
        '        ls_panel();\n        ls_frame();\n')
 change('main.c','            ui_input();','            ls_panel();')
-for flag in ['FLASH','OTA','USB_HOST','USB_HOST_MSC','CPU2','SIZE']:
+for flag in ['FLASH','OTA']:
+    os.environ['FELUCCA_'+flag]='1'
+for flag in ['OTA_DRYRUN','OTA_RAMONLY','CDC','USB_HOST','USB_HOST_MSC','CPU2','SIZE']:
     os.environ['FELUCCA_'+flag]='0'
 os.chdir(stage)
 sys.path.insert(0,str(stage/'tools'))
 import build
 build.CFLAGS.append('-DSIZHU_RELEASE')
+build.PRODUCT='FM-1_76830001'   # LS (76, 83), build 0001
+build.VERSION='Liushang LS01'
 img,syms,dis,rt=build.build_app()
 errors,notes=build.check(img,syms,dis,rt)
 errors.extend(build.mmio_check())
@@ -45,3 +65,7 @@ print('App',len(img),'bytes, spare',build.APP_SLOT-len(img))
 if errors:
     raise SystemExit(1)
 (root/'.build/liushang.bin').write_bytes(img)
+
+if args.package:
+    from package import assemble
+    assemble(root,build,img)

@@ -13,13 +13,16 @@ static void ls_space(int amount,int scene,int level){
 }
 static void ls_patch(int t,int z,int pan){
     // The four tracks already own SiZhu memory. Only change the patch.
+    // Match the sends used by both SiZhu's apply_preset_to and host_preset_values.
+    static const uint8_t fx_default[]={0,24,28,36};
     const preset_t *p=&ENGINES[ENGI_SIZHU]->presets[z];
     track_t *track=&trk[t];
+    trk_all_off(track);
     track->preset=z;
     for(int i=0;i<8;i++)track->p[P_E0+i]=p->e[i];
     for(int i=0;i<4;i++){
         track->p[P_ATK+i]=p->env[i];
-        track->p[P_DIST+i]=p->fx[i]?p->fx[i]-1:0;
+        track->p[P_DIST+i]=p->fx[i]?p->fx[i]-1:fx_default[i];
     }
     track->p[P_ED_FLT]=p->fenv;
     track->p[P_VOICE]=t?V_LEGATO:V_POLY;
@@ -27,6 +30,8 @@ static void ls_patch(int t,int z,int pan){
     if(z!=52&&z!=53&&z!=27&&z!=29&&z!=42)track->p[P_E5]=0;
 }
 #include "river.c"
+#define INK_STORAGE cv_px
+static volatile uint32_t ls_activity;
 #include "screen.c"
 
 // Only the audio ISR touches the player. Short sections in the foreground
@@ -34,14 +39,17 @@ static void ls_patch(int t,int z,int pan){
 static volatile uint32_t ls_pressed,ls_released;
 static volatile int16_t ls_steps[7];
 static uint32_t ls_notes;
+static volatile uint8_t ls_updating;
 static void ls_panel(void){
     uint32_t released,pressed=fm1_input_edges(&released);
     uint32_t irq=fm1__lock();
     ls_pressed|=pressed;ls_released|=released;
+    if(pressed||released)ls_activity=fm1_ms;
     fm1__unlock(irq);
     for(int i=0;i<NE;i++){
         int delta=panel_enc(i);
         if(delta){
+            ls_activity=fm1_ms;
             irq=fm1__lock();
             ls_steps[i]=ls_bound(ls_steps[i]+delta,-64,64);
             fm1__unlock(irq);
@@ -49,6 +57,7 @@ static void ls_panel(void){
     }
 }
 static void ls_audio(uint32_t n){
+    if(ls_updating)return;
     uint32_t pressed=ls_pressed,released=ls_released;
     ls_pressed=ls_released=0;
     if(pressed||released){
@@ -63,6 +72,7 @@ static void ls_audio(uint32_t n){
     }
     uint32_t notes=fm1_in.notes,changed=notes^ls_notes;
     ls_notes=notes;
+    if(changed)ls_activity=fm1_ms;
     if(changed)for(int k=0;k<27;k++)if(changed>>k&1)ls_pad(k,(notes>>k)&1);
     ls_tick(n);
 }
@@ -71,10 +81,14 @@ static void ls_boot(void){
     song.g[G_RTYPE]=2;song.g[G_RSIZE]=90;
     ls_init(ls_hash(fm1_ticks() ^ ((uint32_t)master_knob<<12)));
 }
+static uint16_t ls_stripe[240*16] __attribute__((section(".pool")));
 static void ls_frame(void){
     static uint32_t last;
     if(fm1_ms-last<95u)return;
     last=fm1_ms;
+    static int32_t last_master;
+    int32_t delta=master_knob-last_master;
+    if(delta>256 || delta< -256){last_master=master_knob;ls_activity=fm1_ms;}
     LS_View view;
     LS_Take choice;
     uint32_t irq=fm1__lock();
@@ -87,11 +101,12 @@ static void ls_frame(void){
     if(view.play)leds[8]|=2;
     for(int k=0;k<27;k++)led_put(leds,14+k,(keys>>k)&1);
     if(!fm1_led_anim_on())for(int i=0;i<FM1_NCOL;i++)fm1_led[i]=leds[i];
+    ls_picture(&view,ui.uboot,fm1_ms-ls_activity>=5000u);
     for(int y=0;y<240;y+=16){
         lcd_sync();
-        ls_draw(&view,&choice,y,cv_px,ui.uboot);
-        for(int i=0;i<240*16;i++)cv_px[i]=(cv_px[i]>>8)|(cv_px[i]<<8);
-        lcd_blit(0,y,240,16,cv_px);
+        ls_draw(&view,&choice,y,ls_stripe,ui.uboot);
+        for(int i=0;i<240*16;i++)ls_stripe[i]=(ls_stripe[i]>>8)|(ls_stripe[i]<<8);
+        lcd_blit(0,y,240,16,ls_stripe);
         ls_panel();
     }
 }

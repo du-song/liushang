@@ -1,12 +1,23 @@
 # 在 FM-1 上演奏流觞
 
-![流水、梅花三弄、潇湘水云和广陵散的四套屏幕配色](screens.png)
+![流水、梅花三弄、潇湘水云和广陵散的面板及全屏画面](screens.png)
 
 打开 [面板模拟器](../dist/Liushang-FM1.html) 下载后用浏览器运行。桌面上方与 FM-1 的物理面板同序，窄屏上旋钮和功能键会移到屏幕下方。中文功能名是模拟器的提示。机身上沿用英文丝印。第一次按键或转动旋钮时启动音频。
 
+## 在 FM-1 上安装 LS01
+
+**仅适用于 M-VAVE FM-1。** 这是基于 [SiZhu main · bccd19e](https://github.com/du-song/fm1-sizhu/commit/bccd19ed2dda517adee1818afbab6907506a03724c6a491e71ef0b1d40ea476e) 的流觞独立开发固件，未做实机验证。切换固件有丢失工程、设置或采样的风险。请先保存完整备份，单个工程文件不含用户采样。
+
+1. 下载 [Liushang-Install.html](https://github.com/du-song/fm1-liushang/raw/refs/heads/main/dist/Liushang-Install.html)，在桌面版 Chrome 或 Edge 打开。安装页内置 [liushang-ls01.fwsc](../dist/liushang-ls01.fwsc) 并核对 [SHA-256](../dist/SHA256SUMS)。如果浏览器禁止访问本地文件，可在下载目录执行 `python3 -m http.server 3000 --bind 127.0.0.1` 后打开 [本机安装页](http://127.0.0.1:3000/Liushang-Install.html)。
+2. 停止播放，关闭其他 MIDI 软件。通过 USB 数据线只接一台 FM-1，点「连接 FM-1」，允许访问 MIDI 设备。丝竹或支持备份的 Felucca 会先读取、校验并下载备份。确认 JSON 已保存。原厂 V15 或 V16 需事先自行保存数据。
+3. 核对版本后点「安装流觞 LS01」。保持供电和 USB 连接，等待重启。安装页回读到 `FM-1_76830001` 后才会报告成功。先调低总音量，再按 PLAY。
+4. 若写入中断且设备留在升级模式，重新连接并用**同一个包**继续。正常运行时同时按住两个 OCT 键五秒会进入 UBOOT 调试恢复模式。常规更新使用 USB-MIDI，无需进入 UBOOT。
+
+切回丝竹时，在同一安装页展开「切回丝竹 SZ53」，选择它链接的官方发布包。页面会核对官方 SHA-256。安装完成再到[丝竹固件页](https://sizhu.rollingcode.org/zh-hans/firmware/)恢复兼容版本的工程备份。若原来使用其他版本，恢复数据可能需要先安装原来的版本。命令行用户可使用 SiZhu 的 `python3 upstream/src/tools/fm1_install.py --info` 检查版本，安装需要 Python 包 mido 和 python-rtmidi。
+
 ## 先听，再接一句
 
-开机停在《流水》。按 PLAY，先听几句。小舟在江上的位置对应全曲的三十句，五段下方的短线标出段内进度。四处水纹各对应一个声部，越靠左的水纹越接近主奏席。画面随曲目换色，环境声独立控制，开机关闭。
+开机停在《流水》。按 PLAY，先听几句。五段下方的线标出段内进度。播放时静置五秒，山水铺满屏幕。转动旋钮或按键即可唤回界面，操作同时生效。环境声独立控制，开机关闭。
 
 试试用第四颗黑键进入高潮。等乐句落定后，按住 LFO，听清主线，再松开。打开 ARP 留在同一句，用白键弹两三个音，松手一拍。应答会把刚才的音倒着接回去，最后一个音向下收一步。再弹就能打断它。
 
@@ -31,12 +42,12 @@
 
 [score.cjs](../tools/score.cjs) 调用 Web 生成器做全曲的母题展开与音区搜索。十一种起点各有三套三十句的旋律骨架。没有录制好的伴奏音频。设备在乐句边界依种子与守意取材，实时安排变奏、应答、力度、技法与声部进退。《酒狂》默认 108 BPM，重音按 3 + 3 + 2 错步。《广陵散》默认 92 BPM，鼓点走 2 + 2 + 3，遇到屏息和顿止撤去脉冲。
 
-屏幕上的七位编号是 32 位种子的三十六进制写法。收藏还记录速度、配器、静音与表情，取回时从头演奏。环境声、总音量和即兴输入不写入收藏。模拟器与设备使用同一份 C 代码，完整版 Web 另有自己的实时规划与分享链接，两版同号不保证同曲。模拟器和开发固件只保留本次会话的收藏。Web 完整版支持浏览器本地收藏和音频导出。
+收藏页的七位编号是 32 位种子的三十六进制写法。收藏还记录速度、配器、静音与表情，取回时从头演奏。环境声、总音量和即兴输入不写入收藏。模拟器与设备使用同一份 C 代码，完整版 Web 另有自己的实时规划与分享链接，两版同号不保证同曲。模拟器和开发固件只保留本次会话的收藏。Web 完整版支持浏览器本地收藏和音频导出。
 
 - [river.c](../firmware/river.c) 驱动 44.1 kHz 音频时钟、琴键与演奏状态。板端音频中断独占演奏状态，主循环交换控制事件并取屏幕快照。
-- [screen.c](../firmware/screen.c) 以 RGB565 绘制 240 × 240 屏幕，每次输出 16 行。[art.cjs](../tools/art.cjs) 生成五层山脊、近岸与四套色表。演奏时只读底图，叠加船、音符水纹和控件。
+- [screen.c](../firmware/screen.c) 以 RGB565 绘制 240 × 240 屏幕，每次输出 16 行。[scenery.c](../firmware/scenery.c) 按曲目、段落和种子生成山水。只在三者变化时重画，复用屏幕缓存保留一幅索引色画面。视觉随机数与乐曲独立。
 - [board.c](../firmware/board.c) 接入 FM-1 的按键矩阵、灯、旋钮与 SPI 屏幕。模拟器通过 [entry.c](../sim/entry.c) 把相同的输入、画面与 SiZhu 合成接到浏览器。
-- [device.py](../tools/device.py) 在临时副本里接入独立界面，保留音频、主音量、启动看门狗与双 OCT 恢复路径。开发配置关闭存储写入、OTA、USB 主机及第二核。
+- [device.py](../tools/device.py) 在临时副本里接入独立界面，保留音频、主音量、启动看门狗与双 OCT 恢复路径。保留 USB-MIDI 固件更新和回读，禁用工程编辑器、自动存盘、USB 主机及第二核。
 
 ## 从源码构建
 
@@ -45,13 +56,17 @@
 ```sh
 make all
 make test
-JIELI_TOOLCHAIN=/path/to/jieli-linux-toolchains-20260730.1 make firmware
+export JIELI_TOOLCHAIN=/path/to/jieli-linux-toolchains-20260730.1
+export AC79_SDK=/path/to/fw-AC79_AIoT_SDK
+make test-install
 ```
 
-若 Zig 不在 PATH，可设置 ZIG 为绝对路径。原始开发镜像在 `.build/liushang.bin`。运行 `make dist` 可同时重建两个 HTML、开发镜像和配套源码 ZIP。JieLi 工具链由构建者另行安装，版本与 [SiZhu](https://github.com/du-song/fm1-sizhu) 一致。仅试听两个 HTML 时无需安装工具链。若浏览器限制本地音频，在 dist 目录运行 `python3 -m http.server 3000 --bind 127.0.0.1` 后打开 [面板](http://127.0.0.1:3000/Liushang-FM1.html)。
+若 Zig 不在 PATH，可设置 ZIG 为绝对路径。工具链和 AC79 SDK 版本见 [SiZhu 构建说明](https://github.com/du-song/fm1-sizhu/blob/bccd19ed2dda517adee1818afbab6907506a03724c6a491e71ef0b1d40ea476e/src/BUILDING.md)。只编译应用可用 `make firmware`，不需要 SDK。不要把 `.build/liushang.bin` 当作升级包。`make package` 构建并校验 .fwsc。`make dist` 还生成安装页、模拟器、Web 版和对应源码包。
+
+`make test-install` 用本机 C 编译器运行上游的 OTA 和加载器核心，使用内存模拟的 1 MiB 闪存与安装页的 USB-MIDI 代码传输更新包。测试不访问设备。用 `python3 tools/vendor_sizhu.py /path/to/fm1-sizhu` 可从干净的 SiZhu 源码重新生成依赖快照，需先安装上游的 Python 依赖。
 
 ### 验证边界
 
-已检查入口、寄存器访问和镜像容量，单核应用占 410,640 字节，应用区剩余 170,924 字节。静态 RAM 占 48,904 / 73,728 字节，内存池占 300,388 / 368,640 字节。模拟器测试覆盖四档守意共 44 次完整曲式推进、十一组开头的实际合成、同种子重放和控制状态。完整 Web 版使用自己的回归测试。
+LS01 的单核应用占 409,836 字节，应用区剩余 171,728 字节。静态 RAM 占 52,808 / 73,728 字节，内存池占 330,460 / 368,640 字节。升级包包含加载器和填充，共 612,216 字节。
 
-**尚未连接实体 FM-1。** 开发镜像是应用段，不是可安装的 .fwsc 升级包。发布安装包前需在设备上验证启动、旋钮方向、键灯、屏幕颜色与刷新、连续演奏和四部叠加时每 128 帧约 2.90 ms 的音频期限。
+模拟器覆盖 44 次完整曲式、11 组开头的实际合成、55 幅分段画面和同种子重放。实机仍需验证冷启动、旋钮方向、键灯、屏幕、USB 重连和四声部实时负载，尤其是每 128 帧约 2.90 ms 的音频期限。

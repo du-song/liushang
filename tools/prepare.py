@@ -6,7 +6,7 @@ import tarfile
 
 ROOT = Path(__file__).resolve().parents[1]
 ARCHIVES = {
-    'sizhu-4a07fca': '15ca29a3ffa7a7b5d1a5462b945a0626ef77ccdbf6c00eb0ff41b34d3b983bf7',
+    'sizhu-bccd19e': '599bc392791ca26837de82df02b9a8f1940bfef79e6417d8f8ccdc6d554647c8',
     'web-assets': '1f12a04841fb25af1b6fa686bcd257a1d2c47add6b5cdde2c9171ce6be1d4032',
 }
 for name, expected in ARCHIVES.items():

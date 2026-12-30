@@ -104,7 +104,7 @@
 </div>
 <label class="param" hidden for="memory"><span>记忆 Memory</span><input id="memory" type="range" min="0" max="100"><output for="memory"></output></label>
 </details>
-<footer class="row"><span>SiZhu 4a07fca · FM-1</span><button id="credits">About & licenses</button></footer>
+<footer class="row"><span>SiZhu bccd19e · FM-1</span><button id="credits">About & licenses</button></footer>
 </main>
 <dialog id="dialog"><div class="row"><h2 id="modalTitle"></h2><button data-icon="close" id="close" aria-label="Close"></button></div><div id="content"></div></dialog>
 <div id="notice" role="status"></div>

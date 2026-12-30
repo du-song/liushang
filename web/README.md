@@ -13,7 +13,7 @@ Open Liushang.html in a current desktop browser. Press Play or Space. The single
 - Download MP3 under More or next to a saved piece. Export renders the score with current ambience, excluding interactive input, loop and master volume. The browser encodes stereo 44.1 kHz MP3 at 192 kbps in a worker. If unavailable, it exports 16-bit stereo WAV. The filename includes the title and seed.
 - No account, telemetry, network calls, hardware connection or firmware update required. This is a browser experiment. It does not import or write SZP1.
 
-引擎版本为 SiZhu 主分支 4a07fca。新版对相邻音区的波形相位进行对齐，按实际音高插值调整共振，让换音区和滑音的音色变化更平滑。
+引擎版本为 SiZhu 主分支 bccd19e。沿用稳定的乐器编号与音区设置，本次同步了京胡同音换弓的处理。
 
 ## 整曲与配器 · Piece and Groups
 
@@ -71,7 +71,7 @@ Open Liushang.html in a current desktop browser. Press Play or Space. The single
 
 **低音热瓦普**　「长音」第二席以疏拨衬托长音。「脉冲」第二席用切分回应鼓点，句子换了仍延续原来的拍子。[试听《秋塞吟》四重奏](https://liushang-sizhu.netlify.app/#rawap)，112 BPM。切到二重可单听琵琶与低音热瓦普。
 
-### 音色覆盖 · SiZhu 4a07fca
+### 音色覆盖 · SiZhu bccd19e
 
 对照 SiZhu 的预设表和流觞的乐器菜单，54 个预设中有 26 个可以直接选用。跨声部出现的音色只计一次。以下 28 个预设暂未在流觞提供选项。
 

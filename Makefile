@@ -1,5 +1,7 @@
 # SPDX-License-Identifier: AGPL-3.0-only
-.PHONY: all prepare web sim test firmware dist
+# Both the panel and the device share generated score and font headers.
+.NOTPARALLEL:
+.PHONY: all prepare web sim test firmware package dist
 all: sim
 
 prepare:
@@ -15,15 +17,22 @@ test: sim
 	node sim/check.cjs
 	cd web && node check.cjs
 
-firmware: prepare
+firmware package: prepare
 	mkdir -p .build
 	cd web && python3 pack.py --score
 	node tools/score.cjs
-	node tools/art.cjs
 	python3 tools/font.py
-	python3 tools/device.py
+	python3 tools/device.py $(if $(filter package,$@),--package)
 
-dist: sim firmware
+dist: sim package
 	mkdir -p dist
 	cp Liushang.html Liushang-FM1.html Liushang-source.zip dist/
-	cp .build/liushang.bin dist/liushang-dev.bin
+	cp .build/liushang-ls01.fwsc .build/SHA256SUMS dist/
+	node tools/lcd.cjs
+	python3 tools/installer.py
+	node installer/test.cjs
+
+.PHONY: test-install
+test-install: dist
+	$(CC) -std=c11 -O2 -Iupstream/src/firmware tools/flash_test.c -o .build/flash-test
+	node installer/transfer.cjs

@@ -10,14 +10,21 @@
 #include "../firmware/screen.c"
 
 static uint16_t lcd[240*240];
-EX int boot(uint32_t seed){int rate=start();ls_init(seed);return rate;}
+static uint32_t idle_frames;
+static void tick_panel(uint32_t frames){
+    if(idle_frames<5*FS)idle_frames+=frames;
+    ls_tick(frames);
+}
+EX int boot(uint32_t seed){int rate=start();idle_frames=0;ls_init(seed);return rate;}
 EX void input(int kind,int id,int value){
+    idle_frames=0;
     if(kind==0)ls_turn(id,value);
     else if(kind==1)ls_button(id,value);
     else if(kind==2)ls_pad(id,value);
 }
 EX uint16_t *display(void){
     LS_Take *choice=ls.v.pick?&ls.book[ls.v.pick-1]:&ls.v.now;
+    ls_picture(&ls.v,0,idle_frames>=5*FS);
     for(int y=0;y<240;y+=16)ls_draw(&ls.v,choice,y,lcd+240*y,0);
     return lcd;
 }
@@ -39,11 +46,11 @@ EX uint32_t status(int index){
 }
 EX int32_t *process_audio(void){
     for(int i=0;i<128;i+=CTL){
-        ls_tick(CTL);
+        tick_panel(CTL);
         mix_block(pcm+2*i,CTL);
     }
     return pcm;
 }
 EX void advance(int frames){
-    while(frames){int n=frames>128?128:frames;ls_tick(n); frames-=n;}
+    while(frames){int n=frames>128?128:frames;tick_panel(n); frames-=n;}
 }

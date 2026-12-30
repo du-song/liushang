@@ -1,6 +1,13 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 // 240 x 240 RGB565. Render 16 scan lines at a time into the existing SPI canvas.
-#include "land.h"
+#include "scenery.c"
+// Paper, inactive, muted, track and ink colors in RGB565.
+static const uint16_t washes[][5]={
+    {0xffdb, 0x3bcd, 0x3bad, 0x336c, 0x1166},
+    {0xff7b, 0x7310, 0x6aef, 0x62cf, 0x20e6},
+    {0xffbb, 0x82a8, 0x7a67, 0x7a47, 0x30e4},
+    {0xefbd, 0x4391, 0x4351, 0x3b30, 0x1147}
+};
 #include "font.h"
 static const char *const ls_titles[]={"自由","梅花三弄","渔樵问答","平沙落雁","良宵引","箕山秋月","秋塞吟","流水","酒狂","潇湘水云","广陵散"};
 static const char *const ls_styles[]={"丝竹","长音","脉冲"};
@@ -59,72 +66,58 @@ static void ls_code(int x,int y,uint32_t seed,uint16_t color){
         ls_char(x+9*i,y,"0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZ"[seed%36],0,color); seed/=36;
     }
 }
-static void ls_boat(const LS_View *v,int x,int y,uint16_t ink,uint16_t red,uint16_t light){
-    // The four reflections have different centres. Their radius is note age.
-    for(int t=0;t<4;t++)if(v->flash[t]){
-        int d=14-v->flash[t],cx=41+50*t+(v->note[t]%12)-6,cy=133+4*(t&1);
-        for(int s=-1;s<=1;s+=2){
-            int color=v->flash[t]>6?light:ink;
-            ls_box(cx-d,cy+s*d/3,2*d,1,color);
-            ls_box(cx-d-d/2,cy+s,3,1,color);
-            ls_box(cx+d+d/2,cy+s,3,1,color);
-        }
+static int ls_clean;
+static int ls_cached_scene=-1;
+static void ls_picture(const LS_View *v,int uboot,int idle){
+    static uint32_t last_seed;
+    int scene=v->now.id*5+v->chapter;
+    if(ls_cached_scene!=scene || last_seed!=v->now.seed){
+        ink_draw(v->now.id,v->chapter,v->now.seed);
+        ls_cached_scene=scene;
+        last_seed=v->now.seed;
     }
-    ls_box(x-17,y+4,33,1,light);ls_box(x-12,y+6,16,1,light);
-    for(int i=0;i<4;i++)ls_box(x-13+i*2,y+i,27-4*i,1,ink);
-    ls_box(x-14,y-1,3,1,ink);ls_box(x+12,y-1,4,1,ink);
-    ls_box(x-6,y-6,10,6,ink);ls_box(x-4,y-7,6,1,ink);
-    ls_box(x-5,y-4,3,4,red);ls_box(x-1,y-4,2,4,light);
-    ls_box(x+7,y-6,2,6,ink);ls_box(x+6,y-7,4,1,ink);
-    ls_box(x+5,y-9,6,2,red);ls_box(x+7,y-10,2,1,red);
-    for(int i=0;i<14;i++)ls_box(x+5+i,y-9+i,1,1,ink);
+    ls_clean=idle && v->play && !v->page && !v->toast && !v->thin && !v->listening &&
+             !v->reply && !uboot && v->queuedId<0 && v->queuedBar<0;
 }
 static void ls_draw(const LS_View *v,const LS_Take *choice,int top,uint16_t *buf,int uboot){
     const LS_Take *c=&v->now;
     const uint16_t *p=washes[ls_colors[c->id]];
-    const uint16_t ink=p[95],light=p[0],red=0xb984,orange=0xfd08,dim=0xa5d5;
+    const uint16_t ink=p[4],light=p[0],orange=0xfd08,dim=0xa5d5;
     ls_top=top;ls_px=buf;
-    for(int y=top;y<top+16;y++)for(int x=0;x<240;x++)
-        buf[(y-top)*240+x]=y<154?p[hills[y*240+x]]:ink;
-    if(top<64){
-        ls_box(10,9,19,35,red);
-        ls_text(12,10,"流",0,light);ls_text(12,26,"觞",0,light);
-        ls_text(36,11,ls_titles[c->id],1,ink);
-        if(v->play)for(int i=0;i<8;i++)ls_box(153+i,12+i,1,15-2*i,ink);
-        else {ls_box(153,13,3,13,ink);ls_box(159,13,3,13,ink);}
-        ls_number(194,11,c->bpm,ink);ls_text(199,11,"BPM",0,ink);
-        ls_code(164,32,c->seed,ink);
-        ls_text(37,40,ls_styles[c->palette],0,ink);
-        ls_box(74,47,3,3,red);
-        ls_number(93,40,c->parts,ink);ls_text(96,40,"声部",0,ink);
-        if(v->loop)ls_text(131,40,"留",0,red);
-        else if(v->flow)ls_text(131,40,"游",0,red);
+    for(int y=top;y<top+16;y++)for(int x=0;x<240;x++){
+        int at=(y-top)*240+x;
+        if(ls_clean)buf[at]=ink_table[paper[y*240+x]];
+        else if(y>=28&&y<172)buf[at]=ink_table[paper[(y+20)*240+x]];
+        else buf[at]=ink;
     }
-    if(top>=112&&top<154){
-        int pos=(v->bar*166+v->step*166/v->length)/30;
-        ls_boat(v,37+pos,136+v->step%2,ink,red,light);
+    if(ls_clean)return;
+    if(top<28){
+        ls_text(7,2,ls_titles[c->id],1,light);
+        ls_text(127,6,ls_styles[c->palette],0,dim);
+        ls_number(197,6,c->bpm,light);
+        ls_text(206,6,"BPM",0,light);
     }
-    if(top>=144){
+    if(top>=160){
         for(int i=0;i<5;i++){
             int x=10+45*i,here=v->chapter==i;
             uint16_t fg=here?orange:v->queuedBar==ls_cut[i]?0xffff:dim;
-            ls_text(x+4,161,ls_stages[i],0,fg);
-            ls_box(x,183,39,2,p[78]);
+            ls_text(x+4,174,ls_stages[i],0,fg);
+            ls_box(x,192,39,2,p[3]);
             int n=(ls_cut[i+1]-ls_cut[i])*v->length;
-            if(i<=v->chapter)ls_box(x,182,here&&!v->done?2+37*((v->bar-ls_cut[i])*v->length+v->step)/n:39,3,here?orange:dim);
+            if(i<=v->chapter)ls_box(x,191,here&&!v->done?2+37*((v->bar-ls_cut[i])*v->length+v->step)/n:39,3,here?orange:dim);
         }
         for(int i=0;i<4;i++){
             int x=12+57*i,mix=v->page==L_MIX,active=!mix||(i<c->parts&&!(c->muted>>i&1));
-            uint16_t fg=active?light:p[76];
-            if(!mix)ls_text(x+6,193,ls_labels[i],0,dim);
-            else{ls_text(x+2,193,"声部",0,dim);ls_number(x+41,193,i+1,dim);}
+            uint16_t fg=active?light:p[1];
+            if(!mix)ls_text(x+6,197,ls_labels[i],0,dim);
+            else{ls_text(x+2,197,"声部",0,dim);ls_number(x+41,197,i+1,dim);}
             int n=mix?c->level[i]:c->knob[i];
             if(v->toast&&v->msg==L_VERSION&&v->selected==i)fg=orange;
-            ls_number(x+(n>99?35:n>9?31:26),211,n,fg);
-            ls_box(x,232,42,2,p[78]);ls_box(x,231,42*n/(mix?127:100),3,fg);
+            ls_number(x+(n>99?35:n>9?31:26),214,n,fg);
+            ls_box(x,232,42,2,p[3]);ls_box(x,231,42*n/(mix?127:100),3,fg);
         }
     }
-    if(v->page==L_BOOK){
+    if(v->page==L_BOOK&&!uboot){
         ls_box(9,57,222,94,ink);ls_box(9,57,3,94,orange);
         ls_text(22,65,v->pick?"取回收藏":"收藏当前版本",0,orange);
         ls_number(195,65,v->pick,dim);ls_text(197,65,"/",0,dim);ls_number(216,65,v->slots,dim);
@@ -161,6 +154,6 @@ static void ls_draw(const LS_View *v,const LS_Take *choice,int top,uint16_t *buf
         ls_text(x+13,90,b,0,orange);
         if(number>=0)ls_number(177,90,number,orange);
         if(v->msg==L_MUTED&&x==83&&!b[0]&&!v->thin&&!v->listening&&!v->reply)
-            for(int i=0;i<c->parts;i++)ls_number(117+i*21,90,i+1,c->muted>>i&1?p[77]:orange);
+            for(int i=0;i<c->parts;i++)ls_number(117+i*21,90,i+1,c->muted>>i&1?p[2]:orange);
     }
 }
