@@ -80,3 +80,19 @@ if(process.argv.includes('--update')){
  }
  fs.writeFileSync('.build/update.png',png(stages))
 }
+
+// Capture four English screens using HOME on the live panel, not a mock-up.
+function englishScreens(){
+ const p=new WebAssembly.Instance(moduleData,{wasi_snapshot_preview1:{random_get:()=>0}}).exports
+ p._initialize()
+ p.boot(0x534f4e47,0x4c530168)
+ const tap=id=>{p.input(1,id,1);p.input(1,id,0)}
+ const read=()=>new Uint16Array(p.memory.buffer,p.display(),240*240).slice()
+ p.input(1,6,1);p.advance(30870);p.input(1,6,0)
+ const main=read()
+ tap(4);tap(4);const mix=read()
+ tap(7);tap(7);tap(7);tap(12);const book=read()
+ tap(6);tap(6)
+ return png([main,mix,book,read()])
+}
+fs.writeFileSync('.build/english.png',englishScreens())

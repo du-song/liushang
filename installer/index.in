@@ -121,7 +121,7 @@ footer span{flex-wrap:wrap}
 <dt>EDIT</dt><dd>按一次调音量，再按换乐器</dd>
 <dt>ARP</dt><dd>显示二维码，再按返回</dd>
 <dt>SEQ</dt><dd>整曲播完即停，漫游续奏</dd>
-<dt>HOME</dt><dd>返回全画，再按查看速查</dd>
+<dt>HOME</dt><dd>全画 / 速查，长按切换中英文</dd>
 </dl>
 </section>
 <section>

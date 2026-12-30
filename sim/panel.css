@@ -88,3 +88,10 @@ footer{font-size:13px;line-height:1.6;min-height:38px;margin-top:20px;align-item
 #share{white-space:nowrap;margin-right:14px;color:#973a22;font-weight:600;text-underline-offset:3px}
 canvas.qr{image-rendering:pixelated}
 @media(max-width:620px){#share{margin-right:10px}}
+:lang(en) .knob small,:lang(en) .action small{letter-spacing:0;font-size:12px}
+:lang(en) .pad.black{letter-spacing:0;font-size:11px}
+:lang(en) .tips{letter-spacing:0}
+@media(max-width:620px){
+ :lang(en) .pad.black span{font-size:13px;writing-mode:vertical-rl}
+ :lang(en) .action small{font-size:14px}
+}

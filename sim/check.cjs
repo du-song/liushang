@@ -186,6 +186,70 @@ stacked.input(2,9,0);assert.equal(stacked.status(22),38);assert.equal(stacked.st
 tap(stacked,13);assert.equal(stacked.status(1)&whiteMask,1)
 stacked.input(2,0,0);assert.equal(stacked.status(1)&whiteMask,0)
 console.log('White keys: A D2 / H D3, 3360 pitch and lamp pairs, stacked releases OK')
+// At 44.1 kHz, HOME is a tap through frame 30,869 and a hold at 30,870.
+// Polling the display during the press must never navigate early.
+const home=(c,n=30870)=>{
+ c.input(1,6,1);c.advance(n);c.input(1,6,0)
+}
+const lang=panel(0xffffffff,0x4c530168)
+const zhMain=lcd(lang)
+lang.input(1,6,1);lang.advance(30869)
+assert.equal(lang.status(9),0);assert.deepEqual(lcd(lang).slice(0,240*48),zhMain.slice(0,240*48))
+lang.advance(1);assert.equal(lang.status(20),0x4c5301e8)
+lang.advance(44100*3);lang.input(1,6,0)
+assert.equal(lang.status(9),0);assert.equal(lang.status(20),0x4c5301e8)
+const enMain=lcd(lang)
+assert.notDeepEqual(enMain.slice(0,240*48),zhMain.slice(0,240*48))
+const restarted=panel(lang.status(4),lang.status(20))
+assert.deepEqual(lcd(restarted).slice(0,240*48),enMain.slice(0,240*48))
+home(lang,30869);assert.equal(lang.status(9),4)
+lang.advance(44100);lcd(lang)
+tap(lang,6);assert.equal(lang.status(9),5)
+const englishHelp=lcd(lang)
+home(lang);assert.equal(lang.status(9),5);assert.notDeepEqual(lcd(lang),englishHelp)
+home(lang);assert.deepEqual(lcd(lang),englishHelp)
+tap(lang,6);home(lang);assert.equal(lang.status(9),4)
+const feedback=lcd(lang).slice(108*240,124*240)
+lang.advance(55000);assert.notDeepEqual(lcd(lang).slice(108*240,124*240),feedback)
+for(const [button,page] of [[4,1],[4,3],[7,2]]){
+ tap(lang,button);assert.equal(lang.status(9),page)
+ home(lang);assert.equal(lang.status(9),page)
+}
+tap(lang,7);assert.equal(lang.status(11),1)
+const saved=()=>Buffer.from(new Uint8Array(lang.memory.buffer,lang.slot_data(),lang.slot_size()))
+const bookBefore=saved()
+tap(lang,7);tap(lang,12);assert.equal(lang.status(39),1)
+home(lang);assert.equal(lang.status(39),1);assert.deepEqual(saved(),bookBefore)
+tap(lang,8);const code=lcd(lang)
+home(lang);assert.equal(lang.status(9),6);assert.deepEqual(lcd(lang),code)
+tap(lang,8);assert.equal(lang.status(9),2)
+const beforeLoad=lang.status(20)
+lang.input(1,7,1);lang.advance(30870);lang.input(1,7,0)
+assert.equal(lang.status(20),beforeLoad);assert.deepEqual(saved(),bookBefore)
+lang.input(1,6,1);tap(lang,4);lang.advance(44100);lang.input(1,6,0)
+assert.equal(lang.status(20),beforeLoad);assert.equal(lang.status(9),1)
+const fading=panel()
+tap(fading,10)
+for(let i=0;i<60;i++){fading.advance(4410);lcd(fading)}
+assert.equal(fading.status(38),1)
+fading.input(1,6,1)
+for(let i=0;i<6;i++){fading.advance(4410);lcd(fading);assert.equal(fading.status(38),1)}
+fading.advance(4410);fading.input(1,6,0)
+assert.equal(fading.status(9),4);assert(fading.status(20)&128)
+tap(fading,6);assert.equal(fading.status(9),5)
+// The same seed, including a queued title change, must sound identical.
+const pair=[panel(1580),panel(1580)]
+for(const p of pair){tap(p,10);p.input(0,2,3)}
+pair[0].input(1,6,1)
+for(let j=0;j<400;j++){
+ const pcm=pair.map(p=>new Int32Array(p.memory.buffer,p.process_audio(),256))
+ assert.deepEqual(pcm[0],pcm[1])
+}
+pair[0].input(1,6,0)
+for(const p of pair){p.advance(44100*10);assert.equal(p.status(2),3)}
+assert.equal(pair[0].status(4),pair[1].status(4))
+assert.equal(pair[0].status(20)^pair[1].status(20),128)
+console.log('HOME tap, hold, language persistence, all pages, auto fade, slots, QR and unchanged PCM OK')
 const nav=panel(615)
 const frame=()=>lcd(nav)
 const normalScreen=frame()
@@ -263,6 +327,7 @@ for(let id=0;id<14;id++)for(let pal=0;pal<3;pal++){
  const initial=patches(c),unchanged=()=>[0,2,3,4,5,6,7,8,9,14,15,16,17,18,24,25,26,27].map(c.status)
  const choices=[[5,4,3,5],[5,7,3,5],[5,4,6,3]][pal]
  for(const page of [0,1]){
+  if(page)home(c)
   tap(c,4)
   assert.equal(c.status(9),1)
   const before=lcd(c)
@@ -276,7 +341,7 @@ for(let id=0;id<14;id++)for(let pal=0;pal<3;pal++){
     choose(c,t,page?-1:1)
     const set=patches(c)
     seen.add(set[t]);instruments.add(set[t])
-    assert.match(partNames(c)[t],/^[一-鿿]{1,5}$/)
+    assert.match(partNames(c)[t],page?/^[A-Z][a-zA-Z ]+$/:/^[一-鿿]{1,5}$/)
     assert.deepEqual(set.map((z,j)=>t===j?initial[t]:z),initial)
     assert.deepEqual(unchanged(),snapshot)
     c.advance(4100)
@@ -322,7 +387,7 @@ assert.deepEqual([0,3,4,8].map(voice.status),playTime)
 assert(!voice.status(22))
 tap(voice,5);assert.equal(voice.status(9),0)
 tap(voice,7);assert.equal(voice.status(9),2);tap(voice,5);assert.equal(voice.status(9),0)
-console.log('EDIT rows, GLO return, 22 instruments in 42 arrangements, muted parts, silent changes, live keys, recall and transport OK')
+console.log('EDIT rows, GLO return, 22 instruments in both languages across 42 arrangements, muted parts, silent changes, live keys, recall and transport OK')
 const playSweep=(c,frames,expected=8,releaseAt=Infinity)=>{
  const notes=[]
  let last=0

@@ -20,9 +20,9 @@ typedef struct {
     uint8_t page,play,shareReturn,thin,bar,step,length,chapter,lead;
     uint8_t note[4],flash[4],msg,msgValue,selected,slots,pick,done;
     int8_t queuedId,queuedBar,oct;
-    uint8_t listening,reply,confirm,savedSlot,brushKey;
+    uint8_t listening,reply,confirm,savedSlot,brushKey,english,homeArt;
     uint32_t saveTime,revision;
-    uint32_t toast,opening;
+    uint32_t toast,opening,languageTime;
 } LS_View;
 typedef struct {
     LS_View v;
@@ -32,7 +32,7 @@ typedef struct {
     int8_t brushOrigin;
     uint32_t brushAge,brushUnit,brushNext;
     uint32_t random,grid,clock,interval,blink;
-    uint32_t recTime;
+    uint32_t recTime,homeTime;
     uint8_t hasPrev,loaded,off[4],sounding[4],idx,last,turn;
     uint8_t input[8],n,delay,echo,cascade,heldKey[16],lastWhite,live;
     uint8_t style,partner,extra,brush,pedalAge;
@@ -42,7 +42,11 @@ static LS_Player ls;
 // Last automatic fade completed on the LCD. Checking only the idle timer
 // here would fail because the scan that presses HOME also resets it.
 static volatile uint8_t ls_art_visible;
+static void ls_home_cancel(void){
+    ls.homeTime=ls.v.homeArt=ls.v.languageTime=0;
+}
 static void ls_wake(void){
+    ls_home_cancel();
     if(ls.v.page==L_ART||ls.v.page==L_HELP||ls.v.page==L_SHARE)ls.v.page=L_NORMAL;
     ls_art_visible=0;
 }
@@ -429,6 +433,18 @@ static void ls_book_hold(void){
 static void ls_tick(uint32_t frames){
     if(ls.v.saveTime&&(ls.v.saveTime+=frames)>LS_MS(700))ls_book_hold();
     LS_View *v=&ls.v;
+    if(v->languageTime)v->languageTime=v->languageTime>frames?v->languageTime-frames:0;
+    // As with REC, a completed hold consumes the tap. Leave the take,
+    // pending selections, open slot, and QR snapshot alone.
+    if(ls.homeTime&&(ls.homeTime+=frames)>LS_MS(700)){
+        ls.homeTime=0;
+        v->english^=1;
+        if(v->homeArt){
+            v->page=L_ART;
+            v->languageTime=LS_MS(1050);
+            v->homeArt=0;
+        }
+    }
     // REC starts at one so zero always means release has no work to do.
     if(ls.recTime&&(ls.recTime+=frames)>LS_MS(700)){
         ls.recTime=0;
@@ -540,6 +556,11 @@ static void ls_button(int b,int down){
         if(down)for(int t=0;t<4;t++)if(t!=v->lead)ls_quiet(t);
     }
     if(!down){
+        if(b==L_HOME&&ls.homeTime){
+            v->page=v->homeArt?L_HELP:L_ART;
+            v->toast=0;v->queuedId=v->queuedBar=-1;
+            ls_home_cancel();
+        }
         if(b==L_SAVE)ls_book_tap();
         if(b==L_REC&&ls.recTime){
             ls.recTime=0;
@@ -551,12 +572,13 @@ static void ls_button(int b,int down){
     if(b!=L_REC)ls.recTime=0;
     if(b!=L_SAVE)v->saveTime=v->confirm=0;
     if(b==L_HOME){
-        int full=v->page==L_ART||(v->page==L_NORMAL&&ls_art_visible);
-        v->page=full?L_HELP:L_ART;
-        v->toast=0;v->queuedId=v->queuedBar=-1;
+        // Capture the auto-faded view before this input resets the idle timer.
+        v->homeArt=v->page==L_ART||(v->page==L_NORMAL&&ls_art_visible);
+        ls.homeTime=1;
         return;
     }
     if(b==L_ARP){
+        ls_home_cancel();
         // Freeze the share at key-down. The transport and any pending title
         // change keep running while the phone focuses on this code.
         if(v->page==L_SHARE)v->page=v->shareReturn;
@@ -638,7 +660,8 @@ static void ls_copy_book(LS_Book *book){
 static void ls_init(uint32_t seed,uint32_t mode){
     static const LS_Player blank;ls=blank;ls_art_visible=0;
     ls.random=seed;ls.v.now.seed=seed;ls.v.now.answer=1;
-    if(!ls_valid_mode(mode))mode=ls_mode(0,ls_default[0],1);
+    if(!ls_valid_mode(mode))mode=ls_mode(0,ls_default[0],1,0);
+    ls.v.english=!!(mode&LS_ENGLISH);
     ls.v.now.flow=(mode>>6)&1;
     ls_defaults(mode&15,(mode>>4)&3);
     ls_patch_all();ls_locate(0);

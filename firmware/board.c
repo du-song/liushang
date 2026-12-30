@@ -59,7 +59,7 @@ static void ls_audio(uint32_t n){
     if(ls_updating){
         // The update path already sends all notes off. Never resume a partial greeting.
         ls_open_pending=0;
-        ls.recTime=ls.v.saveTime=ls.cascade=ls.brushHeld=ls.live=ls.v.brushKey=0;
+        ls.homeTime=ls.recTime=ls.v.saveTime=ls.cascade=ls.brushHeld=ls.live=ls.v.brushKey=0;
         if(ls.v.opening)ls.v.opening=ls.v.flash[0]=0;
         return;
     }
@@ -133,7 +133,7 @@ static void ls_frame(void){
     fm1__unlock(irq);
     opening=!!view.opening;
     if(!ui.uboot&&!ls_updating&&!usb.ota_req){
-        uint32_t mode=ls_mode(view.now.id,view.now.palette,view.now.flow);
+        uint32_t mode=ls_mode(view.now.id,view.now.palette,view.now.flow,view.english);
         int quiet=!opening&&!brushing&&!view.play&&!view.whites&&!view.saveTime&&fm1_ms-ls_activity>1000u;
         if(view.revision!=handled&&(view.revision!=reported||quiet)){
             int ok=ls_append(mode,view.now.seed,&pending);

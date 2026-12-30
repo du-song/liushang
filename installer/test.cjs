@@ -11,7 +11,7 @@ assert(guide.includes('弦歌、长吟、击节')&&page.includes('切回丝竹 S
 assert.match(guide,/EDIT.+调音量.+换乐器/)
 assert.match(guide,/REC.+长按回上一版/)
 assert.match(guide,/GLO.+守意、疏密、变化、技法/)
-assert.match(guide,/HOME.+全画.+速查/)
+assert.match(guide,/HOME.+全画.+速查.+长按切换中英文/)
 assert(guide.includes('拂弦')&&guide.includes('静音')&&guide.includes('恢复合奏'))
 const firmware=fs.readFileSync('dist/liushang-ls09.fwsc')
 const ls='FM-1_76830009', sz='FM-1_89640053', loader='ota-FM-1_900'

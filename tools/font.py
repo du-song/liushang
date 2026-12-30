@@ -27,3 +27,31 @@ with Path('.build/font.h').open('w') as out:
             data=[sum(levels[i+j]<<(2*j) for j in range(4)) for i in range(0,len(levels),4)]
             out.write('{'+','.join(map(str,data))+'},\n')
         out.write('};\n')
+
+    # Proportional Latin text needs a shared baseline (including descenders).
+    # Store glyphs by column to avoid allocating a square for every letter.
+    out.write('typedef struct { uint16_t offset; uint8_t width; } LS_Glyph;\n')
+    atlas=[]
+    for name, face, size, height, baseline, scale in [
+            ('body','Sans',13,16,13,1), ('narrow','Sans',11,16,12,.91),
+            ('title_font','Serif',17,24,18,1)]:
+        font=ImageFont.truetype('Noto'+face+'CJK-Bold.ttc',size,index=2)
+        metrics=[]
+        for code in range(32,127):
+            ch=chr(code)
+            width=round(font.getlength(ch))
+            canvas=Image.new('L',(width,height))
+            ImageDraw.Draw(canvas).text((0,baseline),ch,255,font=font,anchor='ls')
+            if scale!=1:
+                width=round(width*scale)
+                canvas=canvas.resize((width,height),Image.Resampling.LANCZOS)
+            metrics.append('{%d,%d}'%(len(atlas),width))
+            for x in range(width):
+                for y in range(0,height,4):
+                    atlas.append(sum(round(canvas.getpixel((x,y+j))/85)<<(2*j) for j in range(4)))
+        out.write('static const LS_Glyph ls_'+name+'[]={'+','.join(metrics)+'};\n')
+    assert len(atlas)<65536
+    out.write('static const uint8_t ls_latin[]={\n')
+    for i in range(0,len(atlas),48):
+        out.write(','.join(map(str,atlas[i:i+48]))+',\n')
+    out.write('};\n')

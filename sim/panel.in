@@ -8,7 +8,7 @@
 <main>
 <header><div class="title"><span class="seal">流觞</span><h1>Liushang</h1><span class="sub">FM-1 &nbsp; / &nbsp; 面板模拟器</span></div>
 <nav><button id="welcome" type="button">开机拂弦</button>
-<button id="manual" type="button">演奏指南 <b>?</b></button></nav></header>
+<button id="manual" type="button"><span>演奏指南</span> <b>?</b></button></nav></header>
 <div id="fit"><article id="panel" aria-label="FM-1">
 <section id="left"></section>
 <div class="glass"><canvas width="240" height="240" aria-label="流觞屏幕"></canvas></div>
@@ -22,8 +22,9 @@
 <dialog aria-labelledby="how">
 <form method="dialog"><button aria-label="关闭">×</button></form>
 <h2 id="how">从《曲水流觞》开始</h2>
+<section id="guideZh">
 <p>点「开机拂弦」预览真机开场。左下角先亮起「流觞」朱印，山水随弦声淡入。随时按键或转动旋钮就能接手。</p>
-<p>首次打开选中《曲水流觞》，默认漫游。下次恢复选曲、织体、整曲或漫游和种子，按 PLAY 从引子开始。按 HOME 回到全画，再按打开一屏速查。速查中按 HOME 关闭。播放时静置五秒也会回到全画。碰一下旋钮或按键即可唤回面板。左边五颗黑键可以选段，试试切到「高潮」，再按住 LFO，让乐队只留主奏。松手，伴奏会跟着原来的拍子回来。</p>
+<p>首次打开选中《曲水流觞》，默认漫游。下次恢复选曲、织体、整曲或漫游和种子，按 PLAY 从引子开始。按 HOME 回到全画，再按打开一屏速查。长按 HOME 或 Esc 0.7 秒切换中英文，下次自动恢复。速查中按 HOME 关闭。播放时静置五秒也会回到全画。碰一下旋钮或按键即可唤回面板。左边五颗黑键可以选段，试试切到「高潮」，再按住 LFO，让乐队只留主奏。松手，伴奏会跟着原来的拍子回来。</p>
 <h3>选曲与配器</h3>
 <dl>
 <dt>PRESETS</dt><dd>《曲水流觞》与十三首借古。演奏中预选，下一句换曲并恢复推荐设置。HOME 取消预选。</dd>
@@ -46,6 +47,31 @@
 <p class="fine">流觞 · 开发版 &nbsp; / &nbsp; LS09 · SiZhu bccd19e · Felucca<br>
 此面板与独立固件共用曲式、交互和屏幕代码。Web 完整版的种子与本版分开使用。
 <a href="Liushang-source.zip" download>AGPLv3 · 源码与许可</a></p>
+</section>
+<section id="guideEn" hidden>
+<p>Press PLAY or Space to begin. The opening strum previews the power-on animation. Touch any control to take over. The panel remembers your language, piece, style, playback mode and seed.</p>
+<p>Tap HOME or Esc for the full artwork. Tap again for a quick guide. Hold for 0.7 seconds to switch languages. During playback the controls fade after five seconds.</p>
+<h3>Arrange</h3>
+<dl>
+<dt>PRESETS</dt><dd>Choose Drifting Cups or one of thirteen traditional pieces. During playback, a new piece starts with its recommended settings at the next phrase. Tap HOME to cancel.</dd>
+<dt>ALGORITHM</dt><dd>Choose Cantabile, Drone or Pulse. The current phrase restarts with the new ensemble.</dd>
+<dt>MASTER / SELECT</dt><dd>Adjust volume or tempo. Drag vertically, scroll, or focus a knob and use the arrow keys.</dd>
+<dt>K1 – K4</dt><dd>Control fidelity to the theme, density, variation and ornament. Turn ornament down to zero to disable it.</dd>
+<dt>EDIT / GLO</dt><dd>Tap EDIT (Z) for part volumes, then again for instruments. Turn K1–K4 to edit the highlighted row. GLO (M) restores the arrangement controls.</dd>
+<dt>ENV / FX</dt><dd>Cycle through one to four parts or add rain, spring water or bamboo ambience.</dd>
+</dl>
+<h3>Play and share</h3>
+<dl>
+<dt>White keys / SCL</dt><dd>Play along on the white keys or A through semicolon. With SCL lit, play at least two notes and pause for a beat to hear a reply. OCT shifts only your playing and the strum.</dd>
+<dt>Black keys</dt><dd>Keys 1–5 select sections. Keys 6–9 mute individual parts. Key 10 restores them all. Tap key 11 (B) for a short strum or hold to extend it. Hold LFO (Shift) to hear the lead alone.</dd>
+<dt>SEQ / REC</dt><dd>SEQ toggles between a single piece and continuous Flow. Tap REC (R) for a new take or hold for the previous one.</dd>
+<dt>SAVE</dt><dd>Tap SAVE (V). Choose one of eight slots with OCT or the arrow keys. Tap to save, tap again to confirm replacement, or hold for 0.7 seconds to load. Slots stay in this browser.</dd>
+<dt>ARP</dt><dd>Share the current take or a selected saved slot. Scan the code or click Open player. Keep l.html beside the simulator for offline playback. Press ARP (Q) to return.</dd>
+</dl>
+<p class="fine">Liushang · LS09 · SiZhu bccd19e · Felucca<br>
+The panel uses the firmware’s controls, display and music engine. The separate web app uses its own seeds.
+<a href="Liushang-source.zip" download>AGPLv3 · Source and licenses</a></p>
+</section>
 </dialog>
 </main>
 <script id="audio">AUDIO_JS</script>

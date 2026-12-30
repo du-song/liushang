@@ -22,7 +22,7 @@ static void ls_space(int amount,int scene,int level){(void)amount;(void)scene;(v
 #include "../firmware/river.c"
 
 static void begin(int title,int palette,uint32_t seed){
-    ls_init(seed,ls_mode(title,palette,0));
+    ls_init(seed,ls_mode(title,palette,0,0));
     ls_button(L_PLAY,1);
     ls_button(L_PLAY,0);
 }

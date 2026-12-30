@@ -21,6 +21,7 @@ test: sim
 	$(CC) -std=c11 -O2 -Wall -Wextra -Werror -Wno-unused-function -I.build tools/arrangement_test.c -o .build/arrangement-test
 	.build/arrangement-test
 	node sim/check.cjs
+	node sim/panel-test.cjs
 	node sim/share-test.cjs
 	cd web && node check.cjs
 

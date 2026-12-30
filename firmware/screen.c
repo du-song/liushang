@@ -19,11 +19,27 @@ static const char *const ls_instruments[54]={
     [22]="笙",[27]="大鼓",[29]="木鱼",[33]="低音热瓦普",[35]="低音笙",
     [39]="马头琴",[41]="芦笙",[42]="堂鼓",[52]="口弦",[53]="呼麦"
 };
-static const char *ls_part_name(const LS_Take *c,int t){
+static const char *const ls_titles_en[]={
+    "Drifting Cups","Three Blooms","Oar & Axe","Geese Alight","Night Prelude",
+    "Autumn Moon","Border Lament","Flowing Water","Drunken Revelry","River Mist",
+    "Hidden Blade","Temple Chant","Westward","Spring Snow"
+};
+static const char *const ls_styles_en[]={"Cantabile","Drone","Pulse"};
+static const char *const ls_labels_en[]={"Fidelity","Density","Variation","Ornament"};
+static const char *const ls_stages_en[]={"Intro","Theme","Var.","Climax","Return"};
+static const char *const ls_amb_en[]={"Off","Rain","Spring","Bamboo"};
+static const char *const ls_instruments_en[54]={
+    [0]="Guzheng",[1]="Erhu",[2]="Dizi",[4]="Guqin",[5]="Pipa",[6]="Ruan",
+    [10]="Konghou",[11]="Yangqin",[12]="Bells",[15]="Zhonghu",[18]="Xiao",[20]="Xun",
+    [22]="Sheng",[27]="Dagu",[29]="Muyu",[33]="Bass Rawap",[35]="Bass Sheng",
+    [39]="Matouqin",[41]="Lusheng",[42]="Tanggu",[52]="Kouxian",[53]="Khoomei"
+};
+static const char *ls_part_name(const LS_Take *c,int t,int en){
     // Read only the frame snapshot. The ISR can change the take between stripes.
     const uint8_t *patch=c->patch;
-    if(t<2&&patch[0]==6&&patch[1]==6)return t?"伴阮":"主阮";
-    const char *s=ls_instruments[patch[t]];
+    if(t<2&&patch[0]==6&&patch[1]==6)
+        return en?(t?"Ruan II":"Ruan I"):(t?"伴阮":"主阮");
+    const char *s=(en?ls_instruments_en:ls_instruments)[patch[t]];
     return s?s:"-";
 }
 static const char *const ls_stages[]={"引子","呈示","变奏","高潮","回归"};
@@ -91,6 +107,34 @@ static uint16_t ls_blend(uint16_t ui,uint16_t art,unsigned a){
     return ((((ui&0xf81fu)*b+(art&0xf81fu)*a+0x8010u)>>5)&0xf81fu)|
            ((((ui&0x07e0u)*b+(art&0x07e0u)*a+0x0200u)>>5)&0x07e0u);
 }
+// The short English labels share a baseline and use proportional advances.
+// A positive span centers a label. A negative span aligns its right edge.
+static void ls_latin_text(int x,int y,int span,const char *s,const LS_Glyph *font,uint16_t color){
+    int height=font==ls_title_font?24:16;
+    if(y>=ls_top+16||y+height<=ls_top)return;
+    int width=0;
+    for(const char *q=s;*q;q++)width+=font[*q-32].width;
+    if(span>0)x+=(span-width)/2;
+    if(span<0)x-=width;
+    for(;*s;s++){
+        LS_Glyph g=font[*s-32];
+        for(int i=0;i<g.width;i++,x++){
+            if((unsigned)x>=240)continue;
+            const uint8_t *column=ls_latin+g.offset+i*(height/4);
+            for(int j=0;j<height;j++){
+                if(y+j<ls_top||y+j>=ls_top+16)continue;
+                int a=column[j/4]>>(2*(j%4))&3;
+                if(!a)continue;
+                uint16_t *dst=ls_px+(y+j-ls_top)*240+x;
+                *dst=a==3?color:ls_blend(*dst,color,a==1?8:24);
+            }
+        }
+    }
+}
+static void ls_caption(int x,int y,int en,const char *zh,const char *latin,uint16_t color){
+    if(en)ls_latin_text(x,y,0,latin,ls_body,color);
+    else ls_text(x,y,zh,LS_SMALL,color);
+}
 // Smoothstep in RGB565's 32 blend steps. The seal keeps its own three pigments.
 static unsigned ls_fade(uint32_t time,uint32_t begin,uint32_t end){
     if(time<=begin)return 0;
@@ -125,7 +169,7 @@ static void ls_picture(const LS_View *v,int uboot,int idle,uint32_t tick){
             i>=221&&i<=223?ink_table[i]:ls_blend(0,ink_table[i],a);
         ls_open_ui=ls_fade(v->opening,LS_MS(LS_ART_MS),LS_MS(LS_OPEN_MS));
     }
-    ls_clean=!uboot&&(v->page==L_ART||v->page==L_HELP||
+    ls_clean=!uboot&&(v->homeArt||v->page==L_ART||v->page==L_HELP||
              (idle&&v->play&&v->page==L_NORMAL&&!v->toast&&!v->thin&&!v->listening&&
               !v->reply&&v->queuedId<0&&v->queuedBar<0));
     if(first)ls_reveal=ls_clean?6:0;
@@ -142,8 +186,8 @@ static void ls_mixer(const LS_View *v,const uint16_t *p){
     uint16_t amber=0xfd08,paper=p[0],dim=0xb617;
     ls_box(0,active,240,24,ls_blend(p[4],paper,4));
     ls_box(0,active+2,3,20,amber);
-    ls_text(6,196,"乐器",0,level?dim:amber);
-    ls_text(6,220,"音量",0,level?amber:dim);
+    ls_caption(5,196,v->english,"乐器","Inst",level?dim:amber);
+    ls_caption(5,220,v->english,"音量","Vol",level?amber:dim);
     for(int i=0;i<4;i++){
         // The second chair can display the five-character bass name.
         static const uint8_t centers[4]={61,114,167,215};
@@ -151,11 +195,17 @@ static void ls_mixer(const LS_View *v,const uint16_t *p){
         int adjusting=v->toast&&v->msg==L_KNOB&&i==v->selected;
         uint16_t base=live?paper:i<c->parts?0x8451:p[1];
         uint16_t name=level?(live?dim:base):adjusting?amber:base;
-        const char *s=ls_part_name(c,i);
-        int count=0;
-        for(const char *q=s;*q;q++)if((*q&0xc0)!=0x80)count++;
-        int compact=count>3;
-        ls_text(x-count*(compact?11:15)/2,compact?195:193,s,compact?LS_COMPACT:LS_SMALL,name);
+        const char *s=ls_part_name(c,i,v->english);
+        if(v->english){
+            if(c->patch[i]==33)s="B.Rawap";
+            if(c->patch[i]==35)s="B.Sheng";
+            ls_latin_text(x-24,192,48,s,ls_narrow,name);
+        }else{
+            int count=0;
+            for(const char *q=s;*q;q++)if((*q&0xc0)!=0x80)count++;
+            int compact=count>3;
+            ls_text(x-count*(compact?11:15)/2,compact?195:193,s,compact?LS_COMPACT:LS_SMALL,name);
+        }
         int size=ls_options(c,i)->count,at=ls_option_index(c,i);
         for(int j=0;j<size;j++){
             int here=j==at;
@@ -169,7 +219,7 @@ static void ls_mixer(const LS_View *v,const uint16_t *p){
 }
 
 // One 240px page. Group transport and playing controls in two short columns.
-static void ls_help(void){
+static void ls_help(int en){
     static const char *const rows[][4]={
         {"PLAY","播停","GLO","编曲"},
         {"PRESETS","换曲","EDIT","音量"},
@@ -182,17 +232,52 @@ static void ls_help(void){
         {"SEQ","漫游","MASTER","总音量"},
         {"白键","跟弹","黑1-5","选段"}
     };
+    static const char *const guide[][4]={
+        {"PLAY","Play/pause","GLO","Arrange"},
+        {"PRESETS","Piece","EDIT","Volume"},
+        {"SELECT","Tempo","EDIT x2","Instrument"},
+        {"ALGO","Style","ENV","Parts"},
+        {"REC","New take","FX","Ambience"},
+        {"Hold REC","Previous","Hold LFO","Solo"},
+        {"SAVE","Save/load","SCL","Reply"},
+        {"ARP","QR code","OCT","Octave"},
+        {"SEQ","Flow","MASTER","Volume"},
+        {"White","Play along","Black 1-5","Section"}
+    };
     const uint16_t ink=0x0925,light=0xffdb,key=0xf569,rule=0x334b;
     ls_box(0,0,240,240,ink);
     ls_box(0,0,240,26,0x11e8);ls_box(0,4,3,18,0xe309);
-    ls_text(8,5,"操作速查",0,light);ls_text(157,5,"HOME 全画",0,light);
+    if(en){
+        ls_latin_text(7,5,0,"HOME  Art",ls_body,light);
+        ls_latin_text(117,5,0,"Hold HOME",ls_body,key);
+        ls_text(201,5,"中文",0,light);
+    }else{
+        ls_text(7,5,"HOME 全画",0,light);
+        ls_latin_text(232,5,-1,"Hold HOME  English",ls_body,key);
+    }
     ls_box(120,31,1,161,rule);
     ls_box(8,196,224,1,rule);
     for(int j=0;j<10;j++){
         int y=30+j*18+(j==9?9:0);
         if(y>=ls_top+16||y+16<=ls_top)continue;
+        if(en){
+            ls_latin_text(6,y,0,guide[j][0],ls_narrow,key);
+            ls_latin_text(61,y,0,guide[j][1],ls_narrow,light);
+            ls_latin_text(126,y,0,guide[j][2],ls_narrow,key);
+            ls_latin_text(180,y,0,guide[j][3],ls_narrow,light);
+            continue;
+        }
         ls_text(6,y,rows[j][0],0,key);ls_text(72,y,rows[j][1],0,light);
         ls_text(127,y,rows[j][2],0,key);ls_text(192,y,rows[j][3],0,light);
+    }
+    if(en){
+        ls_latin_text(6,219,0,"Black 6-9",ls_narrow,key);
+        ls_latin_text(61,219,0,"Mute",ls_narrow,light);
+        ls_latin_text(100,219,0,"10",ls_narrow,key);
+        ls_latin_text(119,219,0,"All parts",ls_narrow,light);
+        ls_latin_text(179,219,0,"11",ls_narrow,key);
+        ls_latin_text(197,219,0,"Strum",ls_narrow,light);
+        return;
     }
     ls_text(6,219,"黑6-9",0,key);ls_text(53,219,"静音",0,light);
     ls_text(96,219,"10",0,key);ls_text(118,219,"合奏",0,light);
@@ -202,6 +287,7 @@ static void ls_draw(const LS_View *v,const LS_Take *choice,int top,uint16_t *buf
     const LS_Take *c=&v->now;
     const uint16_t *p=washes[ls_colors[c->id]];
     const uint16_t ink=p[4],light=p[0],orange=0xfd08,dim=0xa5d5;
+    int en=v->english;
     ls_top=top;ls_px=buf;
     if(v->page==L_SHARE&&!uboot){
         // 37 modules at five physical pixels, plus 27/28 white pixels.
@@ -217,7 +303,7 @@ static void ls_draw(const LS_View *v,const LS_Take *choice,int top,uint16_t *buf
         }
         return;
     }
-    if(v->page==L_HELP&&!uboot){ls_help();return;}
+    if(v->page==L_HELP&&!uboot){ls_help(en);return;}
     int border=top<48||top>=192;
     if(v->opening&&!uboot&&(!border||!ls_open_ui)){
         for(int i=0;i<16*240;i++)buf[i]=ls_open_palette[paper[top*240+i]];
@@ -225,9 +311,21 @@ static void ls_draw(const LS_View *v,const LS_Take *choice,int top,uint16_t *buf
     }
     if(!border||ls_reveal==6){
         for(int i=0;i<16*240;i++)buf[i]=ink_table[paper[top*240+i]];
-        if(ls_clean&&ls_reveal==6)return;
+        if(ls_clean&&ls_reveal==6){
+            if(v->languageTime&&v->page==L_ART){
+                ls_box(78,104,84,31,ink);
+                if(en)ls_latin_text(78,111,84,"English",ls_body,light);
+                else ls_text(105,111,"中文",0,light);
+            }
+            return;
+        }
     }else for(int i=0;i<16*240;i++)buf[i]=ink;
-    if(top<48){
+    if(top<48&&en){
+        ls_latin_text(8,11,0,ls_titles_en[c->id],ls_title_font,light);
+        ls_latin_text(232,6,-1,ls_styles_en[c->palette],ls_body,dim);
+        ls_number(200,25,c->bpm,light);
+        ls_latin_text(232,25,-1,"BPM",ls_body,light);
+    }else if(top<48){
         ls_text(8,11,ls_titles[c->id],1,light);
         ls_text(123,16,ls_styles[c->palette],0,dim);
         ls_number(197,16,c->bpm,light);
@@ -239,7 +337,8 @@ static void ls_draw(const LS_View *v,const LS_Take *choice,int top,uint16_t *buf
         for(int i=0;i<5;i++){
             int x=10+45*i,here=v->chapter==i;
             uint16_t fg=here?orange:v->queuedBar==ls_cut[i]?0xffff:dim;
-            ls_text(x+4,193,ls_stages[i],0,fg);
+            if(en)ls_latin_text(x,193,39,ls_stages_en[i],ls_narrow,fg);
+            else ls_text(x+4,193,ls_stages[i],0,fg);
             ls_box(x,211,39,2,p[3]);
             int n=(ls_cut[i+1]-ls_cut[i])*v->length;
             if(i<=v->chapter)ls_box(x,210,here&&!v->done?2+37*((v->bar-ls_cut[i])*v->length+v->step)/n:39,3,here?orange:dim);
@@ -247,7 +346,8 @@ static void ls_draw(const LS_View *v,const LS_Take *choice,int top,uint16_t *buf
         for(int i=0;i<4;i++){
             int x=4+59*i,n=c->knob[i];
             uint16_t fg=v->toast&&v->msg==L_KNOB&&v->selected==i?orange:light;
-            ls_text(x+12,216,ls_labels[i],LS_SMALL,fg);
+            if(en)ls_latin_text(x,216,54,ls_labels_en[i],ls_narrow,fg);
+            else ls_text(x+12,216,ls_labels[i],LS_SMALL,fg);
             int width=n==100?52:n?ls_bound((52*n+50)/100,1,51):0;
             ls_box(x+1,234,52,3,p[3]);ls_box(x+1,234,width,3,fg);
         }
@@ -262,8 +362,8 @@ static void ls_draw(const LS_View *v,const LS_Take *choice,int top,uint16_t *buf
     if(v->page==L_BOOK&&!uboot){
         int filled=ls_occupied(v);
         ls_box(6,51,228,138,ink);
-        ls_text(16,57,"SAVE 收藏",0,light);
-        ls_text(125,57,"OCT -/+ 选位",0,dim);
+        ls_caption(16,57,en,"SAVE 收藏","SAVE    Slots",light);
+        ls_caption(125,57,en,"OCT -/+ 选位","OCT -/+  Select",dim);
         for(int i=0;i<LS_PLACES;i++){
             int x=15+27*i,active=v->pick==i+1,used=v->slots>>i&1;
             uint16_t col=active?ink:used?light:dim;
@@ -272,19 +372,21 @@ static void ls_draw(const LS_View *v,const LS_Take *choice,int top,uint16_t *buf
             if(used)ls_box(x+7,99,7,2,col);
         }
         if(filled){
-            ls_text(16,110,ls_titles[choice->id],1,light);
+            if(en)ls_latin_text(16,115,0,ls_titles_en[choice->id],ls_body,light);
+            else ls_text(16,110,ls_titles[choice->id],1,light);
             ls_code(155,116,choice->seed,dim);
-            ls_text(16,139,ls_styles[choice->palette],0,dim);
-            ls_text(65,139,choice->flow?"漫游":"整曲",0,dim);
+            ls_caption(16,139,en,ls_styles[choice->palette],ls_styles_en[choice->palette],dim);
+            ls_caption(en?89:65,139,en,choice->flow?"漫游":"整曲",choice->flow?"Flow":"Piece",dim);
             ls_number(173,139,choice->bpm,light);ls_text(185,139,"BPM",0,dim);
         }else{
-            ls_text(16,113,"空位",0,orange);
-            ls_text(16,139,ls_titles[c->id],0,light);
+            ls_caption(16,113,en,"空位","Empty slot",orange);
+            ls_caption(16,139,en,ls_titles[c->id],ls_titles_en[c->id],light);
             ls_code(155,139,c->seed,dim);
         }
         ls_box(16,160,208,1,p[3]);
-        ls_text(16,166,v->confirm?"再按覆盖":filled?"短按覆盖":"短按存入",0,orange);
-        ls_text(132,166,filled?"长按读取":"HOME 退出",0,light);
+        ls_caption(16,166,en,v->confirm?"再按覆盖":filled?"短按覆盖":"短按存入",
+                   v->confirm?"Tap to confirm":filled?"Tap to replace":"Tap to save",orange);
+        ls_caption(132,166,en,filled?"长按读取":"HOME 退出",filled?"Hold to load":"HOME  Exit",light);
         if(v->saveTime&&filled)
             ls_box(132,184,60*v->saveTime/LS_MS(700),2,orange);
     }else if(uboot||v->thin||v->queuedId>=0||v->queuedBar>=0||v->listening||v->reply||
@@ -292,28 +394,35 @@ static void ls_draw(const LS_View *v,const LS_Take *choice,int top,uint16_t *buf
         const char *a="",*b="";
         int number=-1;
         if(uboot){a="UBOOT";number=uboot;}
-        else if(v->thin)a="留白";
-        else if(v->queuedId>=0){a="下句";b=ls_titles[v->queuedId];}
-        else if(v->queuedBar>=0){a="下句";b=ls_stages[ls_section(v->queuedBar)];}
-        else if(v->listening)a="聆听";
-        else if(v->reply)a="应答";
+        else if(v->thin)a=(en?"Solo":"留白");
+        else if(v->queuedId>=0){a=(en?"Next":"下句");b=(en?ls_titles_en:ls_titles)[v->queuedId];}
+        else if(v->queuedBar>=0){a=(en?"Next":"下句");b=(en?ls_stages_en:ls_stages)[ls_section(v->queuedBar)];}
+        else if(v->listening)a=(en?"Listening":"聆听");
+        else if(v->reply)a=(en?"Reply":"应答");
         else switch(v->msg){
-        case L_AMB:a="环境";b=ls_amb[v->now.ambient];break;
-        case L_RESPONSE:a="应答";b=v->now.answer?"开":"关";break;
-        case L_SIZE:a="声部";number=c->parts;break;
-        case L_LAST:a=v->msgValue?"暂无上一版":"上一版";break;
-        case L_SAVED:a="已存入";number=v->msgValue;break;
-        case L_TEMP:a="仅本次有效";break;
-        case L_RECALL:a="已取回";number=v->msgValue;break;
-        case L_FLOW:a=v->now.flow?"漫游":"整曲";break;
-        case L_END:a="曲终";break;
-        case L_OCT:a="八度";b=v->oct<0?"-1":v->oct?"+1":"0";break;
-        case L_NEW:a="再演绎";break;
-        case L_CASCADE:a="拂弦";break;
+        case L_AMB:a=(en?"Ambience":"环境");b=(en?ls_amb_en:ls_amb)[v->now.ambient];break;
+        case L_RESPONSE:a=(en?"Reply":"应答");b=v->now.answer?(en?"On":"开"):(en?"Off":"关");break;
+        case L_SIZE:a=(en?"Parts":"声部");number=c->parts;break;
+        case L_LAST:a=v->msgValue?(en?"No previous take":"暂无上一版"):(en?"Previous take":"上一版");break;
+        case L_SAVED:a=(en?"Saved":"已存入");number=v->msgValue;break;
+        case L_TEMP:a=(en?"Session only":"仅本次有效");break;
+        case L_RECALL:a=(en?"Loaded":"已取回");number=v->msgValue;break;
+        case L_FLOW:a=v->now.flow?(en?"Flow":"漫游"):(en?"Piece":"整曲");break;
+        case L_END:a=(en?"End":"曲终");break;
+        case L_OCT:a=(en?"Octave":"八度");b=v->oct<0?"-1":v->oct?"+1":"0";break;
+        case L_NEW:a=(en?"New take":"再演绎");break;
+        case L_CASCADE:a=(en?"Strum":"拂弦");break;
         case L_MUTED:
-            if(v->msgValue==4)a="恢复合奏";
-            else{a=ls_part_name(c,v->msgValue);b=c->muted>>v->msgValue&1?"静音":"恢复";}
+            if(v->msgValue==4)a=(en?"All parts":"恢复合奏");
+            else{a=ls_part_name(c,v->msgValue,en);b=c->muted>>v->msgValue&1?(en?"Muted":"静音"):(en?"On":"恢复");}
             break;
+        }
+        if(en){
+            ls_box(26,83,188,31,ink);
+            ls_latin_text(38,90,0,a,ls_body,light);
+            ls_latin_text(202,90,-1,b,ls_body,orange);
+            if(number>=0)ls_number(202,90,number,orange);
+            return;
         }
         ls_box(38,83,164,31,ink);
         int x=ls_text(53,90,a,0,light);

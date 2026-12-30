@@ -4,11 +4,13 @@
 #pragma once
 #include <stdint.h>
 #define LS_FORMAT 0x4c530100u
+// Bit 7 is a device preference, never packed in LS_Take or a share link.
+#define LS_ENGLISH 0x80u
 static inline int ls_valid_mode(uint32_t mode){
-    return (mode&0xffffff80u)==LS_FORMAT&&(mode&15)<14&&((mode>>4)&3)<3;
+    return (mode&0xffffff00u)==LS_FORMAT&&(mode&15)<14&&((mode>>4)&3)<3;
 }
-static inline uint32_t ls_mode(int id,int palette,int flow){
-    return LS_FORMAT|(unsigned)id|((unsigned)palette<<4)|((unsigned)flow<<6);
+static inline uint32_t ls_mode(int id,int palette,int flow,int english){
+    return LS_FORMAT|(unsigned)id|((unsigned)palette<<4)|((unsigned)flow<<6)|(english?LS_ENGLISH:0u);
 }
 
 // The eight fixed positions have the same representation on device and host.
