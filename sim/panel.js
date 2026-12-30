@@ -11,11 +11,14 @@ try{
   mode=saved[0]; seed=saved[1]
  }
 }catch{}
-const turns=[['SELECT','速度','转动调整每分钟拍数 · 收藏时选版本'],['ALGORITHM','织体','切换弦歌、长吟、击节'],['PRESETS','选曲','转动换曲 · 演奏中等到下句切换'],['K1','守意','保留母题的程度'],['K2','疏密','伴奏的疏密'],['K3','变化','展开时旋律的变化幅度'],['K4','技法','长音上的点染 · 归零关闭'],['MASTER','音量','总音量']]
+const bookKey='liushang.fm1.book'
+let book=null
+try{book=JSON.parse(localStorage.getItem(bookKey))}catch{}
+const turns=[['SELECT','速度','转动调整每分钟拍数'],['ALGORITHM','织体','切换弦歌、长吟、击节'],['PRESETS','选曲','转动换曲 · 演奏中等到下句切换'],['K1','守意','保留母题的程度'],['K2','疏密','伴奏的疏密'],['K3','变化','展开时旋律的变化幅度'],['K4','技法','长音上的点染 · 归零关闭'],['MASTER','音量','总音量']]
 const actions=[
  ['FX','环境','无、雨声、泉水、竹林'],['SCL','应答','开启后弹两音，停一拍听回应'],['ENV','声部','轮换一至四声部'],
  ['LFO','留白','按住只留主奏，松开恢复'],['EDIT','配器','按一次调音量，再按换乐器 · Z'],['GLO','表情','返回守意、疏密、变化、技法 · M'],
- ['HOME','全画','返回全画，在全画中再按查看速查 · Esc'],['SAVE','收藏','再按一次保存，转 SELECT 浏览'],['ARP','循环','循环本句'],
+ ['HOME','全画','返回全画，在全画中再按查看速查 · Esc'],['SAVE','存取','OCT 选位，再按存入，长按读取 · V'],['ARP','循环','循环本句'],
  ['SEQ','漫游','曲终后自动重奏新版本'],['PLAY','播放','播放或暂停 · 空格'],['REC','再演绎','短按再演绎，长按回到上一版 · R'],
  ['OCT −','','降低八度'],['OCT +','','升高八度']]
 const titles=['曲水流觞','梅花三弄','渔樵问答','平沙落雁','良宵引','箕山秋月','秋塞吟','流水','酒狂','潇湘水云','广陵散','普庵咒','阳关三叠','阳春白雪']
@@ -26,7 +29,7 @@ let sound=null,ac,contextStarted,send=null,pending=[],state=[],master=66,hover='
 const decodeName=new TextDecoder()
 function message(){
  let active=state[0]&1024
- const help={1:'转 K1–K4 调音量　·　再按 EDIT 换乐器',3:'转 K1–K4 换乐器　·　GLO 返回表情',4:'按 HOME 查看操作速查',5:'按 HOME 返回全画'}
+ const help={1:'转 K1–K4 调音量　·　再按 EDIT 换乐器',2:'OCT − / + 选位　·　短按 SAVE 存入，长按读取　·　HOME 退出',3:'转 K1–K4 换乐器　·　GLO 返回表情',4:'按 HOME 查看操作速查',5:'按 HOME 返回全画'}
  $('#hint').textContent=failure||help[state[9]]||hover||(state[21]?'拂弦　·　按键或转动旋钮即可接手':active?
   titles[state[2]]+'　／　第 '+(state[3]+1)+' 句，共 30 句　·　'+['弦歌','长吟','击节'][state[6]]:
   '按 PLAY 或空格开始')
@@ -41,6 +44,14 @@ function paint(data){
  }
  ctx.putImageData(screenPixels,0,0)
  state=values
+ if(data.saved){
+  book=data.saved
+  try{localStorage.setItem(bookKey,JSON.stringify(book));failure=''}
+  catch{failure='浏览器未允许存储，收藏仅本次有效'}
+ }
+ $('#b12 small').textContent=state[9]===2?'上一位':''
+ $('#b13 small').textContent=state[9]===2?'下一位':''
+
  const next=JSON.stringify([state[20],state[4]>>>0])
  if(lastStart!==next){
   lastStart=next
@@ -59,7 +70,7 @@ function paint(data){
  message()
 }
 const worklet=$('#audio').textContent
-function localSynth(){return synth(moduleData,seed,paint,mode)}
+function localSynth(){return synth(moduleData,seed,paint,mode,book)}
 async function start(){
  ac=new AudioContext({sampleRate:44100,latencyHint:'interactive'})
  await ac.resume()
@@ -68,7 +79,7 @@ async function start(){
   const url=URL.createObjectURL(new Blob([worklet],{type:'text/javascript'}))
   try{
    await ac.audioWorklet.addModule(url)
-   sound=new AudioWorkletNode(ac,'fm1',{numberOfInputs:0,numberOfOutputs:1,outputChannelCount:[2],processorOptions:{module:moduleData,seed,mode}})
+   sound=new AudioWorkletNode(ac,'fm1',{numberOfInputs:0,numberOfOutputs:1,outputChannelCount:[2],processorOptions:{module:moduleData,seed,mode,book}})
    send=data=>sound.port.postMessage(data)
    sound.port.onmessage=e=>paint(e.data)
   }catch(err){console.warn('AudioWorklet unavailable',err)}
@@ -142,12 +153,12 @@ turns.forEach(([label,cn,help],i)=>{
  e.onpointermove=ev=>{
   if(!e.hasPointerCapture(ev.pointerId))return
   const choosing=i>=3&&i<=6&&state[28]
-  let step=i===1||i===2||state[9]===2||choosing?19:4,d=Math.trunc((y-ev.clientY)/step)
+  let step=i===1||i===2||choosing?19:4,d=Math.trunc((y-ev.clientY)/step)
   if(d){y-=d*step;e.adjust(d)}
  }
  e.addEventListener('wheel',ev=>{ev.preventDefault();e.adjust(-Math.sign(ev.deltaY))},{passive:false})
  e.onkeydown=ev=>{
-  if(ev.key.startsWith('Arrow')){ev.preventDefault();ev.stopPropagation();e.adjust(['ArrowUp','ArrowRight'].includes(ev.key)?1:-1)}
+  if(state[9]!==2&&ev.key.startsWith('Arrow')){ev.preventDefault();ev.stopPropagation();e.adjust(['ArrowUp','ArrowRight'].includes(ev.key)?1:-1)}
  }
 })
 const left=element($('#left'),'div','keys',''),right=element($('#right'),'div','keys','')
@@ -159,7 +170,7 @@ for(let i=0;i<27;i++){
  const j=white.indexOf(i),k=black.indexOf(i),dark=k>=0
  const e=element($('#pads'),'button','pad'+(dark?' black':''),dark?blacks[k]:keys[j]?.toUpperCase()||'·')
  e.id='p'+i;bind(e,2,i)
- tip(e,dark?k<5?'下一句进入「'+blacks[k]+'」':k<9?'切换声部 '+(k-4):k===9?'恢复合奏':'拂弦 · 随拍向上轻扫八个音':'白键 '+(j+1)+' · 弹两三个音，松手一拍')
+ tip(e,dark?k<5?'下一句进入「'+blacks[k]+'」':k<9?'切换声部 '+(k-4):k===9?'恢复合奏':'拂弦 · 轻点四音，按住延展，长按回折 · B':'白键 '+(j+1)+' · 弹两三个音，松手一拍')
 }
 function resize(){
  const mobile=matchMedia('(max-width:620px)').matches
@@ -180,10 +191,17 @@ manual.onclick=ev=>{if(ev.target===manual&&ev.clientX<manual.getBoundingClientRe
 document.addEventListener('keydown',e=>{
  if(manual.open||e.ctrlKey||e.metaKey||e.altKey||e.repeat)return
  if(e.key==='?'){manual.showModal();return}
- if(e.key==='ArrowLeft'||e.key==='ArrowRight'){$('#e2').adjust(e.key==='ArrowLeft'?-1:1);return}
+ if(e.key==='ArrowLeft'||e.key==='ArrowRight'){
+  e.preventDefault()
+  if(state[9]===2){
+   const key=$(e.key==='ArrowLeft'?'#b12':'#b13')
+   key.press(true);key.press(false)
+  }else $('#e2').adjust(e.key==='ArrowLeft'?-1:1)
+  return
+ }
  const k=e.key.toLowerCase()
  const i=keys.indexOf(k)
- const el=i>=0?$('#p'+white[i]):$(({r:'#b11',' ':'#b10',z:'#b4',m:'#b5',escape:'#b6',shift:'#b3'})[k]||'nosuch')
+ const el=i>=0?$('#p'+white[i]):$(({v:'#b7',b:'#p25',r:'#b11',' ':'#b10',z:'#b4',m:'#b5',escape:'#b6',shift:'#b3'})[k]||'nosuch')
  if(!el)return
  e.preventDefault();el.press(true);pressed.set(e.code,el)
 })

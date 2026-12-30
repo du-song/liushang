@@ -123,7 +123,7 @@ footer span{flex-wrap:wrap}
 <h3>配器与表情</h3>
 <dl>
 <dt>ALGORITHM</dt><dd>弦歌、长吟、击节</dd>
-<dt>ENV</dt><dd>轮换 1–4 个声部</dd>
+<dt>ENV</dt><dd>选 1–4 个声部参与编曲</dd>
 <dt>K1–K4</dt><dd>配器时调整高亮行的四个声部</dd>
 <dt>GLO</dt><dd>返回守意、疏密、变化、技法</dd>
 <dt>LFO <span>按住</span></dt><dd>只留主奏，松开恢复</dd>
@@ -137,8 +137,8 @@ footer span{flex-wrap:wrap}
 <dt>画面</dt><dd>播放时静置 5 秒看全画。HOME 取消预选，速查中按 HOME 回全画</dd>
 <dt>白键</dt><dd>弹五声音阶，临时接管第一声部</dd>
 <dt>黑键 1–5</dt><dd>从左到右选引子、呈示、变奏、高潮、回归。再按一次取消预选</dd>
-<dt>黑键 6–11</dt><dd><b>6–9</b> 分别静音或恢复四个声部　<b>10</b> 恢复合奏　<b>11</b> 拂弦</dd>
-<dt>SAVE</dt><dd>按两次收藏。按一次后转 SELECT，再按取回。可存 8 版，关机清空</dd>
+<dt>黑键 6–11</dt><dd><b>6–9</b> 分别静音或恢复四个声部　<b>10</b> 恢复合奏　<b>11</b> 轻点拂弦，按住延展</dd>
+<dt>SAVE</dt><dd>OCT − / + 选位，短按 SAVE 存入，长按 0.7 秒读取。8 槽断电保留</dd>
 </dl>
 </section>
 </div>

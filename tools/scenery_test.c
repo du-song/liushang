@@ -39,20 +39,28 @@ static void check_waterfall(void){
     flight.n=0;
     ink_motion(380);memcpy(first,paper,sizeof first);
     ink_motion(381);
+    int falling=0;
     for(int y=0;y<level;y++)for(int x=0;x<240;x++){
         int p=240*y+(flipped?239-x:x);
         if(paper[p]==first[p])continue;
         int j=y-falls_y();
         assert(j>=0);
-        assert(ia(x-jet(j,h))<=(y<level-7?2*falls_width():32));
+        if(y<level-11)falling++;
+        assert(ia(x-jet(j,h))<=(y<level-11?2*falls_width():32));
     }
+    assert(falling>=5*falls_width());
 }
 // At dusk only the skiff and the single eave lamp have warm reflections.
 // Count actual pigment on the water after folding the composition back.
 static void check_dusk(int k){
-    int warm=0;
+    assert(crescent_y()-(16+k)>=48);
+    int warm=0,cool=0;
     for(int y=174;y<240;y++)for(int x=0;x<240;x++){
         int c=scene_pixel(x,y);
+        if(c>=224){
+            assert(ia(x-crescent_x())<=24);
+            cool++;
+        }
         if(c<192||c>220)continue;
         int boat=36+k*31,hall=116+wind/2;
         if(ia(x-boat)<=11&&y<=190)continue;
@@ -60,6 +68,7 @@ static void check_dusk(int k){
         if(k==1&&x<hall-5)assert(ia(x-(hall-37))<=6 && y<=195);
         warm++;
     }
+    assert(cool>0);
     if(k>=2)assert(warm>0);
 }
 // Flood from open sky around an isolated silhouette. A blank pixel enclosed

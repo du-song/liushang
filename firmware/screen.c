@@ -170,7 +170,7 @@ static void ls_help(void){
         {"ALGO","织体","ENV","声部"},
         {"REC","再演绎","FX","环境"},
         {"长按REC","上一版","按住LFO","独奏"},
-        {"SAVE","收藏","SCL","应答"},
+        {"SAVE","存取","SCL","应答"},
         {"ARP","句循环","OCT","八度"},
         {"SEQ","漫游","MASTER","总音量"},
         {"白键","跟弹","黑1-5","选段"}
@@ -239,11 +239,33 @@ static void ls_draw(const LS_View *v,const LS_Take *choice,int top,uint16_t *buf
     }
     if(v->page==L_ART&&!uboot)return;
     if(v->page==L_BOOK&&!uboot){
-        ls_box(9,57,222,94,ink);ls_box(9,57,3,94,orange);
-        ls_text(22,65,v->pick?"取回收藏":"收藏当前版本",0,orange);
-        ls_number(195,65,v->pick,dim);ls_text(197,65,"/",0,dim);ls_number(216,65,v->slots,dim);
-        ls_text(22,90,ls_titles[choice->id],1,light);ls_code(149,95,choice->seed,light);
-        ls_text(22,124,"SELECT 选曲  SAVE 确认",0,light);
+        int filled=ls_occupied(v);
+        ls_box(6,51,228,138,ink);
+        ls_text(16,57,"SAVE 收藏",0,light);
+        ls_text(125,57,"OCT -/+ 选位",0,dim);
+        for(int i=0;i<LS_PLACES;i++){
+            int x=15+27*i,active=v->pick==i+1,used=v->slots>>i&1;
+            uint16_t col=active?ink:used?light:dim;
+            if(active)ls_box(x,79,21,24,orange);
+            ls_number(x+15,81,i+1,col);
+            if(used)ls_box(x+7,99,7,2,col);
+        }
+        if(filled){
+            ls_text(16,110,ls_titles[choice->id],1,light);
+            ls_code(155,116,choice->seed,dim);
+            ls_text(16,139,ls_styles[choice->palette],0,dim);
+            ls_text(65,139,choice->flow?"漫游":"整曲",0,dim);
+            ls_number(173,139,choice->bpm,light);ls_text(185,139,"BPM",0,dim);
+        }else{
+            ls_text(16,113,"空位",0,orange);
+            ls_text(16,139,ls_titles[c->id],0,light);
+            ls_code(155,139,c->seed,dim);
+        }
+        ls_box(16,160,208,1,p[3]);
+        ls_text(16,166,v->confirm?"再按覆盖":filled?"短按覆盖":"短按存入",0,orange);
+        ls_text(132,166,filled?"长按读取":"HOME 退出",0,light);
+        if(v->saveTime&&filled)
+            ls_box(132,184,60*v->saveTime/LS_MS(700),2,orange);
     }else if(uboot||v->thin||v->queuedId>=0||v->queuedBar>=0||v->listening||v->reply||
             (v->toast&&v->msg!=L_KNOB&&v->msg!=L_TEMPO)){
         const char *a="",*b="";
@@ -255,16 +277,17 @@ static void ls_draw(const LS_View *v,const LS_Take *choice,int top,uint16_t *buf
         else if(v->listening)a="聆听";
         else if(v->reply)a="应答";
         else switch(v->msg){
-        case L_AMB:a="环境";b=ls_amb[v->ambient];break;
-        case L_RESPONSE:a="应答";b=v->answer?"开":"关";break;
+        case L_AMB:a="环境";b=ls_amb[v->now.ambient];break;
+        case L_RESPONSE:a="应答";b=v->now.answer?"开":"关";break;
         case L_SIZE:a="声部";number=c->parts;break;
         case L_LAST:a=v->msgValue?"暂无上一版":"上一版";break;
-        case L_SAVED:a="已收藏";number=v->slots;break;
+        case L_SAVED:a="已存入";number=v->msgValue;break;
+        case L_TEMP:a="仅本次有效";break;
         case L_RECALL:a="已取回";number=v->msgValue;break;
         case L_PHRASE:a=v->loop?"本句循环":"继续行进";break;
-        case L_FLOW:a=v->flow?"漫游":"整曲";break;
+        case L_FLOW:a=v->now.flow?"漫游":"整曲";break;
         case L_END:a="曲终";break;
-        case L_OCT:a="八度";b=v->oct<0?"-1":v->oct?"+1":"0";break;
+        case L_OCT:a="八度";b=v->now.oct<0?"-1":v->now.oct?"+1":"0";break;
         case L_NEW:a="再演绎";break;
         case L_CASCADE:a="拂弦";break;
         case L_MUTED:

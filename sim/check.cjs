@@ -28,8 +28,8 @@ button(7);button(7);assert.equal(S(11),1)
 button(11);assert.notEqual(S(4),first);input(1,11,1);advance(31000);input(1,11,0);assert.equal(S(4),first)
 turn(2,1);assert.deepEqual([S(2),S(5),S(6),S(7)],[8,108,2,4])
 button(0);turn(2,2);assert.deepEqual([S(5),S(6),S(12)],[92,2,1])
-button(7);turn(0,1);button(7);assert.equal(S(4),first);assert.equal(S(12),1)
-button(0);button(0);button(0)
+button(7);button(12);input(1,7,1);advance(30870);input(1,7,0)
+assert.equal(S(4),first);assert.equal(S(12),0)
 button(10);advance(500);pad(0);advance(5000);pad(4);advance(36000)
 assert.equal(S(10),1);advance(44000);assert.equal(S(10),0)
 button(8);advance(44100*9);assert.equal(S(3),0)
@@ -38,7 +38,7 @@ button(10);button(2);assert.equal(S(7),1);turn(6,-64);assert.equal(S(18),0)
 pad(13);assert.equal(S(14),1);pad(22);assert.equal(S(14),0)
 turn(2,1);button(10);turn(2,1);assert.equal(S(2),8);button(6);advance(4*44100);assert.equal(S(2),8)
 turn(2,1);advance(10*44100);assert.equal(S(2),9);button(10)
-for(let i=0;i<12;i++){button(11);button(7);button(7)}
+for(let i=0;i<12;i++){button(11);button(7);button(7);if(S(41))button(7)}
 assert.equal(S(11),8)
 for(let id=0;id<14;id++){
  for(const fidelity of [0,44,75,100]){
@@ -57,7 +57,7 @@ for(let id=0;id<14;id++){
   c.input(1,10,1);assert.equal(c.status(3),0)
  }
 }
-console.log('56 complete forms, transport, answer, mutes, ambience and eight session slots OK')
+console.log('56 complete forms, transport, answer, mutes, ambience and eight fixed slots OK')
 function render(id,seed=72100,seconds=10){
  const c=panel(seed)
  c.input(0,2,id);c.input(1,10,1)
@@ -95,6 +95,72 @@ const choose=(c,t,delta)=>{
  assert.equal(c.status(28),1)
  c.input(0,t+3,delta)
 }
+const loadSlot=c=>{c.input(1,7,1);c.advance(30870);c.input(1,7,0)}
+const slotData=c=>new Uint8Array(c.memory.buffer,c.slot_data(),c.slot_size())
+const params=c=>[2,4,5,6,7,12,14,15,16,17,18,20,24,25,26,27,29,30,31,32,43,44].map(c.status)
+const book=panel(0)
+tap(book,7);assert.equal(book.status(39),1);tap(book,12);assert.equal(book.status(39),8)
+loadSlot(book);assert.equal(book.status(9),2);assert(!book.status(40))
+tap(book,13);assert.equal(book.status(39),1);tap(book,6)
+tap(book,0);tap(book,1);tap(book,9);tap(book,12)
+book.input(0,0,19);book.input(0,6,-7)
+tap(book,4);book.input(0,3,-5);choose(book,1,1);book.input(2,13,1)
+const take=params(book)
+tap(book,7);tap(book,7);assert.equal(book.status(42),1)
+tap(book,7);assert.equal(book.status(39),2)
+tap(book,12);tap(book,7);assert(book.status(41));tap(book,13);assert(!book.status(41))
+tap(book,6);assert.equal(book.status(42),1)
+const fresh=panel(212)
+const exportBook=slotData(book).slice()
+slotData(fresh).set(exportBook);assert.equal(fresh.slot_load(),1)
+tap(fresh,7);tap(fresh,12)
+fresh.input(1,7,1);fresh.advance(30869);assert.equal(fresh.status(9),2)
+fresh.advance(1);fresh.input(1,7,0);assert.equal(fresh.status(9),0)
+assert.deepEqual(params(fresh),take)
+assert(!fresh.status(42));assert.equal(fresh.status(3),0)
+slotData(fresh)[4]=255;assert.equal(fresh.slot_load(),0)
+assert.deepEqual(slotData(fresh).slice(),exportBook)
+tap(fresh,11);tap(fresh,7);tap(fresh,12);tap(fresh,7);tap(fresh,7)
+assert.equal(fresh.status(42),1);assert.equal(fresh.status(40),1)
+assert.notDeepEqual(slotData(fresh).slice(),exportBook)
+const makeSynth=Function(fs.readFileSync('sim/audio.js','utf8')+';return synth')()
+let snap
+const local=makeSynth(moduleData,0,d=>{snap=d})
+for(let i=0;i<2;i++)for(const down of [1,0])local.input([1,7,down])
+local.frame();assert.equal(snap.saved.length,228)
+const again=makeSynth(moduleData,2,d=>{snap=d},0,JSON.parse(JSON.stringify(snap.saved)))
+again.frame();assert.equal(snap.state[11],1)
+console.log('OCT wrap, overwrite guard, 700 ms load, persistent mix, zero seed and simulator restart OK')
+// Check the actual panel wiring and every plucked patch, including both
+// ends of the keyboard where the former range folding aliased A and H.
+const whites=[0,2,4,6,7,9,11,12,14,16,18,19,21,23,24,26]
+const whiteMask=whites.reduce((mask,k)=>mask|1<<k,0)
+for(let id=0;id<14;id++){
+ const c=panel(0,0x4c530140|id)
+ for(let z=0;z<5;z++){
+  if(z)choose(c,0,1)
+  tap(c,12);tap(c,12)
+  for(let oct=-1;oct<=1;oct++){
+   if(oct>-1)tap(c,13)
+   const base=(id?43:38)+oct*12
+   for(let j=0;j<16;j++){
+    const k=whites[j]
+    c.input(2,k,1)
+    assert.equal(c.status(22),base+12*Math.floor(j/5)+[0,2,5,7,10][j%5])
+    assert.equal(c.status(1)&whiteMask,1<<k)
+    c.input(2,k,0)
+    assert.equal(c.status(1)&whiteMask,0);assert(!c.status(22))
+   }
+  }
+ }
+}
+const stacked=panel()
+stacked.input(2,0,1);stacked.input(2,9,1)
+assert.equal(stacked.status(22),50);assert.equal(stacked.status(1)&whiteMask,513)
+stacked.input(2,9,0);assert.equal(stacked.status(22),38);assert.equal(stacked.status(1)&whiteMask,1)
+tap(stacked,13);assert.equal(stacked.status(1)&whiteMask,1)
+stacked.input(2,0,0);assert.equal(stacked.status(1)&whiteMask,0)
+console.log('White keys: A D2 / H D3, 3360 pitch and lamp pairs, stacked releases OK')
 const nav=panel(615)
 const frame=()=>lcd(nav)
 const normalScreen=frame()
@@ -188,7 +254,8 @@ for(let id=0;id<14;id++)for(let pal=0;pal<3;pal++){
     assert.match(partNames(c)[t],/^[一-鿿]{1,5}$/)
     assert.deepEqual(set.map((z,j)=>t===j?initial[t]:z),initial)
     assert.deepEqual(unchanged(),snapshot)
-    assert.equal(!!c.status(33),t<c.status(7))
+    c.advance(4100)
+    assert(!c.status(22)&&![34,35,36,37].some(c.status))
    }
    assert.equal(seen.size,choices[t])
    assert.deepEqual(patches(c),initial)
@@ -196,44 +263,54 @@ for(let id=0;id<14;id++)for(let pal=0;pal<3;pal++){
  }
 }
 assert.equal(instruments.size,22)
+// Through the actual mixer, listen past the former delayed preview window.
+const silent=panel(823)
+for(let i=0;i<4;i++){
+ choose(silent,i,1)
+ for(let j=0;j<150;j++){
+  const buf=new Int32Array(silent.memory.buffer,silent.process_audio(),256)
+  assert(buf.every(x=>Math.abs(x)<=1),'unexpected note on instrument change')
+ }
+}
 const voice=panel(352),stock=patches(voice)
 choose(voice,0,1);assert.equal(partNames(voice)[0],'古琴')
 voice.advance(3000);assert(!voice.status(34))
 choose(voice,1,1);voice.advance(3600)
-assert(!voice.status(34)&&voice.status(35))
-voice.advance(14500);assert(!voice.status(35)&&!voice.status(33))
+assert(!voice.status(34)&&!voice.status(35))
+voice.advance(14500);assert(!voice.status(35))
 const kept=patches(voice)
 tap(voice,7);tap(voice,7);tap(voice,11)
 assert.deepEqual(patches(voice),kept)
 voice.input(0,1,1);assert.notDeepEqual(patches(voice),kept)
-tap(voice,7);voice.input(0,0,1);tap(voice,7)
+tap(voice,7);tap(voice,12);loadSlot(voice)
 assert.deepEqual(patches(voice),kept)
 voice.input(0,2,1);holdRec(voice);assert.deepEqual(patches(voice),kept)
 voice.input(0,1,1);voice.input(0,1,-1);assert.deepEqual(patches(voice),stock)
-voice.input(2,13,1);choose(voice,0,1);assert(!voice.status(33));voice.input(2,13,1)
-voice.input(2,26,1);choose(voice,0,1);assert(voice.status(22)&&!voice.status(33))
+voice.input(2,13,1);choose(voice,0,1);assert(!voice.status(22));voice.input(2,13,1)
+voice.input(2,26,1);choose(voice,0,1);assert(!voice.status(22))
 voice.input(2,26,0);assert(!voice.status(22))
-choose(voice,0,1);tap(voice,10);assert(!voice.status(33))
+choose(voice,0,1);tap(voice,10);assert(!voice.status(22))
 voice.advance(15000)
 const playTime=[0,3,4,8].map(voice.status)
 choose(voice,2,2)
 assert.deepEqual([0,3,4,8].map(voice.status),playTime)
-assert(!voice.status(33))
+assert(!voice.status(22))
 tap(voice,5);assert.equal(voice.status(9),0)
 tap(voice,7);assert.equal(voice.status(9),2);tap(voice,5);assert.equal(voice.status(9),0)
-console.log('EDIT rows, GLO return, 22 instruments in 42 arrangements, muted parts, audition, live keys, recall and transport OK')
-const playSweep=(c,frames)=>{
+console.log('EDIT rows, GLO return, 22 instruments in 42 arrangements, muted parts, silent changes, live keys, recall and transport OK')
+const playSweep=(c,frames,expected=8,releaseAt=Infinity)=>{
  const notes=[]
  let last=0
  for(let n=0;n<frames;n+=128){
+  if(n>=releaseAt){c.input(2,25,0);releaseAt=Infinity}
   c.advance(Math.min(128,frames-n))
   if(c.status(22)!==last){
    last=c.status(22)
    if(last)notes.push([n,last])
   }
  }
- assert.equal(notes.length,8)
- assert(notes.every(([,k],i)=>i===0||k>notes[i-1][1]))
+ if(expected)assert.equal(notes.length,expected)
+ assert(notes.every(([,k],i)=>i===0||k!==notes[i-1][1]))
  assert(!c.status(22)&&!c.status(23))
  return notes
 }
@@ -278,6 +355,7 @@ for(let id=0;id<14;id++)for(let pal=0;pal<3;pal++){
  c.input(2,13,1);assert.notDeepEqual(lcd(c).slice(216*240),changed.slice(216*240))
  c.input(2,13,1);assert.deepEqual(lcd(c).slice(216*240),changed.slice(216*240))
  assert.equal(c.status(24),before[0]-12)
+ tap(c,7);tap(c,7);slotData(c);assert.equal(c.slot_load(),1,id+'/'+pal)
 }
 const control=panel()
 for(let i=0;i<4;i++){
@@ -311,8 +389,22 @@ for(const delay of [0,18200,78000]){
 const brush=panel()
 brush.input(4,0,1);brush.advance(12345);brush.input(2,25,1)
 assert.equal(brush.status(21),0)
-const manual=playSweep(brush,88200)
-assert(Math.abs(manual[7][0]-7*44100*15/brush.status(5))<128)
+const manual=playSweep(brush,88200,14)
+assert.equal(manual[0][0],0);brush.input(2,25,0)
+const perform=(c,duration,count)=>{
+ c.input(2,25,1);assert(c.status(22))
+ return playSweep(c,88200,count,duration).map(pair=>pair[1])
+}
+const quick=perform(panel(),0,4),mid=perform(panel(),24000,0)
+assert(mid.length>4&&mid.length<14)
+assert.deepEqual(quick,mid.slice(0,4));assert.deepEqual(manual.slice(0,mid.length).map(n=>n[1]),mid)
+const repeat=panel(),shapes=new Set()
+for(let i=0;i<4;i++)shapes.add(perform(repeat,80000,14).join(','))
+assert.equal(shapes.size,4)
+tap(repeat,11);const unseen=panel();tap(unseen,11);assert.equal(repeat.status(4),unseen.status(4))
+repeat.input(2,25,1);repeat.advance(2000);repeat.input(2,0,1)
+assert(!repeat.status(23));repeat.input(2,25,0);repeat.input(2,0,0);assert(!repeat.status(22))
+console.log('Brush: tap / mid / held',quick.length,mid.length,manual.length,'notes, 4 contours, interruption, independent seed OK')
 brush.input(1,10,1);brush.input(4,0,1);assert.equal(brush.status(21),0)
 const welcome=panel()
 welcome.input(4,0,1)

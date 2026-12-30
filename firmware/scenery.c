@@ -447,13 +447,18 @@ static void eave_light(int x,int phase){
         if(wave(p)>-22)glint(a+wave(p+40)/29,175+j*4,1+j%2,197+wave(p)/16);
     }
 }
+// The reflection starts below the crescent. Raising the moon pulls the
+// brightest streaks towards the viewer, on the same vertical axis.
+static int crescent_x(void){return 135+wind/3-6*season;}
+static int crescent_y(void){return 77-2*season;}
 static void river_lights(int t){
     int centre=116+wind/2;
     // A cool, narrow path under the crescent, independent of the windows.
     for(int j=0;j<23;j++){
         int phase=t*4+37*j+air;
-        int x=135+wind/3-6*season+wave(phase+9*j)*(j+9)/185;
-        int y=171+3*j+wave(phase)/48;
+        int x=crescent_x()+wave(phase+9*j)*(j+9)/185;
+        int y=172+(92-crescent_y())/3+3*j+wave(phase)/48;
+        if(y>=240)continue;
         if(wave(phase)>-32)glint(x,y,1+j%4,237+wave(phase)/5);
     }
     if(season){
@@ -1398,7 +1403,7 @@ static void garden(int k,int s){
 // and the wet stone beneath use the same lip, taper and point of impact.
 static int falls_x(void){return 67+wind/2;}
 static int falls_y(void){return 86-(season==4?4:season*5)+air%7-3;}
-static int falls_width(void){return 5+(season==4?1:season*2);}
+static int falls_width(void){return 4+(season==4?1:season*2)-(season>=2&&season<4);}
 static int jet(int j,int h){return falls_x()+j*(2*h-j)*8/(h*h);}
 static void stream_stone(int x,int y,int r,int h,int shade){
     int tilt=trem(3),v=roll(128),edge=r*2/3;
@@ -1480,23 +1485,29 @@ static void waterfall(int s){
 }
 static void running_water(int t){
     int lip=falls_y(),h=level-lip,r=falls_width(),pool=jet(h,h);
+    // Dark gaps let successive white threads read at 10 fps on RGB565.
     for(int i=0;i<r;i++){
-        int a=(t*3+i*29+air)%h;
+        int offset=(t*5+i*19+air)%h;
         int dx=i*2-r+1;
-        for(int j=a;j<a+6&&j<h;j++)
-            speck(jet(j,h)+dx+dx*j*j/(h*h*2),lip+j,189);
+        for(int n=0;n<14;n++){
+            int j=(offset+n)%h;
+            int a=jet(j,h)+dx+dx*j*j/(h*h*2);
+            int c=n<4?127:n<8?150:191;
+            speck(a,lip+j,c);
+            if(n>=9)speck(a+1,lip+j,188);
+        }
     }
     for(int i=0;i<28;i++){
-        int phase=(t+i*7+air)%21;
+        int phase=(t*2+i*11+air)%23;
         int d=(i*17+air)%29-14;
         int a=pool+d+d*phase/25;
-        int b=level+3-phase*(20-phase)/(11+i%7);
-        speck(a,b,186);speck(a+1,b,171);
+        int b=level+3-phase*(22-phase)/(10+i%7);
+        dot(a,b,i%3==0?1:0,191);speck(a+1,b,170);
     }
     for(int i=0;i<18;i++){
-        int d=(t+air+23*i)%78;
+        int d=(2*t+air+23*i)%78;
         int a=pool+d+wave(d*4)/4+(i*47%43)-21;
-        if(d>6&&d<64)span(a,a+2+i%4,level+5+d,166-d);
+        if(d>6&&d<64)span(a,a+3+i%5,level+5+d,182-d/2);
     }
 }
 static void landscape(int id,int k,int s){
@@ -1523,7 +1534,7 @@ static void landscape(int id,int k,int s){
         flock(30+x,57+k*7,7,2,41);
         reeds(0,22);reeds(1,13);break;
     case 4:{
-        sky(37-8*k,147-13*k);sky_disc(135+x/3-6*k,92-5*k,16+k,216);
+        sky(37-8*k,147-13*k);sky_disc(crescent_x(),crescent_y(),16+k,216);
         ridge(130,60,59,120,42,73,2);
         ridge(157,72,28,85,202,98,2);
         wash(224,255,0x516d7d,0xc7dee1);

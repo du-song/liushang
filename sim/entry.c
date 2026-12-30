@@ -25,8 +25,12 @@ EX void input(int kind,int id,int value){
     else if(kind==3){ls_wake();ls_opening_skip();}
     else if(kind==4&&value)ls_opening_start();
 }
+static LS_Book transfer;
+EX uint8_t *slot_data(void){ls_copy_book(&transfer);return (uint8_t *)&transfer;}
+EX int slot_size(void){return sizeof transfer;}
+EX int slot_load(void){return ls_restore_book(&transfer);}
 EX uint16_t *display(void){
-    LS_Take *choice=ls.v.pick?&ls.book[ls.v.pick-1]:&ls.v.now;
+    const LS_Take *choice=ls_choice();
     ls_picture(&ls.v,0,idle_frames>=5*FS,display_frames/(FS/10));
     for(int y=0;y<240;y+=16)ls_draw(&ls.v,choice,y,lcd+240*y,0);
     return lcd;
@@ -40,21 +44,26 @@ EX uint32_t status(int index){
     case 4:return v->now.seed;case 5:return v->now.bpm;
     case 6:return v->now.palette;case 7:return v->now.parts;
     case 8:return v->step;case 9:return v->page;
-    case 10:return v->reply;case 11:return v->slots;
-    case 12:return v->ambient;case 13:return v->done;
+    case 10:return v->reply;case 11:{
+        int n=0;for(int i=0;i<LS_PLACES;i++)n+=(v->slots>>i)&1;
+        return n;
+    }
+    case 12:return v->now.ambient;case 13:return v->done;
     case 14:return v->now.muted;case 15:return v->now.knob[0];
     case 16:return v->now.knob[1];case 17:return v->now.knob[2];
     case 18:return v->now.knob[3];case 19:return v->length;
-    case 20:return ls_mode(v->now.id,v->now.palette,v->flow);
+    case 20:return ls_mode(v->now.id,v->now.palette,v->now.flow);
     case 21:return v->opening;
     case 22:return ls.live;
     case 23:return ls.cascade;
     case 24:case 25:case 26:case 27:return v->now.level[index-24];
     case 28:return v->page==L_PATCH;
     case 29:case 30:case 31:case 32:return v->now.patch[index-29];
-    case 33:return ls.audition;
     case 34:case 35:case 36:case 37:return ls.sounding[index-34];
     case 38:return ls_art_visible;
+    case 39:return v->pick;case 40:return v->slots;
+    case 41:return v->confirm;case 42:return v->revision;
+    case 43:return v->now.answer;case 44:return v->now.oct+1;
     default:return 0;
     }
 }

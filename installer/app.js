@@ -81,7 +81,7 @@ async function connect(){
   // after the same package, device and explicit confirmation checks.
   if(identity===lsTarget.product&&target===lsTarget){
     say('设备已是 LS09。可重新安装本页的同版本固件，更新面板操作。')
-    ready('我已记录要保留的演绎，确认重新安装。重启会清空本次收藏。')
+    ready('我已记录旧版临时收藏中要保留的演绎，确认重新安装。')
     return
   }
   if(identity===target.product){
@@ -93,7 +93,7 @@ async function connect(){
   check(target===lsTarget||loader||liushang,'仅可从流觞 LS01 至 LS09 切回丝竹 SZ53。')
   say(identity+'　→　'+target.title)
   if(loader)ready('我确认上次中断时写入的是同一个'+target.title+'固件包。')
-  else if(liushang)ready('我已记录需要保留的流觞版本。切换后本次收藏会清空。')
+  else if(liushang)ready('我已记录需要保留的流觞版本。切换后可能无法读取原收藏。')
   else if(/^FM-1_01[56]$/.test(identity))ready('原厂固件不提供自动备份。我已另行保存工程和采样。')
   else{
     const port=new BackupConnection(input,output)

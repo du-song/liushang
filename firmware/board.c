@@ -59,8 +59,8 @@ static void ls_audio(uint32_t n){
     if(ls_updating){
         // The update path already sends all notes off. Never resume a partial greeting.
         ls_open_pending=0;
-        ls.recTime=ls.audition=0;
-        if(ls.v.opening)ls.v.opening=ls.cascade=ls.live=ls.v.flash[0]=0;
+        ls.recTime=ls.v.saveTime=ls.cascade=ls.brushHeld=ls.live=0;
+        if(ls.v.opening)ls.v.opening=ls.v.flash[0]=0;
         return;
     }
     if(ls_open_pending){
@@ -108,10 +108,12 @@ static void ls_boot(void){
     ls_scan();
     uint32_t seed=ls_store.last.mode?ls_store.last.seed:ls_hash(fm1_ticks() ^ ((uint32_t)master_knob<<12));
     ls_init(seed,ls_store.last.mode);
+    if(!ls_restore_book(&ls_store.book))ls_store.enabled=0;
 }
 static uint16_t ls_stripe[240*16] __attribute__((section(".pool")));
 static void ls_frame(void){
-    static uint32_t last;
+    static uint32_t last,handled,reported;
+    static LS_Book pending;
     static uint8_t opening;
     if(ls_open_pending||fm1_ms-last<(opening?48u:95u))return;
     last=fm1_ms;
@@ -119,12 +121,30 @@ static void ls_frame(void){
     LS_Take choice;
     uint32_t irq=fm1__lock();
     view=ls.v;
-    choice=view.pick?ls.book[view.pick-1]:view.now;
+    choice=*ls_choice();
+    int brushing=ls.cascade;
+    if(view.revision!=handled&&view.revision!=reported)ls_copy_book(&pending);
     fm1__unlock(irq);
     opening=!!view.opening;
-    if(!ui.uboot&&!ls_updating&&!usb.ota_req)
-        ls_remember(ls_mode(view.now.id,view.now.palette,view.flow),view.now.seed,
-                    !opening&&!view.play&&!view.whites&&fm1_ms-ls_activity>1000u,fm1_ms);
+    if(!ui.uboot&&!ls_updating&&!usb.ota_req){
+        uint32_t mode=ls_mode(view.now.id,view.now.palette,view.now.flow);
+        int quiet=!opening&&!brushing&&!view.play&&!view.whites&&!view.saveTime&&fm1_ms-ls_activity>1000u;
+        if(view.revision!=handled&&(view.revision!=reported||quiet)){
+            int ok=ls_append(mode,view.now.seed,&pending);
+            // A full journal can be reclaimed only on a quiet frame.
+            if(ok||!ls_store.enabled)handled=view.revision;
+            if(ok||reported!=view.revision){
+                reported=view.revision;
+                irq=fm1__lock();
+                if(ls.v.revision==view.revision){
+                    ls_tip(ok?L_SAVED:L_TEMP,view.savedSlot);
+                    view.msg=ls.v.msg;view.toast=ls.v.toast;view.msgValue=ls.v.msgValue;
+                }
+                fm1__unlock(irq);
+            }
+        }
+        ls_remember(mode,view.now.seed,quiet,fm1_ms);
+    }
     uint8_t leds[FM1_NCOL]={0};
     uint32_t buttons=ls_buttons(&view),keys=ls_lamps(&view);
     for(int i=0;i<NB;i++)if(i!=B_PLAY)led_put(leds,panel.btn[i],(buttons>>i)&1);

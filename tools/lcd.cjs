@@ -51,3 +51,18 @@ function controls(){
  return png([volume,instrument,read()])
 }
 fs.writeFileSync('.build/controls.png',controls())
+
+function slots(){
+ const p=new WebAssembly.Instance(moduleData,{wasi_snapshot_preview1:{random_get:()=>0}}).exports
+ p._initialize()
+ p.boot(0x534f4e47,0x4c530147)
+ const tap=id=>{p.input(1,id,1);p.input(1,id,0)}
+ const read=()=>new Uint16Array(p.memory.buffer,p.display(),240*240).slice()
+ tap(7);tap(7);p.input(0,2,1)
+ tap(7);const empty=read()
+ tap(12);const filled=read()
+ tap(7);const confirm=read()
+ p.input(1,7,1);p.advance(22050)
+ return png([empty,filled,confirm,read()])
+}
+fs.writeFileSync('.build/slots.png',slots())

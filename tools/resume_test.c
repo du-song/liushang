@@ -21,10 +21,10 @@ static int st_erase(uint32_t off){
     memset(region(off,4096),255,4096);return 0;
 }
 static int st_prog(uint32_t off,const void *p,uint32_t n){
-    assert(n==16&&!(off&15));writes++;
+    assert((n==16||n==256)&&!(off&(n-1)));writes++;
     uint8_t *dst=region(off,n);
-    for(int j=0;j<limit;j++){assert(dst[j]==255);dst[j]=((const uint8_t *)p)[j];}
-    return limit<16?-1:0;
+    for(int j=0;j<limit&&j<(int)n;j++){assert(dst[j]==255);dst[j]=((const uint8_t *)p)[j];}
+    return limit<(int)n?-1:0;
 }
 #define fl_write st_prog
 #define ls_erase_resume st_erase
@@ -59,8 +59,37 @@ int main(void){
     nor[ls_address(ls_store.bank,ls_store.next[ls_store.bank]-1)-LS_JOURNAL+12]^=1;
     ls_scan();assert(ls_store.last.seed==1498);
     record(first,UINT32_MAX,1);ls_scan();assert(ls_store.last.seed==UINT32_MAX);
+    LS_Book saved={.mask=129},other={.mask=255};
+    saved.take[7].seed=0xabcdef01u;
+    limit=256;
+    assert(ls_append(first,0,&saved));
+    record(next,48,1);ls_scan();
+    assert(ls_store.last.seed==48&&!memcmp(&ls_store.book,&saved,sizeof saved));
+    uint8_t backup[sizeof nor];memcpy(backup,nor,sizeof nor);
+    for(limit=0;limit<256;limit++){
+        memcpy(nor,backup,sizeof nor);ls_scan();
+        assert(!ls_append(next,73,&other));ls_scan();
+        assert(ls_store.last.seed==48&&!memcmp(&ls_store.book,&saved,sizeof saved));
+    }
+    for(unsigned i=0;i<60;i++){
+        other.take[6].seed=i;
+        assert(ls_append(next,i,&other));ls_scan();
+        record(next,i,1);
+        assert(ls_store.last.seed==i&&!memcmp(&ls_store.book,&other,sizeof other));
+    }
+    for(unsigned i=60;i<800;i++){
+        record(first,i,1);ls_scan();
+        assert(ls_store.last.seed==i&&!memcmp(&ls_store.book,&other,sizeof other));
+    }
+    before=erases;
+    while(ls_append(next,123,&saved)){}
+    assert(erases==before);ls_scan();assert(ls_store.book.mask==129);
+    record(next,123,1);assert(erases==before+1);
+    assert(ls_append(first,124,&other));ls_scan();
+    nor[ls_address(ls_store.bank,ls_store.next[ls_store.bank])-LS_JOURNAL-1]^=1;
+    ls_scan();assert(ls_store.book.mask==129&&ls_store.last.seed==123);
     flash_ok=0;ls_scan();assert(!ls_store.last.mode&&!ls_store.enabled);
     flash_ok=1;memset(nor,42,sizeof nor);ls_scan();before=writes+erases;
-    record(first,77,1);assert(writes+erases==before);
-    puts("Resume: reboot, rollback, 16 interrupted writes, rotation, foreign data OK");
+    record(first,77,1);assert(!ls_append(next,88,&saved));assert(writes+erases==before);
+    puts("Resume: reboot, rollback, 272 interrupted writes, manual slots, rotation, foreign data OK");
 }

@@ -12,26 +12,24 @@ enum { L_FX, L_SCL, L_ENV, L_LFO, L_EDIT, L_GLO, L_HOME, L_SAVE, L_ARP,
        L_SEQ, L_PLAY, L_REC, L_DOWN, L_UP };
 enum { L_NORMAL, L_MIX, L_BOOK, L_PATCH, L_ART, L_HELP };
 enum { L_NONE,L_AMB,L_RESPONSE,L_SIZE,L_LAST,L_SAVED,L_PHRASE,L_FLOW,L_MUTED,
-       L_END,L_OCT,L_CASCADE,L_TEMPO,L_NEW,L_RECALL,L_KNOB };
-typedef struct {
-    uint32_t seed;
-    uint8_t id,palette,bpm,parts,knob[4],level[4],muted,patch[4];
-} LS_Take;
+       L_END,L_OCT,L_CASCADE,L_TEMPO,L_NEW,L_RECALL,L_KNOB,L_TEMP };
 typedef struct {
     LS_Take now;
     uint32_t whites;
-    uint8_t page,play,loop,flow,thin,answer,ambient,bar,step,length,chapter,lead;
+    uint8_t page,play,loop,thin,bar,step,length,chapter,lead;
     uint8_t note[4],flash[4],msg,msgValue,selected,slots,pick,done;
-    int8_t oct,queuedId,queuedBar;
-    uint8_t listening,reply;
+    int8_t queuedId,queuedBar;
+    uint8_t listening,reply,confirm,savedSlot;
+    uint32_t saveTime,revision;
     uint32_t toast,opening;
 } LS_View;
 typedef struct {
     LS_View v;
-    LS_Take previous,book[8];
+    LS_Take previous,book[LS_PLACES];
+    uint8_t entering,brushForm,brushCount,brushHeld;
+    uint32_t brushAge,brushUnit,brushNext;
     uint32_t random,grid,clock,interval,blink;
-    uint32_t recTime,audition;
-    uint8_t auditionPart;
+    uint32_t recTime;
     uint8_t hasPrev,loaded,off[4],sounding[4],idx,last,turn;
     uint8_t input[8],n,delay,echo,cascade,heldKey[16],lastWhite,live;
     uint8_t style,partner,extra,brush,pedalAge;
@@ -86,10 +84,17 @@ static int ls_fit(int k,int patch){
     while(k>r[1]) k-=12;
     return k;
 }
-static int ls_scale(int degree){
+static int ls_degree(const LS_Take *take,int degree){
     static const uint8_t scale[5]={0,2,4,7,9};
     degree+=25;
-    return (ls.v.now.id?53:48)-60+(degree/5)*12+scale[degree%5];
+    return (take->id?53:48)-60+(degree/5)*12+scale[degree%5];
+}
+static int ls_scale(int degree){return ls_degree(&ls.v.now,degree);}
+// The generated parts fit the instrument's preferred register. The white
+// keys span three continuous octaves, even outside that register. Folding
+// each note independently would put two or three keys on the same pitch.
+static int ls_white_pitch(const LS_Take *take,int j){
+    return ls_degree(take,j-4+5*take->oct);
 }
 static int ls_move(int k,int steps){
     int d=0;
@@ -109,7 +114,7 @@ static void ls_clear(void){
         ls_stop(t); ls.sounding[t]=ls.off[t]=ls.v.flash[t]=0;
     }
     ls.cascade=ls.n=ls.delay=ls.echo=ls.live=0;
-    ls.v.opening=ls.audition=0;
+    ls.v.opening=0;
     ls.v.listening=ls.v.reply=0; ls.v.whites=0;
 }
 static void ls_flash(int t,int k){ls.v.note[t]=k; ls.v.flash[t]=12;}
@@ -149,7 +154,7 @@ static void ls_apply_part(int t){
 }
 static void ls_patch_all(void){
     for(int t=0;t<4;t++)ls_apply_part(t);
-    ls_space(ls_preset()->space,ls_ambience[ls.v.ambient],2);
+    ls_space(ls_preset()->space,ls_ambience[ls.v.now.ambient],2);
 }
 static int ls_section(int bar){
     int i=0;
@@ -165,7 +170,7 @@ static void ls_locate(int bar){
 static void ls_change(LS_Take next){
     ls.previous=ls.v.now; ls.hasPrev=1;
     ls_clear(); ls.v.now=next; ls_patch_all();
-    ls.grid=0; ls.v.loop=0; ls_locate(0);
+    ls.grid=0; ls.v.loop=ls.brushCount=0; ls_locate(0);
 }
 static void ls_title(int id){
     LS_Take old=ls.v.now;
@@ -240,25 +245,7 @@ static void ls_live_velocity(int k,int velocity){
     if(k){ls_gesture(0,0,0);ls_gesture(0,1,0);ls_key(0,k,velocity);ls_flash(0,k);}
 }
 static void ls_live(int k){ls_live_velocity(k,97);}
-// Audition one settled choice only. Pressing a pad or starting playback
-// cancels both the pending attack and any note currently being previewed.
-static void ls_audition_stop(void){
-    if(!ls.audition)return;
-    ls_quiet(ls.auditionPart);
-    ls.v.flash[ls.auditionPart]=0;
-    ls.audition=0;
-}
-static void ls_audition_tick(uint32_t frames){
-    if(!ls.audition)return;
-    if(frames>=ls.audition){ls_audition_stop();return;}
-    if(ls.audition>LS_MS(300)&&ls.audition-frames<=LS_MS(300)){
-        int t=ls.auditionPart;
-        LS_Take *c=&ls.v.now;
-        int k=c->palette==2&&t==3?40:ls_fit(ls_scale(4),c->patch[t]);
-        ls_sound(t,k,65,1,0);
-    }
-    ls.audition-=frames;
-}
+// A detent never strikes a note, even if the old patch has a held key.
 static void ls_choose_part(int t,int delta){
     LS_View *v=&ls.v;
     LS_Take *c=&v->now;
@@ -266,36 +253,63 @@ static void ls_choose_part(int t,int delta){
     int z=list->patch[ls_wrap(ls_option_index(c,t)+delta,list->count)];
     if(z==c->patch[t])return;
     ls_quiet(t);v->flash[t]=0;
-    if(!t&&ls.live)ls_live(0);
+    if(!t){
+        if(ls.live)ls_live(0);
+        ls.cascade=ls.brushHeld=ls.n=v->listening=v->reply=0;
+        v->whites=0;
+    }
     c->patch[t]=z;
     ls_apply_part(t);
-    ls_space(ls_preset()->space,ls_ambience[v->ambient],2);
-    if(!t&&v->whites){
-        // A held key follows the new instrument, including stacked-key releases.
-        for(int j=0;j<16;j++)if(v->whites>>j&1)
-            ls.heldKey[j]=ls_fit(ls_scale(j-4+v->oct*5),z);
-        ls_live(ls.heldKey[ls.lastWhite]);
-    }else if(!v->play&&!v->whites&&!ls.cascade&&t<c->parts&&!(c->muted>>t&1)&&c->level[t]){
-        ls.auditionPart=t;ls.audition=LS_MS(380);
-    }
+    ls_space(ls_preset()->space,ls_ambience[v->now.ambient],2);
 }
-static void ls_brush(int velocity){
+// Gesture choice has its own clock and counter. It cannot draw a new take.
+static void ls_brush_begin(int greeting){
+    const LS_View *v=&ls.v;
+    unsigned shape=ls_hash(v->now.seed+v->now.id*47u+v->now.palette*67u);
+    ls.brushForm=(shape+v->chapter+(greeting?0:ls.brushCount++))%4;
+    ls.cascade=greeting?9:15;
+    ls.brushHeld=!greeting;
+    ls.brushAge=ls.brushNext=0;
+    ls.brushUnit=ls_bound(LS_UNIT/(2*v->now.bpm),LS_MS(52),LS_MS(105));
+}
+static void ls_brush(int index,int velocity){
+    static const uint8_t paths[][14]={
+        {0,1,2,3,4,5,6,7, 6,5,3,2,1,0},
+        {7,6,5,4,3,2,1,0, 1,2,4,5,6,7},
+        {1,3,4,5,7,6,5,3, 2,1,0,2,3,5},
+        {5,4,2,0,1,2,4,5, 7,6,4,3,2,0}
+    };
     // Fit the whole sweep. Wrapping a single high note would reverse its direction.
     const uint8_t *r=ls_range[ls.v.now.patch[0]];
-    int d=3+5*ls.v.oct;
+    int d=3+5*ls.v.now.oct;
     while(ls_scale(d+7)>r[1])d--;
     while(ls_scale(d)<r[0])d++;
-    ls_live_velocity(ls.cascade==1?0:ls_scale(d+9-ls.cascade),velocity);
+    ls_live_velocity(velocity?ls_scale(d+paths[ls.brushForm][index]):0,velocity);
     ls.cascade--;
+}
+// A tap completes a four-note figure. Continue only while the pad stays
+// down. Leave the last string open briefly even on a quick release.
+static void ls_brush_tick(uint32_t frames){
+    static const uint8_t pace[14]={10,8,7,9,7,6,7,15,9,8,7,7,9,11};
+    static const uint8_t force[14]={85,76,79,87,83,77,72,90,74,71,67,69,63,72};
+    ls.brushAge+=frames;
+    unsigned n=15-ls.cascade;
+    if(n==14||(n>=4&&!ls.brushHeld)){
+        if(ls.brushAge>=ls.brushNext+LS_MS(125)){
+            ls_live(0);ls.cascade=ls.brushHeld=0;
+        }
+    }else if(ls.brushAge>=ls.brushNext){
+        ls_brush(n,force[n]);
+        ls.brushNext+=ls.brushUnit*pace[n]/8;
+    }
 }
 // Sample time + 1 while opening. The transport, seed and phrase stay untouched.
 enum { LS_SEAL_MS=280, LS_ART_MS=1480, LS_OPEN_MS=2080 };
 static void ls_opening_start(void){
     LS_View *v=&ls.v;
     if(v->opening||v->play||v->page||v->whites||v->reply||v->listening||ls.live||ls.cascade)return;
-    if(ls.recTime)return;
-    ls_audition_stop();
-    ls.cascade=9;v->opening=1;
+    if(ls.recTime||v->saveTime)return;
+    ls_brush_begin(1);v->opening=1;
 }
 static void ls_opening_skip(void){
     if(!ls.v.opening)return;
@@ -304,19 +318,24 @@ static void ls_opening_skip(void){
     ls.v.flash[0]=0;
 }
 static void ls_opening_tick(uint32_t frames){
-    // A light pickup, a quicker pass through the middle, then let the top string ring.
+    // A light pickup, a quicker pass through the middle, then let the last string ring.
     static const struct {uint16_t ms;uint8_t velocity;} notes[]={
         {140,48},{236,54},{314,61},{380,66},{436,68},{487,60},{542,53},{618,66},{953,0}
     };
     ls.v.opening+=frames;
     unsigned i=9-ls.cascade;
-    if(ls.cascade&&ls.v.opening>LS_MS(notes[i].ms))ls_brush(notes[i].velocity);
+    if(ls.cascade){
+        unsigned f=ls.brushForm;
+        int bend=i&&i<8?(int)((i*(8-i))*(int)f/2):0;
+        if(ls.v.opening>LS_MS(notes[i].ms+bend))
+            ls_brush(i,notes[i].velocity);
+    }
     if(ls.v.opening>LS_MS(LS_OPEN_MS))ls.v.opening=0;
 }
 static void ls_reply_step(void){
     LS_View *v=&ls.v;
-    if(ls.cascade){ls_brush(97);return;}
-    if(!v->play||!v->answer||v->whites||!ls.n)return;
+    if(ls.cascade)return;
+    if(!v->play||!v->now.answer||v->whites||!ls.n)return;
     if(ls.delay&&--ls.delay)return;
     if(ls.n<2||ls.echo>=ls.n){
         if(v->reply)ls_live(0);
@@ -325,7 +344,7 @@ static void ls_reply_step(void){
         v->reply=1; v->listening=0;
         int k=ls.input[ls.n-1-ls.echo];
         if(ls.echo+1==ls.n)k=ls_move(k,-1);
-        ls_live(ls_fit(k,v->now.patch[0]));
+        ls_live(k);
         ls.echo++;ls.delay=2;
     }
 }
@@ -340,7 +359,7 @@ static void ls_grid(void){
         else if(v->queuedBar>=0){ls.grid=0;ls_locate(v->queuedBar);}
         else if(!v->loop){
             if(v->bar==29){
-                if(v->flow)ls_regen();
+                if(v->now.flow)ls_regen();
                 else {ls_clear();v->play=0;v->step=v->length-1;v->done=1;ls_tip(L_END,0);return;}
             }else{v->bar++;v->chapter=ls_section(v->bar);}
         }else ls.grid-=v->length;
@@ -349,7 +368,48 @@ static void ls_grid(void){
     ls_phrase_step();
     ls.grid++;
 }
+static int ls_occupied(const LS_View *v){
+    return v->pick&&((v->slots>>(v->pick-1))&1);
+}
+static const LS_Take *ls_choice(void){
+    return ls_occupied(&ls.v)?&ls.book[ls.v.pick-1]:&ls.v.now;
+}
+static void ls_book_press(void){
+    LS_View *v=&ls.v;
+    if(v->saveTime)return;
+    ls.entering=v->page!=L_BOOK;
+    if(ls.entering){
+        v->page=L_BOOK;v->confirm=0;v->toast=0;
+        v->pick=1;
+        while(v->pick<LS_PLACES&&ls_occupied(v))v->pick++;
+        if(ls_occupied(v))v->pick=1;
+    }
+    v->saveTime=1;
+}
+static void ls_book_tap(void){
+    LS_View *v=&ls.v;
+    if(!v->saveTime)return;
+    v->saveTime=0;
+    if(ls.entering)return;
+    if(ls_occupied(v)&&!v->confirm){v->confirm=1;return;}
+    ls.book[v->pick-1]=v->now;
+    v->slots|=1u<<(v->pick-1);
+    v->savedSlot=v->pick;v->revision++;
+    v->page=L_NORMAL;v->confirm=0;
+    ls_tip(L_SAVED,v->pick);
+}
+static void ls_book_hold(void){
+    LS_View *v=&ls.v;
+    v->saveTime=0;v->confirm=0;
+    if(!ls_occupied(v))return;
+    LS_Take saved=*ls_choice();
+    ls_change(saved);
+    ls.random=saved.seed;
+    v->page=L_NORMAL;
+    ls_tip(L_RECALL,v->pick);
+}
 static void ls_tick(uint32_t frames){
+    if(ls.v.saveTime&&(ls.v.saveTime+=frames)>LS_MS(700))ls_book_hold();
     LS_View *v=&ls.v;
     // REC starts at one so zero always means release has no work to do.
     if(ls.recTime&&(ls.recTime+=frames)>LS_MS(700)){
@@ -357,7 +417,6 @@ static void ls_tick(uint32_t frames){
         if(ls.hasPrev){ls_change(ls.previous);ls_tip(L_LAST,0);}
         else ls_tip(L_LAST,1);
     }
-    ls_audition_tick(frames);
     if(v->toast){if(v->toast<=frames)v->toast=v->msg=0;else v->toast-=frames;}
     ls.blink+=frames;
     if(ls.blink>=1536){
@@ -365,7 +424,8 @@ static void ls_tick(uint32_t frames){
         for(int t=0;t<4;t++)if(v->flash[t])v->flash[t]--;
     }
     if(v->opening){ls_opening_tick(frames);return;}
-    if(!v->play&&!ls.cascade)return;
+    if(ls.cascade)ls_brush_tick(frames);
+    if(!v->play)return;
     ls.clock+=frames*v->now.bpm;
     if(ls.clock>=ls.interval){
         ls.clock-=ls.interval;
@@ -392,27 +452,28 @@ static void ls_mute(int t){
 static void ls_pad(int k,int down){
     LS_View *v=&ls.v;
     if(k<0||k>=27)return;
-    if(down){ls_wake();ls_opening_skip();ls_audition_stop();}
+    if(down){ls_wake();ls_opening_skip();}
     for(int j=0;j<11;j++)if(k==ls_black[j]){
-        if(!down)return;
+        if(!down){if(j==10)ls.brushHeld=0;return;}
+        if(v->page==L_BOOK)return;
         if(j<5)ls_seek(ls_cut[j]);
         else if(j<10)ls_mute(j-5);
         else if(!v->whites){
-            ls.n=v->reply=v->listening=0;ls.cascade=9;
-            if(!v->play)ls.interval=ls.clock=0;
+            ls.n=v->reply=v->listening=0;
+            ls_brush_begin(0);ls_brush_tick(0);
             ls_tip(L_CASCADE,0);
         }
         return;
     }
     int j=0;
     while(j<16&&ls_white[j]!=k)j++;
-    if(j==16)return;
+    if(j==16||(down&&v->page==L_BOOK))return;
     if(down){
         if(v->reply||ls.cascade)ls.n=v->reply=ls.cascade=0;
-        int pitch=ls_fit(ls_scale(j-4+v->oct*5),v->now.patch[0]);
+        int pitch=ls_white_pitch(&v->now,j);
         ls.heldKey[j]=pitch; ls.lastWhite=j;v->whites|=1u<<j;
         ls_live(pitch);
-        if(v->answer&&v->play){
+        if(v->now.answer&&v->play){
             if(ls.n==8){for(int n=1;n<8;n++)ls.input[n-1]=ls.input[n];ls.n--;}
             ls.input[ls.n++]=pitch;ls.echo=0;v->listening=1;
         }
@@ -420,18 +481,16 @@ static void ls_pad(int k,int down){
         v->whites&=~(1u<<j);
         if(v->whites&&j==ls.lastWhite){
             for(int n=15;n>=0;n--)if(v->whites>>n&1){ls.lastWhite=n;ls_live(ls.heldKey[n]);break;}
-        }else if(!v->whites){ls_live(0);ls.delay=4;}
+        }else if(!v->whites){ls_live(0);v->flash[0]=0;ls.delay=4;}
     }
 }
 static void ls_turn(int encoder,int delta){
     LS_View *v=&ls.v;
     LS_Take *c=&v->now;
     if(!delta||encoder<0||encoder>6)return;
-    ls_wake();ls_opening_skip();ls_audition_stop();
+    ls_wake();ls_opening_skip();
     delta=ls_bound(delta,-64,64);
-    if(v->page==L_BOOK){
-        v->pick=ls_wrap(v->pick+delta,v->slots+1);return;
-    }
+    if(v->page==L_BOOK)return;
     if(!encoder){
         c->bpm=ls_bound(c->bpm+delta,40,160);ls_tip(L_TEMPO,0);
     }else if(encoder==1){
@@ -458,19 +517,21 @@ static void ls_turn(int encoder,int delta){
 }
 static void ls_button(int b,int down){
     LS_View *v=&ls.v;
-    if(b==L_LFO){
+    if(b==L_LFO&&(!down||v->page!=L_BOOK)){
         v->thin=down;
         if(down)for(int t=0;t<4;t++)if(t!=v->lead)ls_quiet(t);
     }
     if(!down){
+        if(b==L_SAVE)ls_book_tap();
         if(b==L_REC&&ls.recTime){
             ls.recTime=0;
             ls_regen();
         }
         return;
     }
-    ls_opening_skip();ls_audition_stop();
+    ls_opening_skip();
     if(b!=L_REC)ls.recTime=0;
+    if(b!=L_SAVE)v->saveTime=v->confirm=0;
     if(b==L_HOME){
         int full=v->page==L_ART||(v->page==L_NORMAL&&ls_art_visible);
         v->page=full?L_HELP:L_ART;
@@ -483,25 +544,20 @@ static void ls_button(int b,int down){
         v->toast=0;
         return;
     }
-    if(b==L_SAVE){
-        if(v->page!=L_BOOK){v->page=L_BOOK;v->pick=0;return;}
-        if(!v->pick){
-            if(v->slots<8)v->slots++;
-            for(int i=v->slots-1;i>0;i--)ls.book[i]=ls.book[i-1];
-            ls.book[0]=v->now;ls_tip(L_SAVED,v->slots);
-        }else{ls_change(ls.book[v->pick-1]);ls_tip(L_RECALL,v->pick);}
-        v->page=L_NORMAL;return;
+    if(b==L_SAVE){ls_book_press();return;}
+    if(v->page==L_BOOK&&b!=L_PLAY){
+        if(b==L_DOWN||b==L_UP)v->pick=1+ls_wrap(v->pick-1+(b==L_DOWN?-1:1),LS_PLACES);
+        return;
     }
-    if(v->page==L_BOOK&&b!=L_PLAY)return;
     switch(b){
     case L_FX:
-        v->ambient=(v->ambient+1)%4;ls_space(ls_preset()->space,ls_ambience[v->ambient],2);
-        ls_tip(L_AMB,v->ambient);break;
+        v->now.ambient=(v->now.ambient+1)%4;ls_space(ls_preset()->space,ls_ambience[v->now.ambient],2);
+        ls_tip(L_AMB,v->now.ambient);break;
     case L_SCL:
-        v->answer^=1;
+        v->now.answer^=1;
         if(v->reply)ls_live(0);
         v->reply=v->listening=ls.n=0;
-        ls_tip(L_RESPONSE,v->answer);break;
+        ls_tip(L_RESPONSE,v->now.answer);break;
     case L_ENV:
         v->now.parts=v->now.parts%4+1;
         v->now.muted&=(1<<v->now.parts)-1;
@@ -509,7 +565,7 @@ static void ls_button(int b,int down){
         if(v->lead>=v->now.parts)v->lead=0;
         ls_tip(L_SIZE,v->now.parts);break;
     case L_ARP:v->loop^=1;ls_tip(L_PHRASE,v->loop);break;
-    case L_SEQ:v->flow^=1;ls_tip(L_FLOW,v->flow);break;
+    case L_SEQ:v->now.flow^=1;ls_tip(L_FLOW,v->now.flow);break;
     case L_PLAY:
         if(v->play){
             v->play=0;ls_clear();
@@ -522,14 +578,33 @@ static void ls_button(int b,int down){
         break;
     case L_REC:if(!ls.recTime)ls.recTime=1;break;
     case L_DOWN:case L_UP:
-        v->oct=ls_bound(v->oct+(b==L_DOWN?-1:1),-1,1);ls_tip(L_OCT,v->oct+1);break;
+        v->now.oct=ls_bound(v->now.oct+(b==L_DOWN?-1:1),-1,1);ls_tip(L_OCT,v->now.oct+1);break;
     }
+}
+static int ls_restore_book(const LS_Book *book){
+    if(book->mask>255)return 0;
+    for(int i=0;i<LS_PLACES;i++)if(book->mask>>i&1){
+        const LS_Take *c=&book->take[i];
+        if(c->id>=14||c->palette>2||!c->parts||c->parts>4||c->bpm<40||c->bpm>160||
+           c->muted>15||c->ambient>3||c->flow>1||c->answer>1||c->oct< -1||c->oct>1)return 0;
+        for(int j=0;j<4;j++){
+            const LS_Options *options=ls_options(c,j);
+            if(c->knob[j]>100||c->level[j]>127||c->patch[j]!=options->patch[ls_option_index(c,j)])return 0;
+        }
+    }
+    ls.v.slots=book->mask;
+    for(int i=0;i<LS_PLACES;i++)ls.book[i]=book->take[i];
+    return 1;
+}
+static void ls_copy_book(LS_Book *book){
+    book->mask=ls.v.slots;
+    for(int i=0;i<LS_PLACES;i++)book->take[i]=ls.book[i];
 }
 static void ls_init(uint32_t seed,uint32_t mode){
     static const LS_Player blank;ls=blank;ls_art_visible=0;
-    ls.random=seed;ls.v.now.seed=seed;ls.v.answer=1;
+    ls.random=seed;ls.v.now.seed=seed;ls.v.now.answer=1;
     if(!ls_valid_mode(mode))mode=ls_mode(0,ls_default[0],1);
-    ls.v.flow=(mode>>6)&1;
+    ls.v.now.flow=(mode>>6)&1;
     ls_defaults(mode&15,(mode>>4)&3);
     ls_patch_all();ls_locate(0);
 }
@@ -537,15 +612,15 @@ static uint32_t ls_lamps(const LS_View *v){
     uint32_t keys=1u<<ls_black[v->chapter];
     for(int i=0;i<4;i++)if(i<v->now.parts&&!(v->now.muted>>i&1))keys|=1u<<ls_black[i+5];
     for(int j=0;j<16;j++){
-        int pitch=ls_fit(ls_scale(j-4+v->oct*5),v->now.patch[0]);
-        if((v->whites>>j&1)||(v->flash[v->lead]>6&&pitch==v->note[v->lead]))
-            keys|=1u<<ls_white[j];
+        int lit=v->whites?(int)(v->whites>>j&1):
+            v->flash[v->lead]>6&&ls_white_pitch(&v->now,j)==v->note[v->lead];
+        if(lit)keys|=1u<<ls_white[j];
     }
     return keys;
 }
 static uint32_t ls_buttons(const LS_View *v){
-    return (!!v->ambient)|(v->answer<<1)|(v->thin<<3)|((v->page==L_MIX||v->page==L_PATCH)<<L_EDIT)|
+    return (!!v->now.ambient)|(v->now.answer<<1)|(v->thin<<3)|((v->page==L_MIX||v->page==L_PATCH)<<L_EDIT)|
         ((v->page==L_NORMAL)<<L_GLO)|((v->page==L_HELP)<<L_HOME)|
-        ((v->page==L_BOOK)<<7)|(v->loop<<8)|(v->flow<<9)|(v->play<<10)|
-        ((v->oct<0)<<12)|((v->oct>0)<<13);
+        ((v->page==L_BOOK)<<7)|(v->loop<<8)|(v->now.flow<<9)|(v->play<<10)|
+        ((v->now.oct<0||v->page==L_BOOK)<<12)|((v->now.oct>0||v->page==L_BOOK)<<13);
 }
