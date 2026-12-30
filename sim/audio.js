@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 // Identical render path in an AudioWorklet and in the fallback processor.
-function synth(module,seed,send,mode=0,book=null){
+function synth(module,seed,send,mode=0,book=null,take=null){
  const s=new WebAssembly.Instance(module,{wasi_snapshot_preview1:{random_get:()=>0}}).exports
  s._initialize()
  if(s.boot(seed,mode)!==44100)throw Error('Unexpected sample rate')
@@ -8,22 +8,35 @@ function synth(module,seed,send,mode=0,book=null){
  if(Array.isArray(book)&&book.length===s.slot_size()&&book.every(x=>Number.isInteger(x)&&x>=0&&x<=255)){
   slotBytes().set(book);s.slot_load()
  }
- let revision=0
+ if(take){
+  if(take.length!==22)throw Error('Missing take')
+  slotBytes().set(take)
+  if(!s.open_take())throw Error('Unsupported take')
+  // Play just the shared rendition. The saved roaming preference is unchanged.
+  if(s.status(0)&512){s.input(1,9,1);s.input(1,9,0)}
+ }
+ let revision=0,named=false
  let countdown=0,gain=.66,target=.66
  function frame(){
-  const lcd=new Uint16Array(s.memory.buffer,s.display(),57600).slice()
+  const lcd=new Uint16Array(s.memory.buffer,take?s.painting():s.display(),57600).slice()
   const state=Array.from({length:29},(_,i)=>s.status(i))
   const bytes=new Uint8Array(s.memory.buffer)
-  const names=state[9]===1||state[28]?Array.from({length:4},(_,i)=>{
+  const names=(take&&!named)||state[9]===1||state[28]?Array.from({length:4},(_,i)=>{
    const ptr=s.part_name(i)
    return bytes.slice(ptr,bytes.indexOf(0,ptr))
   }):null
+  if(take&&names)named=true
   let saved
   if(revision!==s.status(42)){
    revision=s.status(42)
    saved=Array.from(slotBytes())
   }
-  send({lcd,state,names,saved,full:!!s.status(38)},[lcd.buffer])
+  let url=''
+  if(state[9]===6){
+   const ptr=s.share_url()
+   url=String.fromCharCode(...bytes.subarray(ptr,bytes.indexOf(0,ptr)))
+  }
+  send({lcd,state,names,saved,url,full:!!s.status(38)},[lcd.buffer])
  }
  function input([kind,id,value]){
   if(kind===3)target=value/100
@@ -47,8 +60,8 @@ if(typeof AudioWorkletProcessor!=='undefined'){
  class Panel extends AudioWorkletProcessor{
   constructor(opt){
    super()
-   const {module,seed,mode,book}=opt.processorOptions
-   this.core=synth(module,seed,(data,transfer)=>this.port.postMessage(data,transfer),mode,book)
+   const {module,seed,mode,book,take}=opt.processorOptions
+   this.core=synth(module,seed,(data,transfer)=>this.port.postMessage(data,transfer),mode,book,take)
    this.port.onmessage=e=>this.core.input(e.data)
   }
   process(_,outputs){this.core.block(outputs[0]);return true}

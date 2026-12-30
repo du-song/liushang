@@ -18,7 +18,7 @@ const turns=[['SELECT','速度','转动调整每分钟拍数'],['ALGORITHM','织
 const actions=[
  ['FX','环境','无、雨声、泉水、竹林'],['SCL','应答','开启后弹两音，停一拍听回应'],['ENV','声部','轮换一至四声部'],
  ['LFO','留白','按住只留主奏，松开恢复'],['EDIT','配器','按一次调音量，再按换乐器 · Z'],['GLO','编曲','回到编曲，调守意、疏密、变化、技法 · M'],
- ['HOME','全画','返回全画，在全画中再按查看速查 · Esc'],['SAVE','存取','OCT 选位，再按存入，长按读取 · V'],['ARP','循环','循环本句'],
+ ['HOME','全画','返回全画，在全画中再按查看速查 · Esc'],['SAVE','存取','OCT 选位，再按存入，长按读取 · V'],['ARP','分享','显示二维码 · 再按返回 · Q'],
  ['SEQ','漫游','曲终后自动重奏新版本'],['PLAY','播放','播放或暂停 · 空格'],['REC','再演绎','短按再演绎，长按回到上一版 · R'],
  ['OCT −','','降低八度'],['OCT +','','升高八度']]
 const titles=['曲水流觞','梅花三弄','渔樵问答','平沙落雁','良宵引','箕山秋月','秋塞吟','流水','酒狂','潇湘水云','广陵散','普庵咒','阳关三叠','阳春白雪']
@@ -29,7 +29,7 @@ let sound=null,ac,contextStarted,send=null,pending=[],state=[],master=66,hover='
 const decodeName=new TextDecoder()
 function message(){
  let active=state[0]&1024
- const help={1:'转 K1–K4 调音量　·　再按 EDIT 换乐器',2:'OCT − / + 选位　·　短按 SAVE 存入，长按读取　·　HOME 退出',3:'转 K1–K4 换乐器　·　GLO 回到编曲',4:'按 HOME 查看操作速查',5:'按 HOME 返回全画'}
+ const help={1:'转 K1–K4 调音量　·　再按 EDIT 换乐器',2:'OCT − / + 选位　·　短按 SAVE 存入，长按读取　·　HOME 退出',3:'转 K1–K4 换乐器　·　GLO 回到编曲',4:'按 HOME 查看操作速查',5:'按 HOME 返回全画',6:'扫码听这一版　·　再按 ARP 返回'}
  $('#hint').textContent=failure||help[state[9]]||hover||(state[21]?'拂弦　·　按键或转动旋钮即可接手':active?
   titles[state[2]]+'　／　第 '+(state[3]+1)+' 句，共 30 句　·　'+['弦歌','长吟','击节'][state[6]]:
   '按 PLAY 或空格开始')
@@ -44,6 +44,13 @@ function paint(data){
  }
  ctx.putImageData(screenPixels,0,0)
  state=values
+ const link=$('#share')
+ link.hidden=!data.url
+ canvas.classList.toggle('qr',!!data.url)
+ if(data.url){
+  const target=globalThis.location?.protocol==='file:'?'./l.html'+data.url.slice(data.url.indexOf('#')):data.url
+  if(link.getAttribute('href')!==target)link.setAttribute('href',target)
+ }else if(link.href)link.removeAttribute('href')
  if(data.saved){
   book=data.saved
   try{localStorage.setItem(bookKey,JSON.stringify(book));failure=''}
@@ -201,7 +208,7 @@ document.addEventListener('keydown',e=>{
  }
  const k=e.key.toLowerCase()
  const i=keys.indexOf(k)
- const el=i>=0?$('#p'+white[i]):$(({v:'#b7',b:'#p25',r:'#b11',' ':'#b10',z:'#b4',m:'#b5',escape:'#b6',shift:'#b3'})[k]||'nosuch')
+ const el=i>=0?$('#p'+white[i]):$(({v:'#b7',q:'#b8',b:'#p25',r:'#b11',' ':'#b10',z:'#b4',m:'#b5',escape:'#b6',shift:'#b3'})[k]||'nosuch')
  if(!el)return
  e.preventDefault();el.press(true);pressed.set(e.code,el)
 })

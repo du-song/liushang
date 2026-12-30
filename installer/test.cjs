@@ -6,6 +6,7 @@ const guide=page.split('id="guide">')[1].split('</main>')[0]
 for(const key of ['PLAY','MASTER','PRESETS','SELECT','REC','EDIT','ARP','SEQ','HOME','ALGORITHM',
                   'ENV','K1–K4','GLO','LFO','SCL','FX','OCT','白键','黑键 1–5','黑键 6–11','SAVE'])
  assert(guide.includes('<dt>'+key),key+' missing from panel guide')
+assert(guide.includes('二维码')&&!guide.includes('循环'))
 assert(guide.includes('弦歌、长吟、击节')&&page.includes('切回丝竹 SZ53'))
 assert.match(guide,/EDIT.+调音量.+换乐器/)
 assert.match(guide,/REC.+长按回上一版/)

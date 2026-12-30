@@ -10,13 +10,14 @@ typedef struct { uint16_t index; uint8_t length,count,lead; } LS_Line;
 
 enum { L_FX, L_SCL, L_ENV, L_LFO, L_EDIT, L_GLO, L_HOME, L_SAVE, L_ARP,
        L_SEQ, L_PLAY, L_REC, L_DOWN, L_UP };
-enum { L_NORMAL, L_MIX, L_BOOK, L_PATCH, L_ART, L_HELP };
-enum { L_NONE,L_AMB,L_RESPONSE,L_SIZE,L_LAST,L_SAVED,L_PHRASE,L_FLOW,L_MUTED,
+enum { L_NORMAL, L_MIX, L_BOOK, L_PATCH, L_ART, L_HELP, L_SHARE };
+enum { L_NONE,L_AMB,L_RESPONSE,L_SIZE,L_LAST,L_SAVED,L_FLOW,L_MUTED,
        L_END,L_OCT,L_CASCADE,L_TEMPO,L_NEW,L_RECALL,L_KNOB,L_TEMP };
 typedef struct {
     LS_Take now;
     uint32_t whites;
-    uint8_t page,play,loop,thin,bar,step,length,chapter,lead;
+    LS_Slot shared;
+    uint8_t page,play,shareReturn,thin,bar,step,length,chapter,lead;
     uint8_t note[4],flash[4],msg,msgValue,selected,slots,pick,done;
     int8_t queuedId,queuedBar,oct;
     uint8_t listening,reply,confirm,savedSlot,brushKey;
@@ -42,7 +43,7 @@ static LS_Player ls;
 // here would fail because the scan that presses HOME also resets it.
 static volatile uint8_t ls_art_visible;
 static void ls_wake(void){
-    if(ls.v.page==L_ART||ls.v.page==L_HELP)ls.v.page=L_NORMAL;
+    if(ls.v.page==L_ART||ls.v.page==L_HELP||ls.v.page==L_SHARE)ls.v.page=L_NORMAL;
     ls_art_visible=0;
 }
 static const uint8_t ls_white[16]={0,2,4,6,7,9,11,12,14,16,18,19,21,23,24,26};
@@ -172,7 +173,7 @@ static void ls_locate(int bar){
 static void ls_change(LS_Take next){
     ls.previous=ls.v.now; ls.hasPrev=1;
     ls_clear(); ls.v.now=next; ls_patch_all();
-    ls.grid=0; ls.v.loop=ls.brushCount=0; ls_locate(0);
+    ls.grid=0; ls.brushCount=0; ls_locate(0);
 }
 static void ls_title(int id){
     LS_Take old=ls.v.now;
@@ -374,12 +375,12 @@ static void ls_grid(void){
         ls.loaded=0;
         if(v->queuedId>=0)ls_title(v->queuedId);
         else if(v->queuedBar>=0){ls.grid=0;ls_locate(v->queuedBar);}
-        else if(!v->loop){
+        else{
             if(v->bar==29){
                 if(v->now.flow)ls_regen();
                 else {ls_clear();v->play=0;v->step=v->length-1;v->done=1;ls_tip(L_END,0);return;}
             }else{v->bar++;v->chapter=ls_section(v->bar);}
-        }else ls.grid-=v->length;
+        }
     }
     if(!ls.loaded)ls_start_line();
     ls_phrase_step();
@@ -555,6 +556,19 @@ static void ls_button(int b,int down){
         v->toast=0;v->queuedId=v->queuedBar=-1;
         return;
     }
+    if(b==L_ARP){
+        // Freeze the share at key-down. The transport and any pending title
+        // change keep running while the phone focuses on this code.
+        if(v->page==L_SHARE)v->page=v->shareReturn;
+        else{
+            v->shareReturn=v->page;
+            ls_pack(&v->shared,v->page==L_BOOK?ls_choice():&v->now);
+            v->page=L_SHARE;
+        }
+        v->toast=v->confirm=0;
+        ls_art_visible=0;
+        return;
+    }
     ls_wake();
     if(b==L_GLO||b==L_EDIT){
         v->page=b==L_GLO?L_NORMAL:v->page==L_MIX?L_PATCH:L_MIX;
@@ -581,7 +595,6 @@ static void ls_button(int b,int down){
         for(int i=v->now.parts;i<4;i++)ls_quiet(i);
         if(v->lead>=v->now.parts)v->lead=0;
         ls_tip(L_SIZE,v->now.parts);break;
-    case L_ARP:v->loop^=1;ls_tip(L_PHRASE,v->loop);break;
     case L_SEQ:v->now.flow^=1;ls_tip(L_FLOW,v->now.flow);break;
     case L_PLAY:
         if(v->play){
@@ -645,6 +658,6 @@ static uint32_t ls_lamps(const LS_View *v){
 static uint32_t ls_buttons(const LS_View *v){
     return (!!v->now.ambient)|(v->now.answer<<1)|(v->thin<<3)|((v->page==L_MIX||v->page==L_PATCH)<<L_EDIT)|
         ((v->page==L_NORMAL)<<L_GLO)|((v->page==L_HELP)<<L_HOME)|
-        ((v->page==L_BOOK)<<7)|(v->loop<<8)|(v->now.flow<<9)|(v->play<<10)|
+        ((v->page==L_BOOK)<<7)|((v->page==L_SHARE)<<L_ARP)|(v->now.flow<<9)|(v->play<<10)|
         ((v->oct<0||v->page==L_BOOK)<<12)|((v->oct>0||v->page==L_BOOK)<<13);
 }

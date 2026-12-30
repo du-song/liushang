@@ -119,7 +119,7 @@ footer span{flex-wrap:wrap}
 <dt>SELECT</dt><dd>调速度，40–160 BPM</dd>
 <dt>REC</dt><dd>短按再演绎，长按回上一版</dd>
 <dt>EDIT</dt><dd>按一次调音量，再按换乐器</dd>
-<dt>ARP</dt><dd>循环当前乐句</dd>
+<dt>ARP</dt><dd>显示二维码，再按返回</dd>
 <dt>SEQ</dt><dd>整曲播完即停，漫游续奏</dd>
 <dt>HOME</dt><dd>返回全画，再按查看速查</dd>
 </dl>

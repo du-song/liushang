@@ -43,6 +43,14 @@ EX uint16_t *display(void){
     for(int y=0;y<240;y+=16)ls_draw(&ls.v,choice,y,lcd+240*y,0);
     return lcd;
 }
+// Unobstructed landscape for the standalone listening page.
+EX uint16_t *painting(void){
+    ls_picture(&ls.v,0,0,display_frames/(FS/10));
+    for(int i=0;i<240*240;i++)lcd[i]=ink_table[paper[i]];
+    return lcd;
+}
+// Available after display() has rendered the code. Do not expose a stale URL.
+EX const char *share_url(void){return ls.v.page==L_SHARE?qr_url:"";}
 EX const char *part_name(unsigned t){return t<4?ls_part_name(&ls.v.now,t):"";}
 EX uint32_t status(int index){
     LS_View *v=&ls.v;

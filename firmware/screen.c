@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 // 240 x 240 RGB565. Render 16 scan lines at a time into the existing SPI canvas.
 #include "scenery.c"
+#include "qr.h"
 // Paper, inactive, muted, track and ink colors in RGB565.
 static const uint16_t washes[][5]={
     {0xffdb, 0x3bcd, 0x3bad, 0x336c, 0x1166},
@@ -102,6 +103,12 @@ static unsigned ls_open_ui;
 static int ls_cached_scene=-1;
 static void ls_picture(const LS_View *v,int uboot,int idle,uint32_t tick){
     static uint32_t last_seed,previous;
+    if(v->page==L_SHARE&&!uboot){
+        qr_prepare(&v->shared);
+        ls_art_visible=0;
+        previous=tick;
+        return;
+    }
     int first=ls_cached_scene<0;
     unsigned elapsed=tick-previous;
     previous=tick;
@@ -171,7 +178,7 @@ static void ls_help(void){
         {"REC","再演绎","FX","环境"},
         {"长按REC","上一版","按住LFO","独奏"},
         {"SAVE","存取","SCL","应答"},
-        {"ARP","句循环","OCT","八度"},
+        {"ARP","二维码","OCT","八度"},
         {"SEQ","漫游","MASTER","总音量"},
         {"白键","跟弹","黑1-5","选段"}
     };
@@ -196,6 +203,20 @@ static void ls_draw(const LS_View *v,const LS_Take *choice,int top,uint16_t *buf
     const uint16_t *p=washes[ls_colors[c->id]];
     const uint16_t ink=p[4],light=p[0],orange=0xfd08,dim=0xa5d5;
     ls_top=top;ls_px=buf;
+    if(v->page==L_SHARE&&!uboot){
+        // 37 modules at five physical pixels, plus 27/28 white pixels.
+        // Leave the quiet zone untouched, including at the corners.
+        for(int i=0;i<16*240;i++)buf[i]=0xffff;
+        for(int y=top;y<top+16;y++){
+            if(y<27||y>=27+QR_N*5)continue;
+            const uint8_t *row=qr_cell[(y-27)/5];
+            for(int x=0;x<QR_N;x++)if(row[x]&1){
+                uint16_t *p=buf+(y-top)*240+27+x*5;
+                for(int j=0;j<5;j++)p[j]=0;
+            }
+        }
+        return;
+    }
     if(v->page==L_HELP&&!uboot){ls_help();return;}
     int border=top<48||top>=192;
     if(v->opening&&!uboot&&(!border||!ls_open_ui)){
@@ -284,7 +305,6 @@ static void ls_draw(const LS_View *v,const LS_Take *choice,int top,uint16_t *buf
         case L_SAVED:a="已存入";number=v->msgValue;break;
         case L_TEMP:a="仅本次有效";break;
         case L_RECALL:a="已取回";number=v->msgValue;break;
-        case L_PHRASE:a=v->loop?"本句循环":"继续行进";break;
         case L_FLOW:a=v->now.flow?"漫游":"整曲";break;
         case L_END:a="曲终";break;
         case L_OCT:a="八度";b=v->oct<0?"-1":v->oct?"+1":"0";break;

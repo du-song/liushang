@@ -85,3 +85,6 @@ footer{font-size:13px;line-height:1.6;min-height:38px;margin-top:20px;align-item
 }
 @media(max-width:410px){#manual b{display:none}h1{margin:0 6px;font-size:24px}nav{gap:9px}}
 @media(max-width:340px){h1{display:none}}
+#share{white-space:nowrap;margin-right:14px;color:#973a22;font-weight:600;text-underline-offset:3px}
+canvas.qr{image-rendering:pixelated}
+@media(max-width:620px){#share{margin-right:10px}}
