@@ -97,7 +97,7 @@ const choose=(c,t,delta)=>{
 }
 const loadSlot=c=>{c.input(1,7,1);c.advance(30870);c.input(1,7,0)}
 const slotData=c=>new Uint8Array(c.memory.buffer,c.slot_data(),c.slot_size())
-const params=c=>[2,4,5,6,7,12,14,15,16,17,18,20,24,25,26,27,29,30,31,32,43,44].map(c.status)
+const params=c=>[2,4,5,6,7,12,14,15,16,17,18,20,24,25,26,27,29,30,31,32,43].map(c.status)
 const book=panel(0)
 tap(book,7);assert.equal(book.status(39),1);tap(book,12);assert.equal(book.status(39),8)
 loadSlot(book);assert.equal(book.status(9),2);assert(!book.status(40))
@@ -112,13 +112,38 @@ tap(book,12);tap(book,7);assert(book.status(41));tap(book,13);assert(!book.statu
 tap(book,6);assert.equal(book.status(42),1)
 const fresh=panel(212)
 const exportBook=slotData(book).slice()
+assert.equal(book.status(44),0)
+assert.equal(exportBook.length,180)
+assert.deepEqual([...exportBook.slice(0,3)],[1,1,0])
+const isolated=panel(193)
+tap(isolated,13)
+const original=params(isolated)
+for(const field of [0,1,2,7,8,9,10,17,18,19,20,21]){
+ const bytes=slotData(isolated)
+ bytes.set(exportBook.subarray(0,22));bytes[field]=255
+ assert.equal(isolated.open_take(),0)
+ assert.deepEqual(params(isolated),original)
+}
+slotData(isolated).set(exportBook.subarray(0,22))
+assert.equal(isolated.open_take(),1)
+assert.deepEqual(params(isolated),take)
+assert.equal(isolated.status(44),2)
+assert.equal(isolated.status(40),0)
 slotData(fresh).set(exportBook);assert.equal(fresh.slot_load(),1)
+assert.equal(fresh.status(44),1)
+tap(fresh,13)
 tap(fresh,7);tap(fresh,12)
 fresh.input(1,7,1);fresh.advance(30869);assert.equal(fresh.status(9),2)
 fresh.advance(1);fresh.input(1,7,0);assert.equal(fresh.status(9),0)
 assert.deepEqual(params(fresh),take)
+assert.equal(fresh.status(44),2)
+tap(fresh,12);holdRec(fresh);assert.equal(fresh.status(44),1)
+tap(fresh,12);holdRec(fresh);assert.equal(fresh.status(44),0)
+assert.deepEqual(params(fresh),take)
 assert(!fresh.status(42));assert.equal(fresh.status(3),0)
-slotData(fresh)[4]=255;assert.equal(fresh.slot_load(),0)
+for(const field of [0,1,2,7,8,9,10,17,18,19,20,21]){
+ slotData(fresh)[field]=255;assert.equal(fresh.slot_load(),0)
+}
 assert.deepEqual(slotData(fresh).slice(),exportBook)
 tap(fresh,11);tap(fresh,7);tap(fresh,12);tap(fresh,7);tap(fresh,7)
 assert.equal(fresh.status(42),1);assert.equal(fresh.status(40),1)
@@ -127,10 +152,10 @@ const makeSynth=Function(fs.readFileSync('sim/audio.js','utf8')+';return synth')
 let snap
 const local=makeSynth(moduleData,0,d=>{snap=d})
 for(let i=0;i<2;i++)for(const down of [1,0])local.input([1,7,down])
-local.frame();assert.equal(snap.saved.length,228)
+local.frame();assert.equal(snap.saved.length,180)
 const again=makeSynth(moduleData,2,d=>{snap=d},0,JSON.parse(JSON.stringify(snap.saved)))
 again.frame();assert.equal(snap.state[11],1)
-console.log('OCT wrap, overwrite guard, 700 ms load, persistent mix, zero seed and simulator restart OK')
+console.log('Live octave independent of SAVE and REC, OCT wrap, overwrite guard, 700 ms load, persistent mix, zero seed and simulator restart OK')
 // Check the actual panel wiring and every plucked patch, including both
 // ends of the keyboard where the former range folding aliased A and H.
 const whites=[0,2,4,6,7,9,11,12,14,16,18,19,21,23,24,26]

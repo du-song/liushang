@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-only
-"""Cross-compile the app. With --package, build the stock FM-1 update loader too."""
+"""Cross-compile the app. With --package, build the FM-1 loader with the BSP progress screen."""
 from pathlib import Path
 import argparse, os, shutil, sys
 
@@ -40,6 +40,20 @@ change('main.c','                ota_session();                          /* retu
 change('main.c','    draw_splash(!boot_tone_wanted());','    lcd_fill(0,0,240,240,0);')
 change('main.c','    audio_init();','    ls_boot();\n    audio_init();')
 s=(src/'main.c').read_text()
+# Keep the packaged loader's transport, flash map and update protocol.
+# Add the display hooks from the same FM-1 BSP in the staged copy only.
+change('ota_hw.c','static void ota_show(', 'static void ls_update_seal(void);\nstatic void ota_show(')
+change('ota_hw.c','    lcd_fill(0, 0, 240, 240, T_BG);',
+       '    lcd_fill(0, 0, 240, 240, T_BG);\n    ls_update_seal();')
+loader='../loader/loader.c'
+change(loader,'static uint32_t ldr_ms(void)', '#include "update_screen.h"\nstatic uint32_t ldr_ms(void)')
+change(loader,'        usb_poll();',
+       '        usb_poll();\n        ls_loader_poll(sx_made!=sx_taken || usb.ota_req);')
+change(loader,'{ (void)done; (void)total; ldr_poll(); }',
+       '{ ls_loader_progress(done,total); ldr_poll(); }')
+change(loader,'    usb_start();','    ls_loader_screen();\n    usb_start();')
+change(loader,'            if (ldr_session() == 0) {',
+       '            ls_loader_progress(0,1);\n            if (ldr_session() == 0) {\n                ls_loader_done();')
 # Retain the key scan, DAC, octave-pair recovery and original boot watchdog.
 # The stock performance keyboard stays gated. Liushang owns all 27 keys.
 change('main.c',s[s.index('    autosave_boot('):s.index('    scrn.idle =')],

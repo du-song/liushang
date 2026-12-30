@@ -111,6 +111,12 @@ static void ls_boot(void){
     if(!ls_restore_book(&ls_store.book))ls_store.enabled=0;
 }
 static uint16_t ls_stripe[240*16] __attribute__((section(".pool")));
+static void ls_update_seal(void){
+    lcd_sync();
+    ls_seal_pack(ls_stripe,T_BG);
+    lcd_blit(LS_SEAL_X,LS_SEAL_Y,LS_SEAL_W,LS_SEAL_H,ls_stripe);
+    lcd_sync();
+}
 static void ls_frame(void){
     static uint32_t last,handled,reported;
     static LS_Book pending;

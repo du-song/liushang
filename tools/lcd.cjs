@@ -16,21 +16,21 @@ function chunk(name,bytes){
  const b=Buffer.concat([Buffer.from(name),bytes])
  return Buffer.concat([u32(bytes.length),b,u32(zlib.crc32(b))])
 }
-function png(frames){
- const width=240*frames.length
- const pixels=Buffer.alloc((width*3+1)*240)
+function png(frames,cell=240,height=240){
+ const width=cell*frames.length
+ const pixels=Buffer.alloc((width*3+1)*height)
  let i=0
- for(let y=0;y<240;y++){
+ for(let y=0;y<height;y++){
   i++
-  for(const f of frames)for(let x=0;x<240;x++){
-   const c=f[y*240+x]
+  for(const f of frames)for(let x=0;x<cell;x++){
+   const c=f[y*cell+x]
    pixels[i++]=(c>>11)*255/31
    pixels[i++]=(c>>5&63)*255/63
    pixels[i++]=(c&31)*255/31
   }
  }
  return Buffer.concat([Buffer.from('89504e470d0a1a0a','hex'),
-  chunk('IHDR',Buffer.concat([u32(width),u32(240),Buffer.from([8,2,0,0,0])])),
+  chunk('IHDR',Buffer.concat([u32(width),u32(height),Buffer.from([8,2,0,0,0])])),
   chunk('IDAT',zlib.deflateSync(pixels)),chunk('IEND',Buffer.alloc(0))])
 }
 fs.writeFileSync('.build/three.png',png([11,12,13].map(id=>frame(id,true))))
@@ -66,3 +66,17 @@ function slots(){
  return png([empty,filled,confirm,read()])
 }
 fs.writeFileSync('.build/slots.png',slots())
+
+// Use the actual firmware artwork for the installer and the loader preview.
+const full=frame(7,true)
+const seal=Array.from({length:22*39},(_,i)=>full[(193+Math.floor(i/22))*240+8+i%22])
+fs.writeFileSync('.build/seal.png',png([seal],22,39))
+if(process.argv.includes('--update')){
+ const raw=fs.readFileSync('.build/update.rgb565')
+ const stages=Array.from({length:3},(_,i)=>new Uint16Array(raw.buffer,raw.byteOffset+i*115200,57600))
+ for(const stage of stages)for(let i=0;i<seal.length;i++){
+  if([0,21,836,857].includes(i))continue
+  if(stage[(193+Math.floor(i/22))*240+8+i%22]!==seal[i])throw Error('Wrong seal on loader')
+ }
+ fs.writeFileSync('.build/update.png',png(stages))
+}

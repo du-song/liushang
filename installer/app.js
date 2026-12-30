@@ -81,7 +81,7 @@ async function connect(){
   // after the same package, device and explicit confirmation checks.
   if(identity===lsTarget.product&&target===lsTarget){
     say('设备已是 LS09。可重新安装本页的同版本固件，更新面板操作。')
-    ready('我已记录旧版临时收藏中要保留的演绎，确认重新安装。')
+    ready('新收藏格式不读取旧版收藏。我已记录需要保留的演绎，确认重新安装。')
     return
   }
   if(identity===target.product){
@@ -141,12 +141,13 @@ async function install(){
     say(names[key]+'… 请保持 USB 连接。',pct)
   }
   writing=true
+  $('upgradeMark').hidden=target!==lsTarget
   try{
     if(loader)check(await updater.resume(image,step,target.product),'未完成写入。请使用同一固件包续传。')
     else await updater.install(image,target.product,step)
     say('安装完成，已回读 '+target.product+'。'+(target===lsTarget?'按 PLAY 开始演奏。':'请在丝竹固件页按需恢复备份。'),1)
     reset()
-  }finally{writing=false}
+  }finally{writing=false;$('upgradeMark').hidden=true}
 }
 async function run(task){
   if(busy)return

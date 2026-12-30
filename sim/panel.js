@@ -11,13 +11,13 @@ try{
   mode=saved[0]; seed=saved[1]
  }
 }catch{}
-const bookKey='liushang.fm1.book'
+const bookKey='liushang.fm1.book.v1'
 let book=null
 try{book=JSON.parse(localStorage.getItem(bookKey))}catch{}
 const turns=[['SELECT','速度','转动调整每分钟拍数'],['ALGORITHM','织体','切换弦歌、长吟、击节'],['PRESETS','选曲','转动换曲 · 演奏中等到下句切换'],['K1','守意','保留母题的程度'],['K2','疏密','伴奏的疏密'],['K3','变化','展开时旋律的变化幅度'],['K4','技法','长音上的点染 · 归零关闭'],['MASTER','音量','总音量']]
 const actions=[
  ['FX','环境','无、雨声、泉水、竹林'],['SCL','应答','开启后弹两音，停一拍听回应'],['ENV','声部','轮换一至四声部'],
- ['LFO','留白','按住只留主奏，松开恢复'],['EDIT','配器','按一次调音量，再按换乐器 · Z'],['GLO','表情','返回守意、疏密、变化、技法 · M'],
+ ['LFO','留白','按住只留主奏，松开恢复'],['EDIT','配器','按一次调音量，再按换乐器 · Z'],['GLO','编曲','回到编曲，调守意、疏密、变化、技法 · M'],
  ['HOME','全画','返回全画，在全画中再按查看速查 · Esc'],['SAVE','存取','OCT 选位，再按存入，长按读取 · V'],['ARP','循环','循环本句'],
  ['SEQ','漫游','曲终后自动重奏新版本'],['PLAY','播放','播放或暂停 · 空格'],['REC','再演绎','短按再演绎，长按回到上一版 · R'],
  ['OCT −','','降低八度'],['OCT +','','升高八度']]
@@ -29,7 +29,7 @@ let sound=null,ac,contextStarted,send=null,pending=[],state=[],master=66,hover='
 const decodeName=new TextDecoder()
 function message(){
  let active=state[0]&1024
- const help={1:'转 K1–K4 调音量　·　再按 EDIT 换乐器',2:'OCT − / + 选位　·　短按 SAVE 存入，长按读取　·　HOME 退出',3:'转 K1–K4 换乐器　·　GLO 返回表情',4:'按 HOME 查看操作速查',5:'按 HOME 返回全画'}
+ const help={1:'转 K1–K4 调音量　·　再按 EDIT 换乐器',2:'OCT − / + 选位　·　短按 SAVE 存入，长按读取　·　HOME 退出',3:'转 K1–K4 换乐器　·　GLO 回到编曲',4:'按 HOME 查看操作速查',5:'按 HOME 返回全画'}
  $('#hint').textContent=failure||help[state[9]]||hover||(state[21]?'拂弦　·　按键或转动旋钮即可接手':active?
   titles[state[2]]+'　／　第 '+(state[3]+1)+' 句，共 30 句　·　'+['弦歌','长吟','击节'][state[6]]:
   '按 PLAY 或空格开始')

@@ -20,6 +20,7 @@ for key, value in {
     'PACKAGE':b64encode(fw.read_bytes()).decode(),
     'SHA':digest,
     'APP':(src/'app.js').read_text(),
+    'SEAL':b64encode((root/'.build/seal.png').read_bytes()).decode(),
     'ART':b64encode((root/'.build/river.png').read_bytes()).decode()
 }.items():
     html = html.replace('__'+key+'__', value)

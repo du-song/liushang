@@ -20,6 +20,8 @@ em{font:21px Georgia,serif;letter-spacing:.03em}
 .sheet{display:grid;grid-template-columns:31% minmax(0,1fr);background:var(--paper);border-radius:12px;overflow:hidden;box-shadow:0 12px 36px #1735300e}
 article{background:#123634;color:#fffbea;min-width:0}
 img{display:block;width:100%;height:clamp(115px,18vh,165px);object-fit:cover;object-position:50% 48%}
+.landscape{position:relative}
+#upgradeMark{position:absolute;bottom:10px;left:12px;width:33px;height:auto;image-rendering:pixelated;border-radius:2px}
 .setup{padding:24px clamp(20px,2.2vw,32px);font-size:16px;color:#e4ebe0}
 h2{font-size:23px;font-weight:600;line-height:1.35}
 .setup h2{color:#fffbea;margin-bottom:8px}
@@ -85,7 +87,10 @@ footer span{flex-wrap:wrap}
 <header><h1>流觞 <em>Liushang</em></h1><span class="model">FM-1 &nbsp; / &nbsp; LS09</span></header>
 <div class="sheet">
 <article aria-labelledby="install">
+<div class="landscape">
 <img alt="《流水》引子" src="data:image/png;base64,__ART__">
+<img id="upgradeMark" alt="流觞" src="data:image/png;base64,__SEAL__" hidden>
+</div>
 <div class="setup">
 <h2 id="install">安装流觞 LS09</h2>
 <p>用桌面版 Chrome 或 Edge 打开。停播并关闭其他 MIDI 软件，用 USB 数据线连接一台 FM-1。</p>
@@ -120,16 +125,16 @@ footer span{flex-wrap:wrap}
 </dl>
 </section>
 <section>
-<h3>配器与表情</h3>
+<h3>配器与编曲</h3>
 <dl>
 <dt>ALGORITHM</dt><dd>弦歌、长吟、击节</dd>
 <dt>ENV</dt><dd>选 1–4 个声部参与编曲</dd>
 <dt>K1–K4</dt><dd>配器时调整高亮行的四个声部</dd>
-<dt>GLO</dt><dd>返回守意、疏密、变化、技法</dd>
+<dt>GLO</dt><dd>编曲，调守意、疏密、变化、技法</dd>
 <dt>LFO <span>按住</span></dt><dd>只留主奏，松开恢复</dd>
 <dt>SCL</dt><dd>切换应答，弹两音停一拍</dd>
 <dt>FX</dt><dd>雨声、泉水、竹林、关闭</dd>
-<dt>OCT − / +</dt><dd>降低或升高八度</dd>
+<dt>OCT − / +</dt><dd>手弹与拂弦移八度，读档不变</dd>
 </dl>
 </section>
 </div>

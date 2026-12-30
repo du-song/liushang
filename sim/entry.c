@@ -29,6 +29,14 @@ static LS_Book transfer;
 EX uint8_t *slot_data(void){ls_copy_book(&transfer);return (uint8_t *)&transfer;}
 EX int slot_size(void){return sizeof transfer;}
 EX int slot_load(void){return ls_restore_book(&transfer);}
+// Import one validated rendition into a fresh, isolated browser player.
+// The user's local slots and live keyboard octave are not part of the link.
+EX int open_take(void){
+    LS_Take take;
+    if(!ls_read_slot(&take,&transfer.slot[0]))return 0;
+    ls_change(take);ls.random=take.seed;ls.hasPrev=0;
+    return 1;
+}
 EX uint16_t *display(void){
     const LS_Take *choice=ls_choice();
     ls_picture(&ls.v,0,idle_frames>=5*FS,display_frames/(FS/10));
@@ -63,7 +71,7 @@ EX uint32_t status(int index){
     case 38:return ls_art_visible;
     case 39:return v->pick;case 40:return v->slots;
     case 41:return v->confirm;case 42:return v->revision;
-    case 43:return v->now.answer;case 44:return v->now.oct+1;
+    case 43:return v->now.answer;case 44:return v->oct+1;
     default:return 0;
     }
 }

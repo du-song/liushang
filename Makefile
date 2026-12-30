@@ -40,5 +40,10 @@ dist: sim package
 
 .PHONY: test-install
 test-install: dist
+	$(CC) -std=c11 -O2 -Wall -Wextra -Werror tools/slot_test.c -o .build/slot-test
+	.build/slot-test
+	$(CC) -std=c11 -O2 -Wall -Wextra -Werror -Iupstream/src/firmware tools/update_test.c -o .build/update-test
+	.build/update-test
+	node tools/lcd.cjs --update
 	$(CC) -std=c11 -O2 -Iupstream/src/firmware tools/flash_test.c -o .build/flash-test
 	node installer/transfer.cjs

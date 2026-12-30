@@ -6,7 +6,7 @@ typedef struct { uint8_t bpm, parts, space, density, variation, ornament, patch[
 typedef struct { uint8_t a,b,key,velocity; } LS_Note;
 typedef struct { uint16_t index; uint8_t length,count,lead; } LS_Line;
 #include "score.h"
-#include "startup.h"
+#include "slot.h"
 
 enum { L_FX, L_SCL, L_ENV, L_LFO, L_EDIT, L_GLO, L_HOME, L_SAVE, L_ARP,
        L_SEQ, L_PLAY, L_REC, L_DOWN, L_UP };
@@ -18,7 +18,7 @@ typedef struct {
     uint32_t whites;
     uint8_t page,play,loop,thin,bar,step,length,chapter,lead;
     uint8_t note[4],flash[4],msg,msgValue,selected,slots,pick,done;
-    int8_t queuedId,queuedBar;
+    int8_t queuedId,queuedBar,oct;
     uint8_t listening,reply,confirm,savedSlot;
     uint32_t saveTime,revision;
     uint32_t toast,opening;
@@ -93,8 +93,8 @@ static int ls_scale(int degree){return ls_degree(&ls.v.now,degree);}
 // The generated parts fit the instrument's preferred register. The white
 // keys span three continuous octaves, even outside that register. Folding
 // each note independently would put two or three keys on the same pitch.
-static int ls_white_pitch(const LS_Take *take,int j){
-    return ls_degree(take,j-4+5*take->oct);
+static int ls_white_pitch(const LS_View *v,int j){
+    return ls_degree(&v->now,j-4+5*v->oct);
 }
 static int ls_move(int k,int steps){
     int d=0;
@@ -281,7 +281,7 @@ static void ls_brush(int index,int velocity){
     };
     // Fit the whole sweep. Wrapping a single high note would reverse its direction.
     const uint8_t *r=ls_range[ls.v.now.patch[0]];
-    int d=3+5*ls.v.now.oct;
+    int d=3+5*ls.v.oct;
     while(ls_scale(d+7)>r[1])d--;
     while(ls_scale(d)<r[0])d++;
     ls_live_velocity(velocity?ls_scale(d+paths[ls.brushForm][index]):0,velocity);
@@ -470,7 +470,7 @@ static void ls_pad(int k,int down){
     if(j==16||(down&&v->page==L_BOOK))return;
     if(down){
         if(v->reply||ls.cascade)ls.n=v->reply=ls.cascade=0;
-        int pitch=ls_white_pitch(&v->now,j);
+        int pitch=ls_white_pitch(v,j);
         ls.heldKey[j]=pitch; ls.lastWhite=j;v->whites|=1u<<j;
         ls_live(pitch);
         if(v->now.answer&&v->play){
@@ -578,27 +578,32 @@ static void ls_button(int b,int down){
         break;
     case L_REC:if(!ls.recTime)ls.recTime=1;break;
     case L_DOWN:case L_UP:
-        v->now.oct=ls_bound(v->now.oct+(b==L_DOWN?-1:1),-1,1);ls_tip(L_OCT,v->now.oct+1);break;
+        v->oct=ls_bound(v->oct+(b==L_DOWN?-1:1),-1,1);ls_tip(L_OCT,v->oct+1);break;
     }
 }
-static int ls_restore_book(const LS_Book *book){
-    if(book->mask>255)return 0;
-    for(int i=0;i<LS_PLACES;i++)if(book->mask>>i&1){
-        const LS_Take *c=&book->take[i];
-        if(c->id>=14||c->palette>2||!c->parts||c->parts>4||c->bpm<40||c->bpm>160||
-           c->muted>15||c->ambient>3||c->flow>1||c->answer>1||c->oct< -1||c->oct>1)return 0;
-        for(int j=0;j<4;j++){
-            const LS_Options *options=ls_options(c,j);
-            if(c->knob[j]>100||c->level[j]>127||c->patch[j]!=options->patch[ls_option_index(c,j)])return 0;
-        }
+static int ls_read_slot(LS_Take *c,const LS_Slot *slot){
+    if(!ls_unpack(c,slot)||c->id>=14)return 0;
+    for(int j=0;j<4;j++){
+        const LS_Options *options=ls_options(c,j);
+        if(c->patch[j]!=options->patch[ls_option_index(c,j)])return 0;
     }
+    return 1;
+}
+static int ls_restore_book(const LS_Book *book){
+    LS_Take decoded[LS_PLACES]={{0}};
+    if(book->mask>255)return 0;
+    for(int i=0;i<LS_PLACES;i++)
+        if((book->mask>>i&1)&&!ls_read_slot(&decoded[i],&book->slot[i]))return 0;
     ls.v.slots=book->mask;
-    for(int i=0;i<LS_PLACES;i++)ls.book[i]=book->take[i];
+    for(int i=0;i<LS_PLACES;i++)ls.book[i]=decoded[i];
     return 1;
 }
 static void ls_copy_book(LS_Book *book){
     book->mask=ls.v.slots;
-    for(int i=0;i<LS_PLACES;i++)book->take[i]=ls.book[i];
+    for(int i=0;i<LS_PLACES;i++){
+        if(book->mask>>i&1)ls_pack(&book->slot[i],&ls.book[i]);
+        else book->slot[i]=(LS_Slot){{0}};
+    }
 }
 static void ls_init(uint32_t seed,uint32_t mode){
     static const LS_Player blank;ls=blank;ls_art_visible=0;
@@ -613,7 +618,7 @@ static uint32_t ls_lamps(const LS_View *v){
     for(int i=0;i<4;i++)if(i<v->now.parts&&!(v->now.muted>>i&1))keys|=1u<<ls_black[i+5];
     for(int j=0;j<16;j++){
         int lit=v->whites?(int)(v->whites>>j&1):
-            v->flash[v->lead]>6&&ls_white_pitch(&v->now,j)==v->note[v->lead];
+            v->flash[v->lead]>6&&ls_white_pitch(v,j)==v->note[v->lead];
         if(lit)keys|=1u<<ls_white[j];
     }
     return keys;
@@ -622,5 +627,5 @@ static uint32_t ls_buttons(const LS_View *v){
     return (!!v->now.ambient)|(v->now.answer<<1)|(v->thin<<3)|((v->page==L_MIX||v->page==L_PATCH)<<L_EDIT)|
         ((v->page==L_NORMAL)<<L_GLO)|((v->page==L_HELP)<<L_HOME)|
         ((v->page==L_BOOK)<<7)|(v->loop<<8)|(v->now.flow<<9)|(v->play<<10)|
-        ((v->now.oct<0||v->page==L_BOOK)<<12)|((v->now.oct>0||v->page==L_BOOK)<<13);
+        ((v->oct<0||v->page==L_BOOK)<<12)|((v->oct>0||v->page==L_BOOK)<<13);
 }

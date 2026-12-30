@@ -26,7 +26,8 @@ function rig(identity=sz,after=ls){
  vm.runInContext(page.match(/<script>([\s\S]+)<\/script>/)[1]+
    '\nObject.assign(globalThis,{lsBytes,pack7,unpack7,bkCrc,bkU32,bkPack,logicalImage,readBackup})',context)
  assert.deepEqual(Buffer.from(context.lsBytes),firmware)
- let image=context.logicalImage(firmware)
+ const bundled=context.logicalImage(firmware)
+ let image=bundled
  const send=bytes=>input.onmidimessage({data:Uint8Array.from([240,...bytes,247])})
  const reply=body=>send(context.pack7([...body,~body.slice(6).reduce((a,b)=>a+b,0)&255]))
  const backupData=[Uint8Array.from([22,110,214]),Uint8Array.from([11,42,167])]
@@ -52,6 +53,7 @@ function rig(identity=sz,after=ls){
        send([125,70,76,66,id,0,0,0,0,0,0,b.length,0,...context.bkPack(b)])
      }else throw Error('Unexpected editor command')
    }else if(msg[1]===34&&msg[4]===127){
+     assert.equal(el('upgradeMark').hidden,image!==bundled)
      upgrades++
      queue=identity===loader?[[0,512],[1024,512],[image.length-512,512],[0xf0000000,8]]:
                               [[0,64],[64,160],[0xe0000000,8]]
@@ -79,7 +81,7 @@ function rig(identity=sz,after=ls){
  const choose=async file=>{
     el('file').files=[{size:file.length,arrayBuffer:()=>Uint8Array.from(file).buffer}]
     await el('file').onchange()
-    image=context.logicalImage(file)
+    if(el('state').textContent.includes('官方 SZ53 文件校验通过'))image=context.logicalImage(file)
  }
  const go=async()=>{await el('go').onclick();if(errors.length)throw errors[0]}
  const confirm=async()=>{el('ack').checked=true;el('ack').onchange();await go()}
@@ -108,7 +110,9 @@ async function main(){
   assert.match(prior.el('state').textContent,/已回读 FM-1_76830009/)
  }
  const badReturn=rig(ls)
- await badReturn.choose(firmware)
+ await badReturn.choose(Buffer.alloc(15))
+ assert.match(badReturn.el('state').textContent,/请选择官方发布/)
+ await badReturn.choose(Buffer.alloc(612216))
  assert.match(badReturn.el('state').textContent,/校验失败/)
  if(process.env.SZ53_PACKAGE){
    const back=rig(ls,sz)

@@ -3,6 +3,7 @@
 // Coordinates are in the full painting. Its middle 144 rows form the panel inset.
 // No image assets, heap, libc, floating point, or shared musical random state.
 #include <stdint.h>
+#include "seal.h"
 #ifdef INK_STORAGE
 // The Liushang board owns the existing graphics canvas during playback.
 // SPI transfers must use a separate stripe, never this cached picture.
@@ -62,8 +63,7 @@ static void palette(int id){
     wash(192,206,p[5],p[6]);wash(207,223,p[6],0xfff4ce);
     wash(224,240,p[1],p[7]);wash(241,255,p[7],p[4]);
     // Same cinnabar paste on every paper.
-    ink_table[221]=pigment(174,36,25);
-    ink_table[222]=pigment(246,132,78);
+    for(int i=1;i<=3;i++)ink_table[220+i]=ls_seal_rgb[i];
 }
 // Local movement saves 8 x 8 tiles. Sparse rain spans the whole screen,
 // so reuse that same space as a reverse-order undo log for individual dots.
@@ -936,21 +936,10 @@ static void reeds(int right,int count){
 // White carving on cinnabar. The two 16 x 16 matrices read 流觞, top down.
 // y=193..231 is wholly outside the panel crop [48,192), even when mirrored.
 static void stamp(void){
-    static const uint16_t text[32]={
-        0x0060,0x6020,0x37ff,0x10c0,0x0188,0xc304,0x67fe,0x2003,
-        0x0248,0x1248,0x1248,0x2248,0x2248,0x6649,0x6449,0x484f,
-        0x1040,0x3e7f,0x24c0,0x4880,0xff7e,0x490c,0x4918,0x7f7f,
-        0x4925,0x4925,0x7f49,0x4949,0x4991,0x4911,0x8921,0x8746
-    };
-    int x=8,y=193;
-    ibox(x+1,y,20,39,221);ibox(x,y+1,22,37,221);
-    for(int j=1;j<38;j++){
-        if(j!=13&&j!=32)speck(x+1,y+j,222);
-        if(j!=20)speck(x+20,y+j,222);
+    for(int y=0;y<LS_SEAL_H;y++)for(int x=0;x<LS_SEAL_W;x++){
+        unsigned a=ls_seal_pixel(x,y);
+        if(a)speck(LS_SEAL_X+x,LS_SEAL_Y+y,220+a);
     }
-    span(x+1,x+20,y+1,222);span(x+1,x+20,y+37,222);
-    for(int j=0;j<32;j++)for(int i=0;i<16;i++)
-        if(text[j]&(0x8000>>i))speck(x+3+i,y+3+j+(j>=16),223);
 }
 // Windward faces of canvas catch the sunset. The ropes, feet and the base
 // of the gate all end on one continuous terrace, with the fence in front.

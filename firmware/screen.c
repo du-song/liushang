@@ -164,7 +164,7 @@ static void ls_mixer(const LS_View *v,const uint16_t *p){
 // One 240px page. Group transport and playing controls in two short columns.
 static void ls_help(void){
     static const char *const rows[][4]={
-        {"PLAY","播停","GLO","表情"},
+        {"PLAY","播停","GLO","编曲"},
         {"PRESETS","换曲","EDIT","音量"},
         {"SELECT","速度","再按","乐器"},
         {"ALGO","织体","ENV","声部"},
@@ -287,7 +287,7 @@ static void ls_draw(const LS_View *v,const LS_Take *choice,int top,uint16_t *buf
         case L_PHRASE:a=v->loop?"本句循环":"继续行进";break;
         case L_FLOW:a=v->now.flow?"漫游":"整曲";break;
         case L_END:a="曲终";break;
-        case L_OCT:a="八度";b=v->now.oct<0?"-1":v->now.oct?"+1":"0";break;
+        case L_OCT:a="八度";b=v->oct<0?"-1":v->oct?"+1":"0";break;
         case L_NEW:a="再演绎";break;
         case L_CASCADE:a="拂弦";break;
         case L_MUTED:

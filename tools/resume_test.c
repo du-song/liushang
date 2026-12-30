@@ -60,7 +60,7 @@ int main(void){
     ls_scan();assert(ls_store.last.seed==1498);
     record(first,UINT32_MAX,1);ls_scan();assert(ls_store.last.seed==UINT32_MAX);
     LS_Book saved={.mask=129},other={.mask=255};
-    saved.take[7].seed=0xabcdef01u;
+    saved.slot[7].bytes[3]=0xabu;
     limit=256;
     assert(ls_append(first,0,&saved));
     record(next,48,1);ls_scan();
@@ -72,7 +72,7 @@ int main(void){
         assert(ls_store.last.seed==48&&!memcmp(&ls_store.book,&saved,sizeof saved));
     }
     for(unsigned i=0;i<60;i++){
-        other.take[6].seed=i;
+        other.slot[6].bytes[3]=i;
         assert(ls_append(next,i,&other));ls_scan();
         record(next,i,1);
         assert(ls_store.last.seed==i&&!memcmp(&ls_store.book,&other,sizeof other));
@@ -88,6 +88,16 @@ int main(void){
     assert(ls_append(first,124,&other));ls_scan();
     nor[ls_address(ls_store.bank,ls_store.next[ls_store.bank])-LS_JOURNAL-1]^=1;
     ls_scan();assert(ls_store.book.mask==129&&ls_store.last.seed==123);
+    // A former LS09 page may identify the journal and the startup mode.
+    // Never interpret its previous slot payload as a portable rendition.
+    memset(nor,255,sizeof nor);
+    LS_BookPage old={.tag=0x4c534201u,.mode=first,.seed=97,.serial=1};
+    old.reserved[11]=255; // Old occupancy mask at offset 240.
+    old.crc=st_crc32(&old,sizeof old-4u);
+    memcpy(nor,&old,sizeof old);ls_scan();
+    assert(ls_store.last.seed==97&&!ls_store.book.mask&&!ls_store.foreign[0]);
+    assert(ls_append(next,98,&saved));ls_scan();
+    assert(ls_store.last.seed==98&&!memcmp(&ls_store.book,&saved,sizeof saved));
     flash_ok=0;ls_scan();assert(!ls_store.last.mode&&!ls_store.enabled);
     flash_ok=1;memset(nor,42,sizeof nor);ls_scan();before=writes+erases;
     record(first,77,1);assert(!ls_append(next,88,&saved));assert(writes+erases==before);

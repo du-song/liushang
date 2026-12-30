@@ -4,13 +4,13 @@
 #include "startup.h"
 #define LS_JOURNAL 0xfa000u
 #define LS_SECTOR 4096u
-#define LS_BOOK_TAG 0x4c534201u
+#define LS_BOOK_TAG 0x4c534202u
 _Static_assert(FL_IN(LS_JOURNAL,2*LS_SECTOR,FL_XDATA1_LO,FL_XDATA1_HI),"resume outside XDATA");
 typedef struct {uint32_t mode,seed,serial,crc;} LS_Record;
 typedef struct {
     uint32_t tag,mode,seed,serial;
     LS_Book book;
-    uint32_t reserved[2],crc;
+    uint32_t reserved[14],crc;
 } LS_BookPage;
 typedef union {LS_Record row[16];LS_BookPage page;} LS_Page;
 _Static_assert(sizeof(LS_Record)==16&&sizeof(LS_BookPage)==256,"aligned journal entries");
@@ -39,10 +39,15 @@ static void ls_scan(void){
         for(int i=0;i<LS_SLOTS;i+=16){
             if(st_read(ls_address(b,i),&data,sizeof data))return;
             LS_BookPage *p=&data.page;
-            if(p->tag==LS_BOOK_TAG){
+            if(p->tag==LS_BOOK_TAG||p->tag==0x4c534201u){
                 ls_store.next[b]=i+16;
-                if(!ls_valid_mode(p->mode)||!p->book.mask||p->book.mask>255||
+                if(!ls_valid_mode(p->mode)||
                    p->crc!=st_crc32(p,sizeof *p-4u))continue;
+                // Older pages prove ownership and supply startup settings only.
+                if(p->tag!=LS_BOOK_TAG){
+                    known=1;ls_seen((LS_Record){p->mode,p->seed,p->serial,0},b);continue;
+                }
+                if(!p->book.mask||p->book.mask>255)continue;
                 known=1;
                 if(!ls_store.book.mask||ls_newer(p->serial,ls_store.bookSerial)){
                     ls_store.book=p->book;ls_store.bookSerial=p->serial;ls_store.bookBank=b;
@@ -79,7 +84,7 @@ static int ls_append(uint32_t mode,uint32_t seed,const LS_Book *save){
             LS_BookPage *p=&data.page;
             p->tag=LS_BOOK_TAG;p->mode=mode;p->seed=seed;p->serial=r.serial;
             p->book=save?*save:ls_store.book;
-            p->reserved[0]=p->reserved[1]=0;
+            memset(p->reserved,0,sizeof p->reserved);
             p->crc=st_crc32(p,sizeof *p-4u);
         }else{
             r.crc=st_crc32(&r,12);data.row[0]=r;

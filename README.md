@@ -9,12 +9,12 @@
 开机时朱印先亮，山水随一声拂弦淡入。随时按 **PLAY** 从引子开始。首次开机选中《曲水流觞》，默认漫游。下次恢复选曲、织体、播放模式和种子。
 
 - 转动 **PRESETS** 换曲，短按 **REC** 再演绎，长按回到上一版。
-- **EDIT** 按一次调音量，再按换乐器。转 **K1–K4** 调整高亮行。按 **GLO** 回到四个表情旋钮。
+- **EDIT** 按一次调音量，再按换乐器。转 **K1–K4** 调整高亮行。按 **GLO** 回到编曲控制。
 - 按 **HOME** 回到全画，在全画中再按查看一屏速查。
 - 点左边五颗黑键选段，下一句转入。最右黑键轻点拂弦，按住延展。按住 **LFO**，让伴奏暂时退场。
 - 用白键弹两三个音，松手一拍听回应。电脑上也能用 **A S D F**。
 - 按 **SAVE** 打开八个槽位，用 **OCT − / +** 选择，再短按存入，长按读取。关机后保留。
 
-[下载 FM-1 安装页 · LS09](https://github.com/du-song/fm1-liushang/raw/refs/heads/main/dist/Liushang-Install.html)　用桌面 Chrome 或 Edge 打开，先备份再安装。已有 LS09 可选「重新安装」。**开发版，尚未实机验证。**
+[下载 FM-1 安装页 · LS09](https://github.com/du-song/fm1-liushang/raw/refs/heads/main/dist/Liushang-Install.html)　用桌面 Chrome 或 Edge 打开，先备份再安装。已有 LS09 可选「重新安装」。新格式无法读取旧收藏，请先记下要保留的设置。**开发版，尚未实机验证。**
 
 [编曲与试听要点](docs/arrangement.md) · [演奏与构建](docs/firmware.md) · [Web 版说明](web/README.md) · [AGPL-3.0-only](LICENSE) · [第三方许可](vendor/README.md)
