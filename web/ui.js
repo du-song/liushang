@@ -32,6 +32,7 @@ try{
 const L=(cn,en)=>zh?cn:en
 const instruments={0:'古筝',1:'二胡',2:'笛子',4:'古琴',5:'琵琶',6:'中阮',10:'箜篌',11:'扬琴',12:'编钟',14:'高胡',15:'中胡',17:'京胡',18:'箫',20:'埙',22:'笙',25:'葫芦丝',26:'巴乌',27:'大鼓',29:'木鱼',33:'低音热瓦普',35:'低音笙',39:'马头琴',41:'芦笙',42:'堂鼓',52:'口弦',53:'呼麦'}
 const terms={
+ 入定:'Stillness',回转:'Returning',梵响:'Reverberation',一叠:'First verse',二叠:'Second verse',三叠:'Third verse',送别:'Farewell',劝酒:'A last cup',西出:'Westward',合尾:'Shared close',翻花:'Flourish',
  初引:'First notes',遥应:'Distant reply',引入:'Lead-in',呈示:'Statement',接尾:'Pickup',换尾:'New ending',对句:'Answer',合流:'Confluence',半收:'Half close',移位:'Sequence',倒影:'Reflection',拆句:'Fragments',接龙:'Relay',回望:'Looking back',渐起:'Rising',催拍:'Quickening',追逐:'Chase',蓄势:'Gathering',紧奏:'Urgency',高答:'High reply',叠进:'Overlap',极顶:'Crest',倾泻:'Torrent',收束:'Cadence',再现:'Reprise',余韵:'Resonance',归途:'Homeward',渐缓:'Easing',回声:'Echo',归音:'Close',
  一弄:'First bloom',二弄:'Second bloom',三弄:'Third bloom',折枝:'Bent branch',疏影:'Pale shadows',渔问:'Fisherman',樵答:'Woodcutter',问:'Call',答:'Reply',雁阵:'In flight',合阵:'Gathering',雁落:'Landing',轻拨:'Soft plucks',低语:'Whisper',慢弓:'Slow bow',悬月:'Moonrise',叹息:'Sigh',催吟:'Rising sigh',回叹:'Last sigh',长吟:'Long lament',涟漪:'Ripples',汇流:'Currents meet',奔流:'Rapids',飞瀑:'Waterfall',错步:'Stagger',回稳:'Steady again',水影:'Reflections',云起:'Clouds rise',云散:'Clouds part',慢商:'Lowered shang',应弦:'Strings answer',蓄锋:'Poised blade',屏息:'Held breath',奋击:'Strikes',裂帛:'Rending silk',顿止:'Sudden hush',余响:'Afterglow',归弦:'Open strings',自由:'Free',
  泛音:'Harmonic',吟猱:'Pitch shading',揉弦:'Vibrato',气震音:'Breath vibrato',滑音:'Slide',轮音:'Roll',轮指:'Finger roll',轻弹:'Light pluck',摇指:'Tremolo'
@@ -191,7 +192,10 @@ const folios=[null,
  ["流水","Flowing Water","从涟漪到飞瀑，层层加密","Short ripples build into a cascade and recede."],
  ["酒狂","Drunken Revelry","三三二错步，撤鼓后回稳","3 + 3 + 2 slips across a steady beat."],
  ["潇湘水云","River Mist","高低声部缓移，相隔半句","High and low voices drift half a phrase apart."],
- ["广陵散","Hidden Blade","琴弦同音起势，堂鼓两短一长","Twin low notes. Two short beats, one long."]
+ ["广陵散","Hidden Blade","琴弦同音起势，堂鼓两短一长","Twin low notes. Two short beats, one long."],
+ ["普庵咒","Temple Chant","借三回九转之意，低音贯穿，钟声分段","Nine turns over a low drone. Bells mark the returns."],
+ ["阳关三叠","Westward","琴箫三叠，末一叠只留半句送别","Qin and xiao trade three verses. The farewell trails off."],
+ ["阳春白雪","Spring Snow","琵琶翻花，阮接后拍，异句同收","Pipa flourishes and offbeat ruan replies share one ending."]
 ]
 folios.forEach((_,i)=>{
  const b=document.createElement('button')
@@ -205,7 +209,7 @@ const baseKeys=[60,62,64,67,69,72,74,76,79,81]
 let scale=baseKeys
 const degree=i=>({0:5,2:6,5:1,7:2,9:3})[scale[i]%12]
 const octave=i=>{
- const tonic=[1,4].includes(cfg.origin)?65:53
+ const tonic=[1,4,12,13].includes(cfg.origin)?65:53
  return scale[i]<tonic?'low':scale[i]>=tonic+12?'high':''
 }
 function digit(i){
@@ -222,7 +226,7 @@ function drawScore(){
  const strip=$('#digits')
  if(strip.dataset.origin===String(id))return
  strip.dataset.origin=id;strip.replaceChildren()
- scale=id?(id>=4?[48,50,53,55,57,60,62,65,67,69]:[50,53,55,57,60,62,65,67,69,72]).map(n=>n+([1,4].includes(id)?12:0)):baseKeys
+ scale=id?(id>=4?[48,50,53,55,57,60,62,65,67,69]:[50,53,55,57,60,62,65,67,69,72]).map(n=>n+([1,4,12,13].includes(id)?12:0)):baseKeys
  all('#keyboard button').forEach((b,i)=>{
   const k=scale[i],pitch='C D EF G A B'[k%12]+(Math.floor(k/12)-1)
   b.innerHTML=(id?digit(i):pitch)+'<span>'+keys[i].toUpperCase()+'</span>'

@@ -1,6 +1,6 @@
 # 流觞 Liushang
 
-选一首古曲，让一至四件乐器即兴合奏。你弹一句，它会接着答。
+从《曲水流觞》或十三首借古中选一首，让一至四件乐器即兴合奏。你弹一句，它会接着答。
 
 [在线听 Web 版](https://liushang-sizhu.netlify.app/) · [下载 FM-1 面板模拟器](https://github.com/du-song/fm1-liushang/raw/refs/heads/main/dist/Liushang-FM1.html) · [下载离线 Web 版](https://github.com/du-song/fm1-liushang/raw/refs/heads/main/dist/Liushang.html)
 

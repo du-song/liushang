@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 // A version is a title, a 32-bit seed and the settings that affect the score.
 // Never publish microphone/keyboard input, language, playback position or ambience.
-const routes=['free','meihua','yuqiao','pingsha','liangxiao','jishan','qiusai','liushui','jiukuang','xiaoxiang','guangling']
+const routes=['free','meihua','yuqiao','pingsha','liangxiao','jishan','qiusai','liushui','jiukuang','xiaoxiang','guangling','puan','yangguan','chunxue']
 const seedText=n=>n.toString(36).toUpperCase().padStart(7,'0')
 const opening=n=>n%source.length
 function newSeed(){

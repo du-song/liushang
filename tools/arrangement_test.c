@@ -47,9 +47,9 @@ static uint32_t check(int title,int palette,uint32_t seed,int density){
             if(!density&&t!=v->lead)assert(!key[t]);
             digest=digest*33u+key[t]+128u*attack[t];
         }
-        if(palette==1&&density&&title==9){
+        if(palette==1&&density&&(title==9||title==11)){
             assert(v->lead!=1);
-            assert(key[1]==(v->bar<28?41:0));
+            assert(key[1]==(v->bar<(title==9?28:29)?41:0));
             attacks+=!!attack[1];
         }
         if(palette==2&&title==7&&density<0){
@@ -65,7 +65,7 @@ static uint32_t check(int title,int palette,uint32_t seed,int density){
     assert(v->done&&v->bar==29&&ls.random==seed);
     for(int t=0;t<4;t++)assert(!key[t]);
     if(palette==0&&title==0)assert(changes<=18);
-    if(palette==1&&density&&title==9)assert(attacks==1);
+    if(palette==1&&density&&(title==9||title==11))assert(attacks==1);
     if(palette==2&&title==7&&density<0)assert(different>=3);
     return digest;
 }
@@ -109,6 +109,8 @@ static void roles(int id,int palette,uint32_t seed){
             if(id==1&&b==24)
                 assert(v->step>ls_head[ls.line.index+ls.line.count-1].a);
         }
+        if(id==12&&(b==3||b==4||b==13||b==24||b==25))
+            assert(v->lead==(b==4||b==13||b==25));
         if(v->chapter==3&&id==7&&!v->step){
             int turn=ls.turn;
             assert(turn<ls.line.count);
@@ -137,6 +139,14 @@ static void roles(int id,int palette,uint32_t seed){
         assert(brushes+turns==6&&brushes);
     }else if(id==9){
         assert(solo>=3&&one>=10);
+    }else if(id==11){
+        for(int b=0;b<30;b++)
+            assert(events[b][3]==(b==2||b==8||b==14||b==22||b==28));
+    }else if(id==12){
+        assert(!events[3][1]&&events[13][0]&&events[24][1]==1);
+    }else if(id==13){
+        assert(events[3][3]&&events[21][3]);
+        assert(!events[17][3]&&!events[23][3]&&!events[28][3]);
     }else if(palette==2){
         int b=id==8?11:12;
         assert(sync&&apart>sync);
@@ -177,15 +187,15 @@ static void live_edits(void){
     assert(changes==3&&ls.v.play);
 }
 int main(void){
-    for(int id=0;id<=10;id++)for(int p=0;p<3;p++)for(unsigned i=0;i<8;i++){
+    for(int id=0;id<14;id++)for(int p=0;p<3;p++)for(unsigned i=0;i<8;i++){
         uint32_t seed=0x534f4e47u+i*8831u;
         uint32_t first=check(id,p,seed,-1);
         assert(first==check(id,p,seed,-1));
         check(id,p,seed,0);
         check(id,p,seed,100);
-        if((!p&&(id==1||id==2||id==3||id==7))||(p==1&&id==9)||(p==2&&(id==8||id==10)))
+        if((!p&&(id==1||id==2||id==3||id==7||id==12))||(p==1&&(id==9||id==11))||(p==2&&(id==8||id==10||id==13)))
             roles(id,p,seed);
     }
     pedal_controls();live_edits();
-    puts("Arrangement OK: 264 takes, repeats, phrase roles, control extremes, drone releases, live edits, three roam transitions");
+    puts("Arrangement OK: 336 takes, repeats, phrase roles, control extremes, drone releases, live edits, three roam transitions");
 }

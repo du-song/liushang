@@ -54,8 +54,11 @@ Open Liushang.html in a current desktop browser. Press Play or Space. The single
 | 酒狂 | 击节 · 琵琶、口弦、呼麦、大鼓 | 琵琶 | 108 | 接句 | 52 | 61 | 34 |
 | 潇湘水云 | 长吟 · 古琴、低音笙、箫 | 古琴 | 56 | 托腔 | 42 | 38 | 21 |
 | [广陵散](https://liushang-sizhu.netlify.app/#guangling) | 击节 · 古琴、低音热瓦普、马头琴、堂鼓 | 古琴 | 92 | 穿插 | 59 | 57 | 32 |
+| 普庵咒 | 长吟 · 古琴、呼麦、箫、编钟 | 古琴 | 52 | 托腔 | 36 | 34 | 22 |
+| 阳关三叠 | 弦歌 · 古琴、箫 | 古琴 | 64 | 接句 | 43 | 45 | 26 |
+| 阳春白雪 | 击节 · 琵琶、阮、低音笙、木鱼 | 琵琶 | 118 | 穿插 | 55 | 57 | 43 |
 
-英文曲名采用写意译法。依表格顺序为 Three Blooms、Oar & Axe、Geese Alight、Night Prelude、Autumn Moon、Border Lament、Flowing Water、Drunken Revelry、River Mist、Hidden Blade。
+英文曲名采用写意译法。依表格顺序为 Three Blooms、Oar & Axe、Geese Alight、Night Prelude、Autumn Moon、Border Lament、Flowing Water、Drunken Revelry、River Mist、Hidden Blade、Temple Chant、Westward、Spring Snow。
 
 以下是旧版试听链接，保留指定音色和速度以便比较，恢复推荐会回到上表。
 
@@ -138,6 +141,9 @@ Regenerate stays on the selected title and reworks the arrangement. Selecting a 
 | 酒狂 | 新编的 3 + 3 + 2 重音轮换次序，高潮细分长拍。口弦避开琵琶，轮指时暂撤鼓和口弦，回稳后重新落拍。 |
 | 潇湘水云 | 旋律上下缓移，云散时由箫减音接尾，低音笙在最后两句退场。 |
 | 广陵散 | 取慢商调低弦同音之意，古琴两击开篇。堂鼓用 2 + 2 + 3 的七拍循环，低音热瓦普错开琴音，高潮前撤鼓，回归时逐层收声。 |
+| 普庵咒 | 三组回旋，每组三次，钟声落在各组结尾。 |
+| 阳关三叠 | 依王维七言诗句读组织三叠，箫从上一句的落音接起，末叠收短。 |
+| 阳春白雪 | 琵琶翻花，阮补后拍，几次变奏用同一音型收尾。 |
 
 The gestures survive in a single melodic line. Additional counterlines depend on Density and the available parts.
 

@@ -13,7 +13,8 @@ static int ls_chair(int score,int bank,int lead){
         int pair=b-((b-start)&1);
         int antiphon=c->id==2&&c->knob[0]&&v->chapter==2;
         int surge=v->chapter==3&&ls_roll(0,71)<c->knob[2];
-        if(!antiphon&&!surge&&pair+1<end&&b!=29&&!(c->id==1&&b==13)){
+        int verse=score==12&&((b>=3&&b<=5)||(b>=13&&b<=15)||(b>=24&&b<=26));
+        if(!antiphon&&!surge&&!verse&&pair+1<end&&b!=29&&!(c->id==1&&b==13)){
             // Alternating which half supplies the chair avoids skipping the
             // winds when the underlying score alternates on every line.
             int source=pair+(((pair-start)/2)&1);
@@ -66,6 +67,7 @@ static void ls_plan(void){
     ls.style=LS_ALONE;ls.partner=ls.extra=255;
     if(c->palette==2||!b||b==29)return;
     for(int t=0;t<c->parts;t++){
+        if(air&&id==11&&t==3&&c->patch[t]==12)continue;
         if(t!=v->lead&&!(air&&t==1))seats[n++]=t;
     }
     if(!n)return;
@@ -89,6 +91,11 @@ static void ls_plan(void){
             if(b==3)role=LS_ALONE;
             if(b==13){role=LS_WALK;t=0;}
             if(b==24)role=LS_ENDING;
+        }else if(id==12){
+            // A solo toast, the flute in the middle verse and one late reply.
+            if(b==3||b==17||b==23||b>=27)role=LS_ALONE;
+            if(b==13){t=0;role=LS_WALK;}
+            if(b==24){t=1;role=LS_ENDING;}
         }else if(id==2){
             if(b==3||b==11||b==12)role=LS_ALONE;
             if(b==4||b==13)role=LS_ENDING;
@@ -118,6 +125,11 @@ static void ls_partners(int energy,int density){
     LS_View *v=&ls.v;
     const LS_Take *c=&v->now;
     int i=v->step,left=v->length-i,t=ls.partner,style=ls.style;
+    // Sound the bell only at the ends of the prelude, three cycles and coda.
+    int b=v->bar;
+    if(c->id==11&&c->knob[0]&&c->palette==1&&c->patch[3]==12&&
+       (b==2||b==8||b==14||b==22||b==28)&&i==ls_head[ls.line.index+ls.line.count-1].a)
+        ls_sound(3,b==22?60:53,58,left,0);
     if(style==LS_ALONE||t>=c->parts||t==v->lead||!ls.idx||v->thin)return;
     if(density<26&&ls_roll(0,73)>=density*100/26)return;
     const LS_Note *line=ls_head+ls.line.index;
@@ -245,6 +257,25 @@ static void ls_pulse(int energy,int density){
     int drums=c->parts==4&&!(c->muted&8);
     if(c->parts==1||v->thin||(blade&&(!b||b==13||b==17||b==23||b>=28))||
        (wine&&(b==9||b==13||b==17||b==21)))return;
+    if(c->id==13&&theme){
+        // Alternating half-bars. The block yields its downbeat to the
+        // pluck, then anticipates the next. Give the cadence to the pipa.
+        if(!b||b==17||b==23||b>=28)return;
+        int beat=i%8,answer=(i/8+b)&1;
+        int pickup=answer&&density>=35&&ls_roll(i-beat,82)<c->knob[2]+15;
+        if(drums&&b>=3){
+            if(!beat&&!pickup)ls_drum(88+energy/10,0,left);
+            if(beat==4&&!answer&&density>=24)ls_drum(76,54,left);
+            if(beat==7&&pickup)ls_drum(63,86,left);
+        }
+        if(!beat&&!answer&&b>=2)ls_sound(2,root,55,ls_bound(left,1,6),0);
+        int busy=ls.idx&&ls_head[ls.line.index+ls.idx-1].a==i;
+        if(!busy&&(beat==2||(beat==6&&answer&&density>=28))){
+            int k=ls_fit(beat==2?root+7:ls_move(ls.last,-2),c->patch[1]);
+            ls_sound(1,k,61+energy/10,ls_bound(left,1,2),0);
+        }
+        return;
+    }
     if(drums&&((wine&&(b==10||b==14))||(blade&&(b==9||b==14)))){
         int gap=blade?ls_bound(v->length/4,4,7):2;
         if(!i)ls_sound(2,root,blade?62:51,v->length-gap,0);

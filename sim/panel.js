@@ -7,7 +7,7 @@ let seed=crypto.getRandomValues(new Uint32Array(1))[0],mode=0,lastStart=''
 try{
  const saved=JSON.parse(localStorage.getItem(resumeKey))
  if(Array.isArray(saved)&&saved.length===2&&saved.every(n=>Number.isInteger(n)&&n===(n>>>0))&&
-    saved[0]>>>7===0x4c530100>>>7&&(saved[0]&15)<11&&(saved[0]>>4&3)<3){
+    saved[0]>>>7===0x4c530100>>>7&&(saved[0]&15)<14&&(saved[0]>>4&3)<3){
   mode=saved[0]; seed=saved[1]
  }
 }catch{}
@@ -18,7 +18,7 @@ const actions=[
  ['HOME','全画','返回全画，在全画中再按查看速查 · Esc'],['SAVE','收藏','再按一次保存，转 SELECT 浏览'],['ARP','循环','循环本句'],
  ['SEQ','漫游','曲终后自动重奏新版本'],['PLAY','播放','播放或暂停 · 空格'],['REC','再生','短按重新演绎，长按回到上一版 · R'],
  ['OCT −','','降低八度'],['OCT +','','升高八度']]
-const titles=['曲水流觞','梅花三弄','渔樵问答','平沙落雁','良宵引','箕山秋月','秋塞吟','流水','酒狂','潇湘水云','广陵散']
+const titles=['曲水流觞','梅花三弄','渔樵问答','平沙落雁','良宵引','箕山秋月','秋塞吟','流水','酒狂','潇湘水云','广陵散','普庵咒','阳关三叠','阳春白雪']
 const white=[0,2,4,6,7,9,11,12,14,16,18,19,21,23,24,26],black=[1,3,5,8,10,13,15,17,20,22,25]
 const blacks=['引子','呈示','变奏','高潮','回归','一','二','三','四','合','拂弦']
 const keys='asdfghjkl;'

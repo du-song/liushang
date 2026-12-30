@@ -9,7 +9,7 @@ require('../web/player.js')
 const source=require('../web/source.json')
 const notes=[], rows=[], presets=[], ranges=[], defaults=[]
 for(let z=0;z<54;z++) ranges.push(River.range(z))
-for(let id=0;id<=10;id++){
+for(let id=0;id<14;id++){
  const preset=pal=>id?River.preset(id,pal):{...River.preset(7,pal),bpm:[72,60,100][pal??0]}
  const p=preset()
  defaults.push(p.palette)
@@ -42,7 +42,7 @@ for(let id=0;id<=10;id++){
 assert(notes.length<65536)
 const list=v=>Array.isArray(v)?'{'+v.map(list).join(',')+'}':v
 const table=(type,arr)=>'static const '+type+'={\n'+arr.map(list).join(',\n')+'\n};\n'
-fs.writeFileSync('.build/score.h',table('uint8_t ls_default[11]',defaults)
+fs.writeFileSync('.build/score.h',table('uint8_t ls_default[]',defaults)
  +table('uint8_t ls_range[54][3]',ranges)+table('LS_Preset ls_sets[]',presets)
  +table('LS_Note ls_head[]',notes)+table('LS_Line ls_lines[]',rows)
  +'static const uint8_t ls_cut[6]='+list(River.chapters)+';\n')

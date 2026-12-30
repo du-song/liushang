@@ -184,7 +184,7 @@ static void ls_start_line(void){
     LS_Take *c=&v->now;
     int f=c->knob[0],id=c->id;
     // Anchor the recap to the exact same subject used for the exposition.
-    int quote=v->bar==24 || (id==1&&v->bar==13);
+    int quote=v->bar==24 || ((id==1||id==12)&&v->bar==13);
     int ticket=(int)(ls_hash(c->seed+(quote?3:v->bar))%100);
     int bank=f>=75?(ticket<(f-75)*4?0:1):(ticket<f*4-200?1:2);
     if(!id){
@@ -205,7 +205,7 @@ static void ls_phrase_step(void){
     int i=v->step,b=v->bar,lead=v->lead;
     int energy=b<3?24+12*b:b<9?58:b<18?65+(b-9)*2:b<23?105:ls_bound(82-(b-23)*13,0,82);
     int density=(c->knob[1]*energy)/68;
-    int isQuote=(b==3||b==24||(c->id==1&&b==13));
+    int isQuote=(b==3||b==24||((c->id==1||c->id==12)&&b==13));
     if(ls.idx<ls.line.count){
         const LS_Note *e=&ls_head[ls.line.index+ls.idx];
         if(e->a==i){
@@ -439,7 +439,7 @@ static void ls_turn(int encoder,int delta){
         ls_clear();ls.grid=0;c->palette=newPal;
         ls_arrange();ls_patch_all();ls_locate(v->bar);
     }else if(encoder==2){
-        int id=ls_wrap((v->queuedId<0?c->id:v->queuedId)+delta,11);
+        int id=ls_wrap((v->queuedId<0?c->id:v->queuedId)+delta,14);
         if(!v->play)ls_title(id);
         else {v->queuedBar=-1;v->queuedId=id==c->id?-1:id;}
         v->toast=0;

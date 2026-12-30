@@ -40,7 +40,7 @@ static void wash(int a,int b,uint32_t lo,uint32_t hi){
 }
 // Eight pigments per score: ink, half ink, vapour, ground, paper, cinnabar,
 // light and a mineral accent. 0..191 watercolour, 192..220 warm, 221..223 seal, 224..255 mineral.
-static const uint32_t pigments[11][8]={
+static const uint32_t pigments[14][8]={
  {0x092629,0x29544d,0x7a9b81,0xd5cf9f,0xfff5d7,0xb23620,0xffc56c,0x4d9982},
  {0x241920,0x574047,0x888387,0xc6c2bc,0xf4e7d9,0x9b1b21,0xffb69a,0xfbebe0},
  {0x0e2425,0x2b5451,0x759888,0xd8ce9e,0xffedc7,0xaa321b,0xffba59,0x367e86},
@@ -51,7 +51,10 @@ static const uint32_t pigments[11][8]={
  {0x0c2c35,0x215665,0x69948d,0xd9c9a1,0xfff2d0,0xb03b23,0xffb846,0x3d8383},
  {0x101d1a,0x355349,0x83967b,0xd9cea2,0xfff4d6,0xa22113,0xffb846,0x9b5135},
  {0x102634,0x32556a,0x7c999f,0xc5d0c6,0xf7f1dd,0x9f261e,0xf2a85b,0x438796},
- {0x090f18,0x293646,0x60798a,0xb9bab0,0xffefd0,0x91201a,0xff6623,0x4c4d56}
+ {0x090f18,0x293646,0x60798a,0xb9bab0,0xffefd0,0x91201a,0xff6623,0x4c4d56},
+ {0x111a2a,0x354559,0x728998,0xc7cfc8,0xffeed3,0xb64618,0xffc06e,0x486475},
+ {0x301d1e,0x684332,0xb5794a,0xe5b97f,0xffeac1,0x8e311f,0xffb35c,0x778246},
+ {0x122d31,0x406b58,0x8caf83,0xe3dfc6,0xfffcf2,0xb14140,0xffb9ad,0xabbd57}
 };
 static void palette(int id){
     const uint32_t *p=pigments[id];
@@ -209,7 +212,7 @@ static void ridge(int base,int height,int tint,int fade,int centre,int width,int
         int shape=wave(x+offset+26)/4+wave(3*x+air)/5+wave(x*7+wind)/10+bend;
         slope=(slope*3+trem(rough+2)*2)/5;
         roughness=(roughness*7+slope*3)/8;
-        int y0=bound(base-height*(b+shape)/256+roughness,-32,218);
+        int y0=bound(base-height*(b+shape)/256+roughness,-32,subject==11?239:218);
         int stripe=trem(4),length=level-y0;
         if(length<1)continue;
         for(int y=y0;y<=level;y++){
@@ -1239,6 +1242,139 @@ static void storm(int t){
         }
     }
 }
+// A mountain temple seen through successive curtains of mist.
+static void temple(int s){
+    int x=149+wind,base=140;
+    sky(47+6*season,179);
+    ridge(133,95,99,178,24,99,2);
+    ridge(162,86,70,168,222,75,2);
+    level=207;
+    ridge(179,54,46,180,x,135,1);
+    int y=base;
+    for(int j=0;j<5;j++){
+        int r=22-j*2;
+        hall(x,y,r,11-j/2,j<=s||j==4);
+        y-=16-j;
+    }
+    line(x,y,x,y-18,20);
+    for(int i=0;i<4;i++)span(x-3+i,x+3-i,y-5-3*i,23);
+    dot(x,y-18,1,204);
+    hall(x-32,148,26,12,1);hall(x+27,151,34,15,s>1);
+    for(int i=0;i<23;i++){
+        int a=70+roll(165),d=ia(a-x);
+        pine(a,159+roll(8),13+roll(9)+d/6,trem(4),32+roll(32));
+    }
+    for(int i=0;i<18;i++)veil(roll(240),177+trem(11),65+roll(50),12+roll(16),47);
+    level=239;
+    ridge(230,48,107,166,129,158,1);
+    ridge(240,69,35,145,224,104,1);
+    ridge(240,74,16,97,10,122,1);
+    pine(14,212,119,37,6);pine(213,214,62,-12,15);
+    bank(0,85,239,44,11);bank(1,93,239,36,22);
+    flock(68,84-s*4,3,1,52);
+}
+// A road narrows towards a rammed-earth gate, then disappears in the pass.
+static void westward(int s){
+    int x=150+wind,y=146;
+    sky(98-6*season,185);
+    ridge(119,61,127,179,70,143,1);
+    ridge(143,58,95,162,216,95,2);
+    for(int i=0;i<240;i++){
+        int h=134+wave(i+air)/9+wave(i*2)/12;
+        line(i,h,i,239,145+trem(3));
+        for(int j=0;j<4;j++){
+            int a=156+23*j+wave(i*2+j*125)/6+wave(i+j*107)/10;
+            line(i,a,i,239,130-j*22+trem(3));
+        }
+        int r=ia(i-x),b=y-r/20;
+        if(r>72)continue;
+        int top=b-13+r/8;
+        span(i,i,top-1,148);
+        line(i,top,i,b,68+roll(11));
+        if(i%5<3)line(i,top-2,i,top,65);
+    }
+    for(int j=0;j<27;j++){
+        int r=20+j/5;
+        span(x-r,x+r,y-27+j,76+trem(6));
+        span(x+11,x+r,y-27+j,48+trem(4));
+        if(j%5==1)span(x-r,x+11,y-27+j,93);
+    }
+    hall(x,y-30,20,10,0);
+    ibox(x-24,y-30,49,4,61);
+    for(int i=-23;i<=21;i+=6)ibox(x+i,y-34,4,5,58);
+    dot(x-3,y-10,6,23);ibox(x-9,y-10,13,10,23);
+    for(int j=0;j<94;j++){
+        int r=2+j*j/185,a=x-3-j*3/4+(wave(j*3+60)-56)*j/210;
+        span(a-r,a+r,y+j,161-j/6+trem(4));
+        span(a+r,a+r+roll(10),y+j,123-j/4);
+        if(j%4==1)span(a+trem(r),a+r+3,y+j,141-j/9);
+    }
+    for(int j=0;j<580;j++){
+        int i=roll(240),b=150+roll(90);
+        span(i,i+roll(5),b,paper[240*b+i]-roll(18));
+    }
+    // The last willow at the edge of the oasis.
+    stroke(14,205,36,118,8,4,18);stroke(36,118,20,80,4,1,23);
+    for(int j=0;j<11;j++){
+        int a=12+roll(74),b=64+roll(51);
+        int fork=(a+30)/2;stroke(33,113,fork,b+4,1,1,25);stroke(fork,b+4,a,b-6,1,0,28);
+        for(int k=0;k<6;k++){
+            int u=a+trem(7),v=b-6+trem(4),n=18+roll(39);
+            for(int l=0;l<n;l++)if(roll(8))speck(u+l/6+wave(4*l)/27,v+l,225+roll(18));
+        }
+    }
+    bank(0,76,239,50,30);bank(1,82,239,40,46);
+    flock(95,58+s*4,4,1,45);
+}
+static void spring(int s){
+    sky(131+season*4,188);
+    ridge(133,63,106,183,191,96,1);ridge(142,64,74,167,29,75,2);
+    lake(162,81,diffuse_water,0);
+    bank(0,86,161,21,59);bank(1,109,159,20,63);
+    bridge(111+wind/2,168,65,24);
+    hall(196,146,30,14,0);
+    // White flower clusters light up along the tips of the old trees.
+    for(int j=0;j<15;j++){
+        int x=j<10?roll(66):177+roll(63),y=(j<10?153:155)+trem(2);
+        int h=16+roll(38)+(j==0?42:0),lean=trem(10);
+        stroke(x,y,x+lean,y-h,2,0,21);
+        for(int i=0;i<7;i++){
+            int a=x+lean+trem(21),b=y-h+trem(12);
+            line(x+lean/2,y-h/2,a,b,35);
+            for(int n=0;n<16;n++){
+                int u=a+trem(9),v=b+trem(6);
+                dot(u,v,1+roll(3),roll(10)<4+s?165+roll(27):230+roll(18));
+                if(roll(9)==0)dot(u,v,1,201+roll(8));
+            }
+        }
+    }
+    bank(0,73,162,11,51);bank(1,72,161,10,48);
+    skiff(62+season*24,190,15,0,0);
+    bank(0,119,239,38,25);bank(1,91,237,42,21);
+    reeds(1,16);reeds(0,26);
+    flock(120+wind,75,3,1,48);
+}
+static void drifting(int t){
+    if(subject==11){
+        for(int i=0;i<8;i++){
+            int x=149+wind+(i<4?-1:1)*(3+i%4);
+            int y=134-i%4*15;
+            if(i%4>season)continue;
+            speck(x,y,203+wave(3*t+47*i)/14);
+        }
+    }else if(subject==12){
+        for(int i=0;i<16;i++){
+            int x=(2*t+air+37*i)%270-24,y=151+(i*31)%59+wave(3*t+79*i)/25;
+            span(x,x+3+i%8,y,149+wave(2*t+i*53)/5);
+        }
+    }else{
+        for(int i=0;i<24;i++){
+            int u=t+air+51*i,x=(u+13*i)%275-14+wave(4*u)/6,y=(u*2/3+79*i)%211;
+            int c=i%5?190:209;
+            speck(x,y,c);speck(x+1,y+wave(7*u)/46,c);speck(x,y+1,c);
+        }
+    }
+}
 static void landscape(int id,int k,int s){
     int x=wind;
     switch(id){
@@ -1316,6 +1452,9 @@ static void landscape(int id,int k,int s){
         skiff(50+29*k,171,12,1,0);
         bank(1,79,198,30,26);pine(219,179,55,-16,23);
         flock(34+x,99-s*6,5,1,35);break;
+    case 11:temple(s);break;
+    case 12:westward(s);break;
+    case 13:spring(s);break;
     default:cliffs(s);break;
     }
 }
@@ -1337,12 +1476,13 @@ uint8_t *ink_motion(uint32_t tick){
         banner(194,131,14,t*10+41);break;
     case 8:breeze(t);break;
     case 10:storm(t);break;
+    case 11:case 12:case 13:drifting(t);break;
     }
     moving=0;
     return paper;
 }
 uint8_t *ink_draw(int id,int stage,uint32_t seed){
-    id=bound(id,0,10);season=bound(stage,0,4);
+    id=bound(id,0,13);season=bound(stage,0,4);
     clear_motion();subject=id;flight.n=0;
     flipped=(seed&1u)==0;
     uint32_t key=seed^(0x9e3779b9u*(unsigned)(id+1));

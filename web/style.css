@@ -382,7 +382,7 @@ summary small{margin-left:auto;text-align:right;font-size:13px;font-weight:400;c
 /* Language and title selection */
 #language{font:500 13px Inter,sans-serif;letter-spacing:.03em;min-height:32px;min-width:45px;padding:4px 9px;border-radius:20px;border:1px solid #b5c3b6;color:var(--jade)}
 #language:hover{background:#e2ebe2}
-#origins{grid-template-columns:repeat(11,minmax(0,1fr));gap:4px}
+#origins{grid-template-columns:repeat(7,minmax(0,1fr));gap:4px}
 #origins button{white-space:normal;text-wrap:balance;font-size:14px;line-height:1.24;min-height:44px;padding:4px;align-self:stretch}
 #origins button:first-child{grid-row:auto}
 #origins button[aria-pressed=true]{color:#fff;background:var(--jade);border-color:var(--jade)}
@@ -404,8 +404,7 @@ html:lang(en) :is(#weave,#palette,#chapters) button{font-family:Inter,sans-serif
 #progress{width:175px}
 .channel .choice select{letter-spacing:-.01em}
 @media(max-width:1180px){
- #origins{grid-template-columns:.7fr repeat(5,minmax(0,1fr))}
- #origins button:first-child{grid-row:span 2}
+ #origins{grid-template-columns:repeat(7,minmax(0,1fr))}
  #reference:not([hidden]){grid-template-columns:1fr 1fr}
  #reading{grid-column:1/-1}
  .faithful{grid-column:2}
@@ -430,11 +429,12 @@ html:lang(en) :is(#weave,#palette,#chapters) button{font-family:Inter,sans-serif
  .originRow{display:grid;grid-template-columns:repeat(10,minmax(0,1fr));gap:3px}
  #borrowTitle{grid-column:1/7}
  #folio{grid-area:1/9/2/11;justify-self:end}
- #origins{display:contents}
- #origins button{grid-column:span 5;font-size:14px;min-height:38px}
- #origins button:first-child{grid-area:1/7/2/9;min-height:32px}
+ #origins{display:grid;grid-column:1/-1;grid-template-columns:repeat(2,minmax(0,1fr))}
+ html:lang(zh) #origins{grid-template-columns:repeat(4,minmax(0,1fr))}
+ #origins button{grid-column:auto;font-size:14px;min-height:38px}
+ #origins button:first-child{grid-area:auto;min-height:38px}
  html:lang(zh) #origins button{padding:1px;font-size:clamp(12px,3.55vw,16px)}
- html:lang(zh) #origins button:not(:first-child){grid-column:span 2}
+ html:lang(zh) #origins button:nth-last-child(-n+2){grid-column:span 2}
  #jump{display:flex}
 }
 @media(max-width:510px){

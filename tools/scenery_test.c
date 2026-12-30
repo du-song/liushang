@@ -56,7 +56,7 @@ int main(void){
     int high=0,peak=0;
     uint32_t seed=0x534f4e47u;
     for(int pass=0;pass<8;pass++){
-        for(int id=0;id<11;id++)for(int k=0;k<5;k++){
+        for(int id=0;id<14;id++)for(int k=0;k<5;k++){
             ink_draw(id,k,seed);
             check_seal(!pass&&!id&&!k);
             memcpy(first,paper,sizeof first);
@@ -86,6 +86,6 @@ int main(void){
         }
         seed=seed*1664525u+1013904223u;
     }
-    printf("Motion: 440 scenes, peak %d / %d saved tiles, %d / %d rain pixels, stable seal, no trails\n",high,tile_limit,peak,trace_limit);
+    printf("Motion: 560 scenes, peak %d / %d saved tiles, %d / %d rain pixels, stable seal, no trails\n",high,tile_limit,peak,trace_limit);
     return 0;
 }

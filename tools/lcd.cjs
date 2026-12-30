@@ -33,6 +33,7 @@ function png(frames){
   chunk('IHDR',Buffer.concat([u32(width),u32(240),Buffer.from([8,2,0,0,0])])),
   chunk('IDAT',zlib.deflateSync(pixels)),chunk('IEND',Buffer.alloc(0))])
 }
+fs.writeFileSync('.build/three.png',png([11,12,13].map(id=>frame(id,true))))
 fs.writeFileSync('.build/river.png',png([frame(7,true)]))
 fs.writeFileSync('.build/screens.png',png([frame(0,false),frame(1,true),frame(3,true),frame(10,true)]))
 

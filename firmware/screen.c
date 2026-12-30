@@ -9,7 +9,7 @@ static const uint16_t washes[][5]={
     {0xefbd, 0x4391, 0x4351, 0x3b30, 0x1147}
 };
 #include "font.h"
-static const char *const ls_titles[]={"曲水流觞","梅花三弄","渔樵问答","平沙落雁","良宵引","箕山秋月","秋塞吟","流水","酒狂","潇湘水云","广陵散"};
+static const char *const ls_titles[]={"曲水流觞","梅花三弄","渔樵问答","平沙落雁","良宵引","箕山秋月","秋塞吟","流水","酒狂","潇湘水云","广陵散","普庵咒","阳关三叠","阳春白雪"};
 static const char *const ls_styles[]={"弦歌","长吟","击节"};
 static const char *const ls_labels[]={"守意","疏密","变化","技法"};
 static const char *const ls_instruments[54]={
@@ -27,7 +27,7 @@ static const char *ls_part_name(const LS_Take *c,int t){
 }
 static const char *const ls_stages[]={"引子","呈示","变奏","高潮","回归"};
 static const char *const ls_amb[]={"无","雨声","泉水","竹林"};
-static const int ls_colors[]={0,1,0,3,3,1,2,0,2,3,3};
+static const int ls_colors[]={0,1,0,3,3,1,2,0,2,3,3,3,2,0};
 static uint16_t *ls_px;
 static int ls_top;
 static void ls_box(int x,int y,int w,int h,uint16_t color){

@@ -35,7 +35,7 @@ static void record(uint32_t mode,uint32_t seed,int quiet){
 }
 int main(void){
     (void)st_load;(void)st_save;
-    uint32_t first=ls_mode(0,0,1),next=ls_mode(10,2,0);
+    uint32_t first=ls_mode(0,0,1),next=ls_mode(13,2,0);
     memset(nor,255,sizeof nor);ls_scan();assert(!ls_store.last.mode);
     ls_remember(first,194,1,0);ls_remember(next,0,1,500);
     ls_remember(next,0,1,1099);assert(!writes);
