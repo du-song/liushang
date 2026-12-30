@@ -53,9 +53,32 @@ a{color:inherit;text-underline-offset:3px}
  footer{margin-top:24px;padding-top:12px}#play{min-width:113px;min-height:50px}
 }
 @media(max-width:360px){h1{font-size:30px}.meta{margin-top:10px}.buttons button{padding:0 4px}}
+.options{display:flex;align-items:center;gap:clamp(8px,2vw,20px)}
+#lang{font-size:13px;font-weight:600;min-height:38px;min-width:45px;border:1px solid #17393642;border-radius:22px}
+#lang:hover{background:#17393609}
+:lang(en) h1{font:600 clamp(32px,4vw,44px)/1.12 Georgia,serif;letter-spacing:-.025em;text-wrap:balance}
+:lang(en) .titles,:lang(en) .buttons button{letter-spacing:0}
+:lang(en) .titles{font-size:clamp(11px,1.35vw,13px)}
+:lang(en) .buttons button{gap:5px;padding:0 4px;font-size:14px}
+:lang(en) #play{min-width:108px}
+@media(max-width:800px){
+ :lang(en) #play{min-width:96px}
+ :lang(en) .buttons button{padding:0 3px}
+}
+@media(max-width:720px){
+ :lang(en) .meta{float:none;margin-top:0}
+ :lang(en) h1{font-size:clamp(27px,8vw,34px);margin:5px 0 8px}
+ :lang(en) .titles{font-size:clamp(11px,3vw,13px)}
+}
+@media(max-width:365px){
+ .brand{font-size:20px}.seal{margin-right:6px;font-size:14px}
+ #seed{font-size:12px;letter-spacing:.03em}
+ :lang(en) .buttons button{font-size:13px}
+ :lang(en) #play{min-width:84px}
+}
 </style>
 <main>
-<header><div class="brand"><span class="seal">流觞</span>Liushang</div><span id="seed"></span></header>
+<header><div class="brand"><span class="seal">流觞</span>Liushang</div><div class="options"><span id="seed"></span><button type="button" id="lang">EN</button></div></header>
 <section id="music" hidden>
 <figure><canvas id="art" width="240" height="240" aria-label="流觞山水"></canvas></figure>
 <article>
@@ -63,20 +86,20 @@ a{color:inherit;text-underline-offset:3px}
 <h1 id="title"></h1>
 <p id="instruments"></p>
 <div id="track" role="progressbar" aria-label="演奏进度" aria-valuemin="0" aria-valuemax="100">
-<div class="titles"><span>引子</span><span>呈示</span><span>变奏</span><span>高潮</span><span>回归</span></div>
+<div class="titles"><span data-en="Intro">引子</span><span data-en="Theme">呈示</span><span data-en="Variation">变奏</span><span data-en="Climax">高潮</span><span data-en="Return">回归</span></div>
 <div id="bars"><i></i><i></i><i></i><i></i><i></i></div>
 </div>
 <div class="buttons">
-<button id="restart" aria-label="从头播放" title="从头播放"><svg viewBox="0 0 24 24"><path d="M3.5 10A8.5 8.5 0 1 1 6 18M3.5 4v6h6"/></svg>重听</button>
+<button id="restart" aria-label="从头播放" title="从头播放"><svg viewBox="0 0 24 24"><path d="M3.5 10A8.5 8.5 0 1 1 6 18M3.5 4v6h6"/></svg><span data-en="Restart">重听</span></button>
 <button id="play" aria-pressed="false"><svg viewBox="0 0 24 24"><path class="triangle" d="M6 3L21 12 6 21Z"/><path class="pause" d="M6 4h4v16H6zM14 4h4v16h-4z"/></svg><span id="label">播放</span></button>
-<button id="share"><svg viewBox="0 0 24 24"><path d="M12 15V2m-4 4 4-4 4 4M6 10H4v11h16V10h-2"/></svg>分享</button>
+<button id="share"><svg viewBox="0 0 24 24"><path d="M12 15V2m-4 4 4-4 4 4M6 10H4v11h16V10h-2"/></svg><span data-en="Share">分享</span></button>
 </div>
 <div id="notice" role="status"></div>
 </article>
 </section>
 <p id="error" role="alert" hidden></p>
-<noscript>请在浏览器开启 JavaScript 后播放。</noscript>
-<footer><span>FM-1 · 流觞</span><a href="./Liushang-source.zip" download>AGPLv3 · 源码与许可</a></footer>
+<noscript>请在浏览器开启 JavaScript 后播放。 Enable JavaScript to listen.</noscript>
+<footer><span data-en="FM-1 · Liushang">FM-1 · 流觞</span><a href="./Liushang-source.zip" download data-en="AGPLv3 · Source and licenses">AGPLv3 · 源码与许可</a></footer>
 </main>
 <script id="audio">AUDIO_JS</script>
 <script>const bytes='WASM_DATA';LISTEN_JS</script>

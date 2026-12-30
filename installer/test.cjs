@@ -2,10 +2,10 @@
 // Run the actual bundled page against a local Web MIDI double. No USB access.
 const assert=require('node:assert/strict'),fs=require('node:fs'),vm=require('node:vm')
 const page=fs.readFileSync('dist/Liushang-Install.html','utf8')
-const guide=page.split('id="guide">')[1].split('</main>')[0]
+const guide=page.split('id="guide"')[1].split('</main>')[0]
 for(const key of ['PLAY','MASTER','PRESETS','SELECT','REC','EDIT','ARP','SEQ','HOME','ALGORITHM',
                   'ENV','K1–K4','GLO','LFO','SCL','FX','OCT','白键','黑键 1–5','黑键 6–11','SAVE'])
- assert(guide.includes('<dt>'+key),key+' missing from panel guide')
+ assert(guide.includes('>'+key),key+' missing from panel guide')
 assert(guide.includes('二维码')&&!guide.includes('循环'))
 assert(guide.includes('弦歌、长吟、击节')&&page.includes('切回丝竹 SZ53'))
 assert.match(guide,/EDIT.+调音量.+换乐器/)
@@ -15,14 +15,15 @@ assert.match(guide,/HOME.+全画.+速查.+长按切换中英文/)
 assert(guide.includes('拂弦')&&guide.includes('静音')&&guide.includes('恢复合奏'))
 const firmware=fs.readFileSync('dist/liushang-ls09.fwsc')
 const ls='FM-1_76830009', sz='FM-1_89640053', loader='ota-FM-1_900'
-function rig(identity=sz,after=ls){
- const items={},el=id=>items[id]??={click(){this.clicked=true}}
+function rig(identity=sz,after=ls,languages=['zh-CN'],storage){
+ const items={},el=id=>items[id]??={click(){this.clicked=true},setAttribute(k,v){this[k]=v}}
  const input={name:'Felucca',state:'connected',async open(){}},output={...input}
  const midi={inputs:new Map([[1,input]]),outputs:new Map([[2,output]])}
- const doc={getElementById:el,querySelector:el,createElement:el}
+ const labels=[...page.matchAll(/data-en="([^"]*)">([^<]+)</g)].map(m=>({dataset:{en:m[1]},textContent:m[2]}))
+ const doc={documentElement:{},getElementById:el,querySelector:el,createElement:el,querySelectorAll:()=>labels}
  const errors=[]
  const context=vm.createContext({console,crypto,TextEncoder,Blob,URL,atob,btoa,document:doc,
-   navigator:{requestMIDIAccess:async()=>midi},window:{isSecureContext:true},clearTimeout,
+   navigator:{languages,requestMIDIAccess:async()=>midi},window:{isSecureContext:true,addEventListener(){}},localStorage:storage,clearTimeout,
    setTimeout:(f,ms)=>setTimeout(f,ms===30000?1:Math.min(5,ms))})
  vm.runInContext(page.match(/<script>([\s\S]+)<\/script>/)[1]+
    '\nObject.assign(globalThis,{lsBytes,pack7,unpack7,bkCrc,bkU32,bkPack,logicalImage,readBackup})',context)
@@ -82,13 +83,46 @@ function rig(identity=sz,after=ls){
  const choose=async file=>{
     el('file').files=[{size:file.length,arrayBuffer:()=>Uint8Array.from(file).buffer}]
     await el('file').onchange()
-    if(el('state').textContent.includes('官方 SZ53 文件校验通过'))image=context.logicalImage(file)
+    if(/官方 SZ53 文件校验通过|SZ53 verified/.test(el('state').textContent))image=context.logicalImage(file)
  }
  const go=async()=>{await el('go').onclick();if(errors.length)throw errors[0]}
  const confirm=async()=>{el('ack').checked=true;el('ack').onchange();await go()}
- return {go,confirm,choose,el,context,midi,input,output,get upgrades(){return upgrades},get reads(){return reads}}
+ return {go,confirm,choose,el,context,midi,input,output,labels,get upgrades(){return upgrades},get reads(){return reads}}
 }
 async function main(){
+ const storage={value:null,getItem(){return this.value},setItem(k,v){this.value=v},removeItem(){this.value=null}}
+ const en=rig(sz,ls,['fr','en-GB','zh-Hant'],storage)
+ assert.equal(en.context.document.documentElement.lang,'en')
+ assert(en.labels.some(x=>x.textContent==='Quick guide'))
+ assert(en.labels.length>=34&&en.labels.every(x=>!/[一-鿿]/.test(x.textContent)))
+ assert.equal(en.el('go').textContent,'Connect FM-1')
+ await en.go()
+ assert.equal(en.el('go').textContent,'Download backup')
+ en.el('lang').onclick()
+ assert.equal(en.el('go').textContent,'备份到本机')
+ assert.equal(storage.value,'zh')
+ assert.equal(rig(sz,ls,['en'],storage).el('go').textContent,'连接 FM-1')
+ await en.go()
+ en.el('lang').onclick()
+ assert.equal(en.el('go').textContent,'Install Liushang LS09')
+ assert.match(en.el('note').textContent,/backup downloaded/)
+ assert.equal(en.upgrades,0);assert(en.el('go').disabled)
+ await en.confirm()
+ assert.equal(en.upgrades,2)
+ assert.match(en.el('state').textContent,/verified FM-1_76830009/)
+ const auto=rig(ls,ls,['zh-Hant-HK','en'])
+ await auto.go();auto.el('lang').onclick()
+ assert.equal(auto.el('go').textContent,'Reinstall Liushang LS09')
+ assert.match(auto.el('note').textContent,/saved takes/)
+ assert.equal(auto.upgrades,0)
+ const invalid=rig(ls,sz,['ja'])
+ await invalid.choose(Buffer.alloc(12));assert.match(invalid.el('state').textContent,/Select the official/)
+ if(process.env.SZ53_PACKAGE){
+   await invalid.choose(fs.readFileSync(process.env.SZ53_PACKAGE));await invalid.go()
+   assert.equal(invalid.el('go').textContent,'Install SiZhu SZ53')
+   assert.equal(invalid.upgrades,0)
+ }
+ console.log('Installer: locale order, storage, live language change, backup, confirmation and readback OK')
  const d=rig()
  await d.go()
  assert.match(d.el('go').textContent,/备份/)

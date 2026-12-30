@@ -14,6 +14,7 @@ sim: web
 	bash tools/sim.sh
 
 test: sim
+	python3 tools/voices_test.py
 	$(CC) -std=c99 -O2 -Wall -Wextra -Werror tools/scenery_test.c -o .build/scenery-test
 	.build/scenery-test
 	$(CC) -std=c11 -O2 -Wall -Wextra -Werror -Iupstream/src/firmware tools/resume_test.c -o .build/resume-test

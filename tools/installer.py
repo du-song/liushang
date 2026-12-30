@@ -19,7 +19,7 @@ for key, value in {
     'LIBRARIES':libs,
     'PACKAGE':b64encode(fw.read_bytes()).decode(),
     'SHA':digest,
-    'APP':(src/'app.js').read_text(),
+    'APP':(root/'sim/language.js').read_text()+'\n'+(src/'app.js').read_text(),
     'SEAL':b64encode((root/'.build/seal.png').read_bytes()).decode(),
     'ART':b64encode((root/'.build/river.png').read_bytes()).decode()
 }.items():

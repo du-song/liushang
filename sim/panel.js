@@ -98,7 +98,10 @@ function paint(data){
  link.hidden=!data.url
  canvas.classList.toggle('qr',!!data.url)
  if(data.url){
-  const target=globalThis.location?.protocol==='file:'?'./l.html'+data.url.slice(data.url.indexOf('#')):data.url
+  // The preview and offline bundle ship a sibling player. Keep the device QR unchanged.
+  const here=globalThis.location
+  const bundled=here?.protocol==='file:'||here?.hostname?.endsWith('.chatgpt.site')
+  const target=bundled?'./l.html'+data.url.slice(data.url.indexOf('#')):data.url
   if(link.getAttribute('href')!==target)link.setAttribute('href',target)
  }else if(link.href)link.removeAttribute('href')
  if(data.saved){

@@ -19,4 +19,6 @@
 
 [下载 FM-1 安装页 · LS09](https://github.com/du-song/fm1-liushang/raw/refs/heads/main/dist/Liushang-Install.html)　用桌面 Chrome 或 Edge 打开，先备份再安装。已有 LS09 可选「重新安装」。新格式无法读取旧收藏，请先记下要保留的设置。**开发版，尚未实机验证。**
 
+安装页和扫码播放页自动选择中文或英文，右上角可手动切换。
+
 [编曲与试听要点](docs/arrangement.md) · [演奏与构建](docs/firmware.md) · [Web 版说明](web/README.md) · [AGPL-3.0-only](LICENSE) · [第三方许可](vendor/README.md)

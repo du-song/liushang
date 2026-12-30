@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 // Wire layout 1. Each title and each instrument has its own byte. IDs are
-// permanent and do not refer to menu positions. Multi-byte fields are LE.
+// permanent Liushang IDs. Resolve voices via voices.json only at the DSP
+// boundary. Multi-byte fields are LE.
 #pragma once
 #include "startup.h"
 enum { LS_LAYOUT=1, LS_RENDERER=1 };

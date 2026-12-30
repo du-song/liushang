@@ -3,7 +3,7 @@ const assert=require('node:assert/strict'),fs=require('fs'),vm=require('vm')
 const html=fs.readFileSync(process.argv[2]||'Liushang-FM1.html','utf8')
 const [sound,script]=Array.from(html.matchAll(/<script[^>]*>([\s\S]*?)<\/script>/g),m=>m[1])
 const storage=new Map()
-async function panel(){
+async function panel(location={protocol:'file:'}){
  const els=[],ids=new Map(),listeners={}
  let processor
  function el(){
@@ -21,7 +21,7 @@ async function panel(){
  }
  query('#audio').textContent=sound
  const doc={querySelector:query,querySelectorAll:k=>els.filter(e=>'.'+e.className?.split(' ')[0]===k),createElement:el,addEventListener:(k,v)=>listeners[k]=v}
- const ctx=vm.createContext({location:{protocol:'file:'},crypto,atob,WebAssembly,console,document:doc,window:{addEventListener(){}},matchMedia:()=>({matches:false}),TextDecoder,
+ const ctx=vm.createContext({location,crypto,atob,WebAssembly,console,document:doc,window:{addEventListener(){}},matchMedia:()=>({matches:false}),TextDecoder,
   localStorage:{getItem:k=>storage.get(k)||null,setItem:(k,v)=>storage.set(k,v)},
   AudioContext:class{sampleRate=44100;async resume(){}createScriptProcessor(){processor={connect(){}};return processor}}
  })
@@ -36,6 +36,11 @@ async function panel(){
  return {key,tap,block,query,st:ctx.st,lit:k=>query('#p'+k).classList.contains('lit')}
 }
 ;(async()=>{
+ for(const hostname of ['liushang-folio.swivel-5279.chatgpt.site','sizhu.org']){
+  const preview=await panel({protocol:'https:',hostname})
+  await preview.tap('q')
+  assert(preview.query('#share').href.startsWith(hostname==='sizhu.org'?'https://sizhu.org/l#':'./l.html#'))
+ }
  const keyboard=await panel()
  const initial=keyboard.st()[20]
  assert.equal(keyboard.query('html').lang,'zh-Hans')

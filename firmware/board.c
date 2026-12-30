@@ -11,14 +11,16 @@ static void ls_space(int amount,int scene,int level){
     for(int t=0;t<4;t++)trk[t].p[P_REV]=amount;
     am_scene=scene;am_level=level;
 }
+#include "ls_voices.h"
 static void ls_patch(int t,int z,int pan){
     // The four tracks already own SiZhu memory. Only change the patch.
     // Match the sends used by both SiZhu's apply_preset_to and host_preset_values.
     static const uint8_t fx_default[]={0,24,28,36};
-    const preset_t *p=&ENGINES[ENGI_SIZHU]->presets[z];
+    int slot=ls_engine_slot[z];
+    const preset_t *p=&ENGINES[ENGI_SIZHU]->presets[slot];
     track_t *track=&trk[t];
     trk_all_off(track);
-    track->preset=z;
+    track->preset=slot;
     for(int i=0;i<8;i++)track->p[P_E0+i]=p->e[i];
     for(int i=0;i<4;i++){
         track->p[P_ATK+i]=p->env[i];

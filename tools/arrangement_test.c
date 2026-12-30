@@ -186,7 +186,28 @@ static void live_edits(void){
     }
     assert(changes==3&&ls.v.play);
 }
+static void readable_voices(void){
+    for(int pal=0;pal<3;pal++){
+        begin(0,pal,0);
+        LS_Take current=ls.v.now,out;
+        LS_Slot slot;
+        for(int part=0;part<4;part++){
+            const LS_Options *menu=ls_options(&current,part);
+            ls_pack(&slot,&current);
+            for(int n=0;n<menu->count;n++){
+                slot.bytes[18+part]=menu->patch[n];
+                assert(ls_read_slot(&out,&slot)&&out.patch[part]==menu->patch[n]);
+            }
+            for(int z=0;z<=255;z++){
+                slot.bytes[18+part]=z;
+                int expected=z<LS_VOICES&&((ls_readable[z]>>(4*pal+part))&1);
+                assert(ls_read_slot(&out,&slot)==expected);
+            }
+        }
+    }
+}
 int main(void){
+    readable_voices();
     for(int id=0;id<14;id++)for(int p=0;p<3;p++)for(unsigned i=0;i<8;i++){
         uint32_t seed=0x534f4e47u+i*8831u;
         uint32_t first=check(id,p,seed,-1);

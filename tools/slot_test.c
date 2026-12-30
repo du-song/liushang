@@ -11,6 +11,11 @@ int main(void){
         t.id=i;
         for(int j=0;j<4;j++)t.patch[j]=(i+67*j)&255;
         ls_pack(&s,&t);
+        if(i==0x45){
+            static const uint8_t l1r1[]={0x01,0x01,0x00,0x12,0x34,0x56,0x78,0x45,
+                0xa0,0xfa,0x64,0x40,0x6a,0xfc,0xff,0x24,0x01,0x10,0x45,0x88,0xcb,0x0e};
+            assert(sizeof s==sizeof l1r1&&!memcmp(s.bytes,l1r1,sizeof s));
+        }
         assert(s.bytes[7]==i&&!memcmp(t.patch,s.bytes+18,4));
         assert(ls_unpack(&u,&s)&&!memcmp(&t,&u,sizeof t));
     }

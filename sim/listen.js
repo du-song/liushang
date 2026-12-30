@@ -1,39 +1,79 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-// Shared takes use the firmware renderer. Never touch the simulator's local slots.
+// The common envelope survives layout changes. Each entry owns its decoder,
+// music engine, names and section boundaries. Never guess a newer renderer.
 const $=id=>document.getElementById(id)
-const names=TAKE_TITLES,cut=TAKE_CUTS
+const editions=new Map([
+ [1,{size:22,renderers:new Map([
+   [1,{wasm:bytes,titles:TAKE_TITLES,english:TAKE_ENGLISH,parts:TAKE_PARTS,cut:TAKE_CUTS}]
+ ])}]
+])
 const context=$('art').getContext('2d'),image=context.createImageData(240,240)
 const panels=Array.from(document.querySelectorAll('.titles span')),bars=Array.from(document.querySelectorAll('#bars i'))
-let moduleData,take,ac,node,busy=false,playing=false,ended=false,first=true,session=0
+let moduleData,take,edition,info,ac,node,busy=false,playing=false,ended=false,session=0
+let errorMessage=null,noticeMessage=['','']
+const broken=['链接不完整或已损坏，请重新扫描流觞的二维码。','This link is incomplete or damaged. Scan the QR code again.']
 function decodeToken(token){
- if(!/^[A-Za-z0-9_-]{32}$/.test(token))return null
- const d=Uint8Array.from(atob(token.replace(/-/g,'+').replace(/_/g,'/')),x=>x.charCodeAt(0))
+ // Version 5-M fits 84 URL bytes, including the 20-byte HTTPS prefix.
+ if(!/^[A-Za-z0-9_-]{7,64}$/.test(token)||token.length%4===1)return {error:broken}
+ const base64=token.replace(/-/g,'+').replace(/_/g,'/')
+ const raw=atob(base64)
+ if(btoa(raw).replace(/=+$/,'')!==base64)return {error:broken}
+ const d=Uint8Array.from(raw,x=>x.charCodeAt(0))
+ const payload=d.subarray(0,-2)
  let crc=65535
- for(const b of d.subarray(0,22)){
+ for(const b of payload){
   crc^=b<<8
   for(let j=0;j<8;j++)crc=((crc<<1)^(crc&32768?0x1021:0))&65535
  }
- if(crc!==(d[22]<<8|d[23]))return null
- return d.slice(0,22)
+ if(crc!==(d[d.length-2]<<8|d[d.length-1]))return {error:broken}
+ const layout=editions.get(payload[0])
+ const version=payload[1]|payload[2]<<8
+ if(layout&&payload.length!==layout.size)return {error:broken}
+ const selected=layout?.renderers.get(version)
+ if(!selected){
+  const id='L'+payload[0]+' / R'+version
+  return {error:['播放器暂不支持 '+id+'。请保留完整链接，稍后用兼容版本打开。',
+   'This player does not support '+id+'. Keep the full link for a compatible player.']}
+ }
+ return {edition:selected,take:payload}
 }
 function setPlaying(value){
  playing=value
  $('play').setAttribute('aria-pressed',String(value))
- $('label').textContent=value?'暂停':ended?'重播':'播放'
+ $('label').textContent=value?L('暂停','Pause'):ended?L('重播','Replay'):L('播放','Play')
+}
+function notify(message){
+ noticeMessage=message
+ $('notice').textContent=L(...message)
+}
+function translatePlayer(){
+ document.title=L('流觞 · 扫码播放','Liushang · QR player')
+ $('art').setAttribute('aria-label',L('流觞山水','Liushang landscape'))
+ $('track').setAttribute('aria-label',L('演奏进度','Playback progress'))
+ $('restart').title=L('从头播放','Play from the beginning')
+ $('restart').setAttribute('aria-label',$('restart').title)
+ setPlaying(playing)
+ notify(noticeMessage)
+ if(errorMessage)$('error').textContent=L(...errorMessage)
+ if(!info)return
+ const {state:s,parts}=info
+ const title=L(edition.titles,edition.english)[s[2]]
+ $('title').textContent=title
+ document.title=title+' · '+L('流觞','Liushang')
+ $('style').textContent=L(['弦歌','长吟','击节'],['Cantabile','Drone','Pulse'])[s[6]]
+ const band=parts.map((name,i)=>L(name,edition.parts[name])+(s[14]>>i&1?L('（静音）',' (muted)'):''))
+ $('instruments').textContent=band.join(' · ')
 }
 function paint({state:s,lcd,names:parts}){
- if(first){
-  first=false
-  $('title').textContent=names[s[2]]
-  document.title=names[s[2]]+' · 流觞'
-  $('seed').textContent=(s[4]>>>0).toString(36).toUpperCase().padStart(7,'0')
-  $('style').textContent=['弦歌','长吟','击节'][s[6]]
-  $('tempo').textContent=s[5]+' BPM'
+ if(!info){
   const decoder=new TextDecoder()
-  const band=parts.slice(0,s[7]).map((name,i)=>decoder.decode(name)+(s[14]>>i&1?'（静音）':''))
-  $('instruments').textContent=band.join(' · ')
+  info={state:s,parts:parts.slice(0,s[7]).map(name=>decoder.decode(name))}
+  $('seed').textContent=(s[4]>>>0).toString(36).toUpperCase().padStart(7,'0')
+  $('tempo').textContent=s[5]+' BPM'
+  translatePlayer()
   $('music').hidden=false
  }
+ const {cut}=edition
  for(let i=0;i<lcd.length;i++){
   const c=lcd[i],j=i*4
   image.data[j]=(c>>11)*255/31;image.data[j+1]=(c>>5&63)*255/63
@@ -52,19 +92,25 @@ function paint({state:s,lcd,names:parts}){
   setTimeout(()=>{if(last===session&&ended&&ac)ac.suspend().catch(()=>{})},3000)
  }
 }
-function showError(text){
- $('music').hidden=true;$('error').hidden=false;$('error').textContent=text
+function showError(labels){
+ errorMessage=labels
+ $('music').hidden=true;$('error').hidden=false;$('error').textContent=L(...labels)
 }
 function init(){
- if(!location.hash)return showError('在流觞上按 ARP，扫描屏幕上的二维码，即可在这里听到那一版演绎。')
- take=decodeToken(location.hash.slice(1))
- if(!take)return showError('链接不完整或已损坏，请重新扫描流觞的二维码。')
- if(take[0]!==1||take[1]!==1||take[2]!==0)return showError('此链接需要其他版本的流觞播放器。请保留完整链接。')
+ bindLanguage(translatePlayer)
+ if(!location.hash)return showError(['在流觞上按 ARP，扫描屏幕上的二维码，即可在这里听到那一版演绎。',
+   'Press ARP on Liushang and scan the QR code on the display to listen to that take.'])
+ const decoded=decodeToken(location.hash.slice(1))
+ if(decoded.error)return showError(decoded.error)
+ edition=decoded.edition
+ take=decoded.take
  try{
-  moduleData=new WebAssembly.Module(Uint8Array.from(atob(bytes),x=>x.charCodeAt(0)))
+  moduleData=new WebAssembly.Module(Uint8Array.from(atob(edition.wasm),x=>x.charCodeAt(0)))
   synth(moduleData,0,paint,0,null,take).frame()
  }catch(e){
-  showError(e.message==='Unsupported take'?'这份演绎的参数无效，请重新扫码。':'浏览器无法载入播放器，请用新版 Safari 或 Chrome 打开。')
+  showError(e.message==='Unsupported take'?
+   ['这份演绎的参数无效，请重新扫码。','This take has invalid settings. Scan its QR code again.']:
+   ['浏览器无法载入播放器，请用新版 Safari 或 Chrome 打开。','The player could not load. Try the latest Safari or Chrome.'])
  }
 }
 function discard(){
@@ -95,7 +141,7 @@ async function start(){
     node.port.postMessage([1,10,1]);node.port.postMessage([1,10,0])
     node.onprocessorerror=()=>{
      if(current!==session)return
-     worklet=false;discard();setPlaying(false);$('notice').textContent='音频已中断，请再点一次播放。'
+     worklet=false;discard();setPlaying(false);notify(['音频已中断，请再点一次播放。', 'Audio was interrupted. Press Play to try again.'])
     }
    }catch{worklet=false;node=null}
   }
@@ -112,13 +158,13 @@ async function start(){
 }
 async function toggle(restart=false){
  if(busy||$('music').hidden)return
- busy=true;$('notice').textContent=''
+ busy=true;notify(['', ''])
  try{
   if(restart||ended)discard()
   if(!restart&&playing&&ac?.state==='running'){await ac.suspend();setPlaying(false)}
   else await start()
  }catch{
-  discard();setPlaying(false);$('notice').textContent='无法启动音频，请在 Safari 或 Chrome 中重试。'
+  discard();setPlaying(false);notify(['无法启动音频，请在 Safari 或 Chrome 中重试。', 'Could not start audio. Try Safari or Chrome.'])
  }finally{busy=false}
 }
 $('play').onclick=()=>toggle()
@@ -127,8 +173,8 @@ $('share').onclick=async()=>{
  const url=location.protocol==='file:'?'https://sizhu.org/l'+location.hash:location.href
  try{
   if(navigator.share){await navigator.share({title:document.title,url});return}
-  await navigator.clipboard.writeText(url);$('notice').textContent='已复制播放链接'
- }catch(e){if(e.name!=='AbortError')prompt('复制播放链接',url)}
+  await navigator.clipboard.writeText(url);notify(['已复制播放链接', 'Listening link copied'])
+ }catch(e){if(e.name!=='AbortError')prompt(L('复制播放链接','Copy listening link'),url)}
 }
 addEventListener('hashchange',()=>location.reload())
 addEventListener('pagehide',()=>{discard();setPlaying(false);if(ac){ac.close().catch(()=>{});ac=null;worklet=false}})

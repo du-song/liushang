@@ -7,6 +7,8 @@ typedef struct { uint8_t a,b,key,velocity; } LS_Note;
 typedef struct { uint16_t index; uint8_t length,count,lead; } LS_Line;
 #include "score.h"
 #include "slot.h"
+#include "ls_voices.h"
+_Static_assert(LS_VOICES==sizeof ls_range/sizeof *ls_range,"voice ranges out of sync");
 
 enum { L_FX, L_SCL, L_ENV, L_LFO, L_EDIT, L_GLO, L_HOME, L_SAVE, L_ARP,
        L_SEQ, L_PLAY, L_REC, L_DOWN, L_UP };
@@ -83,7 +85,7 @@ static const LS_Options *ls_options(const LS_Take *c,int part){
 static int ls_option_index(const LS_Take *c,int part){
     const LS_Options *list=ls_options(c,part);
     for(int i=0;i<list->count;i++)if(list->patch[i]==c->patch[part])return i;
-    return 0;
+    return -1; // A saved voice may no longer appear in this menu.
 }
 static int ls_fit(int k,int patch){
     const uint8_t *r=ls_range[patch];
@@ -257,7 +259,10 @@ static void ls_choose_part(int t,int delta){
     LS_View *v=&ls.v;
     LS_Take *c=&v->now;
     const LS_Options *list=ls_options(c,t);
-    int z=list->patch[ls_wrap(ls_option_index(c,t)+delta,list->count)];
+    int at=ls_option_index(c,t);
+    // From an archived voice, one detent enters the first or last live option.
+    if(at<0&&delta<0)at=0;
+    int z=list->patch[ls_wrap(at+delta,list->count)];
     if(z==c->patch[t])return;
     ls_quiet(t);v->flash[t]=0;
     if(!t){
@@ -636,8 +641,9 @@ static void ls_button(int b,int down){
 static int ls_read_slot(LS_Take *c,const LS_Slot *slot){
     if(!ls_unpack(c,slot)||c->id>=14)return 0;
     for(int j=0;j<4;j++){
-        const LS_Options *options=ls_options(c,j);
-        if(c->patch[j]!=options->patch[ls_option_index(c,j)])return 0;
+        // Never derive the historical allowlist from the current EDIT menu.
+        unsigned z=c->patch[j];
+        if(z>=LS_VOICES||!(ls_readable[z]&(1u<<(c->palette*4+j))))return 0;
     }
     return 1;
 }

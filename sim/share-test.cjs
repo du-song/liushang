@@ -2,6 +2,8 @@
 // Verify the frame shown by ARP, then run the *bundled* mobile player with
 // an in-memory audio sink. No network, browser storage or FM-1 is required.
 const assert=require('node:assert/strict'),fs=require('node:fs'),vm=require('node:vm')
+const crypto=require('node:crypto')
+const fixtures=require('./qr-v1.json')
 const firmware=new WebAssembly.Module(fs.readFileSync('.build/panel.wasm'))
 const page=fs.readFileSync('.build/l.html','utf8')
 const [audio,js]=[...page.matchAll(/<script[^>]*>([\s\S]*?)<\/script>/g)].map(m=>m[1])
@@ -23,12 +25,13 @@ function protect(data){
  }
  return Buffer.concat([data,Buffer.from([crc>>8,crc&255])]).toString('base64url')
 }
-function listener(hash){
+function listener(hash,languages=['zh-CN'],storage){
+ const labels=[...page.matchAll(/data-en="([^"]*)">([^<]+)</g)].map(m=>({dataset:{en:m[1]},textContent:m[2]}))
  const el=()=>({hidden:true,textContent:'',classList:{toggle(){}},style:{setProperty(){}},setAttribute(){}})
- const controls=Object.fromEntries(['music','error','title','style','seed','tempo','art','play','restart','share','track','label','instruments','notice','audio'].map(k=>[k,el()]))
+ const controls=Object.fromEntries(['lang','music','error','title','style','seed','tempo','art','play','restart','share','track','label','instruments','notice','audio'].map(k=>[k,el()]))
  controls.audio.textContent=audio
  controls.art.getContext=()=>({createImageData:()=>({data:new Uint8ClampedArray(240*240*4)}),putImageData(){}})
- const document={getElementById:k=>controls[k],querySelectorAll:()=>Array.from({length:5},el)}
+ const document={documentElement:{},getElementById:k=>controls[k],querySelectorAll:sel=>sel==='[data-en]'?labels:Array.from({length:5},el)}
  let sink
  class AudioContext{
   sampleRate=44100
@@ -36,15 +39,60 @@ function listener(hash){
   suspend(){this.state='suspended'}
   createScriptProcessor(){return sink={connect(){},disconnect(){}}}
  }
- const ctx=vm.createContext({atob,TextDecoder,WebAssembly,document,location:{hash},AudioContext,addEventListener(){},setTimeout(){}})
+ const navigator={languages},events={}
+ const ctx=vm.createContext({atob,btoa,TextDecoder,WebAssembly,document,location:{hash},AudioContext,
+   window:{addEventListener:(name,action)=>events[name]=action},navigator,localStorage:storage,addEventListener(){},setTimeout(){}})
  vm.runInContext(audio+'\n'+js,ctx)
- return {controls,render(){
+ return {controls,labels,document,navigator,events,render(){
   const l=new Float32Array(1024),r=new Float32Array(1024)
   sink.onaudioprocess({outputBuffer:{getChannelData:i=>i?r:l}})
   return [l,r]
  }}
 }
+// Fixed vectors from the pre-localization L1/R1 player. Do not refresh them
+// just to make an incompatible engine pass. Sample the start of each section.
+function fingerprint(token){
+ const p=panel(0)
+ const data=Buffer.from(token,'base64url')
+ new Uint8Array(p.memory.buffer,p.slot_data(),22).set(data.subarray(0,22))
+ if(!p.open_take())throw Error('Invalid LS09 archive fixture')
+ // A decoded historical take must also re-encode to exactly the same URL.
+ tap(p,8);frame(p)
+ assert.equal(url(p),'https://sizhu.org/l#'+token)
+ tap(p,8)
+ const hash=crypto.createHash('sha256')
+ for(const key of [1,3,5,8,10]){
+  p.input(2,key,1);p.input(2,key,0)
+  p.input(1,10,1);p.input(1,10,0)
+  for(let i=0;i<80;i++)hash.update(new Uint8Array(p.memory.buffer,p.process_audio(),1024))
+  p.input(1,10,1);p.input(1,10,0)
+ }
+ return hash.digest('hex')
+}
 async function main(){
+ assert.equal(fixtures.length,42)
+ for(const {token,pcm} of fixtures){
+   assert.equal(fingerprint(token),pcm,'L1/R1 playback changed for '+token)
+ }
+ const testHash='#'+fixtures[0].token
+ const pref={value:null,getItem(){return this.value},setItem(k,v){this.value=v},removeItem(){this.value=null}}
+ const auto=listener(testHash,['ja','en-CA','zh'],pref)
+ assert.equal(auto.document.documentElement.lang,'en')
+ assert.equal(auto.controls.title.textContent,'Drifting Cups')
+ assert(auto.labels.some(el=>el.textContent==='Variation'))
+ auto.controls.lang.onclick()
+ assert.equal(auto.controls.title.textContent,'曲水流觞')
+ assert.equal(pref.value,'zh')
+ assert.equal(listener(testHash,['en'],pref).document.documentElement.lang,'zh-Hans')
+ auto.controls.lang.onclick();assert.equal(pref.value,null)
+ auto.navigator.languages=['zh-Hant-TW'];auto.events.languagechange()
+ assert.equal(auto.controls.title.textContent,'曲水流觞')
+ assert.equal(listener(testHash,['de']).document.documentElement.lang,'en')
+ assert.equal(listener(testHash,['zh-HK']).document.documentElement.lang,'zh-Hans')
+ const blank=listener('', ['en']).controls
+ assert.match(blank.error.textContent,/Press ARP/)
+ blank.lang.onclick();assert.match(blank.error.textContent,/二维码/)
+ console.log('Archived L1/R1 links: 42 byte-for-byte round trips, five-section PCM fingerprints and language preferences OK')
  const a=panel(42),b=panel(42)
  tap(a,10);tap(b,10);tap(a,8)
  const before=frame(a),frozen=url(a)
@@ -96,6 +144,12 @@ async function main(){
   assert.equal(controls.tempo.textContent,p.status(5)+' BPM')
   assert(controls.instruments.textContent.length)
   await controls.play.onclick();assert.equal(controls.label.textContent,'暂停')
+  controls.lang.onclick()
+  assert.equal(controls.label.textContent,'Pause')
+  assert.match(controls.instruments.textContent,/^[A-Za-z0-9 ()·.]+$/)
+  assert(!controls.instruments.textContent.includes('undefined'))
+  assert.match(controls.title.textContent,/^[A-Za-z &]+$/)
+  assert.equal(controls.seed.textContent,seed.toString(36).toUpperCase().padStart(7,'0'))
   tap(p,8);tap(p,10)
   for(let k=0;k<12;k++){
    const stereo=render()
@@ -104,9 +158,22 @@ async function main(){
     for(let n=0;n<256;n++)assert.equal(stereo[n&1][128*j+(n>>1)],Math.fround(samples[n]/32768*.66))
    }
   }
+  controls.lang.onclick()
   await controls.play.onclick();assert.equal(controls.label.textContent,'播放')
   await controls.restart.onclick();assert.equal(controls.label.textContent,'暂停')
  }
+ const futureLayout=Buffer.concat([Buffer.from(good),Buffer.from([1,2,3,4])])
+ futureLayout[0]=2
+ const futureRenderer=Buffer.from(good);futureRenderer.writeUInt16LE(513,1)
+ for(const [data,id] of [[futureLayout,'L2 / R1'],[futureRenderer,'L1 / R513']]){
+  const link='#'+protect(data),{controls}=listener(link,['en'])
+  assert(controls.music.hidden&&controls.error.textContent.includes(id))
+  controls.lang.onclick()
+  assert(controls.error.textContent.includes(id)&&controls.error.textContent.includes('不支持'))
+  const corrupt=link.slice(0,6)+(link[6]==='X'?'Y':'X')+link.slice(7)
+  assert.match(listener(corrupt,['en']).controls.error.textContent,/damaged/)
+ }
+ assert.match(listener('#'+protect(good.slice(0,-1)),['en']).controls.error.textContent,/damaged/)
  for(const bad of ['', '#short','#'+protect(good).slice(1)+'!', '#'+protect(good).replace(/^./,'_'),
                   '#'+protect(Buffer.from(good).fill(255,1,2)), '#'+protect(Buffer.from(good).fill(255,7,8))]){
   const {controls}=listener(bad)

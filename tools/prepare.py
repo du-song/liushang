@@ -3,6 +3,7 @@
 from hashlib import sha256
 from pathlib import Path
 import tarfile
+from voices import generate
 
 ROOT = Path(__file__).resolve().parents[1]
 ARCHIVES = {
@@ -18,3 +19,5 @@ for name, expected in ARCHIVES.items():
             if entry.isfile() and (ROOT / entry.name).resolve().is_relative_to(ROOT):
                 entry.mode = 0o644
                 tar.extract(entry, ROOT, filter='data')
+
+generate()
