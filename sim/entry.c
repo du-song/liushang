@@ -22,6 +22,8 @@ EX void input(int kind,int id,int value){
     if(kind==0)ls_turn(id,value);
     else if(kind==1)ls_button(id,value);
     else if(kind==2)ls_pad(id,value);
+    else if(kind==3)ls_opening_skip();
+    else if(kind==4&&value)ls_opening_start();
 }
 EX uint16_t *display(void){
     LS_Take *choice=ls.v.pick?&ls.book[ls.v.pick-1]:&ls.v.now;
@@ -29,6 +31,7 @@ EX uint16_t *display(void){
     for(int y=0;y<240;y+=16)ls_draw(&ls.v,choice,y,lcd+240*y,0);
     return lcd;
 }
+EX const char *part_name(unsigned t){return t<4?ls_part_name(&ls.v.now,t):"";}
 EX uint32_t status(int index){
     LS_View *v=&ls.v;
     switch(index){
@@ -43,6 +46,10 @@ EX uint32_t status(int index){
     case 16:return v->now.knob[1];case 17:return v->now.knob[2];
     case 18:return v->now.knob[3];case 19:return v->length;
     case 20:return ls_mode(v->now.id,v->now.palette,v->flow);
+    case 21:return v->opening;
+    case 22:return ls.live;
+    case 23:return ls.cascade;
+    case 24:case 25:case 26:case 27:return v->now.level[index-24];
     default:return 0;
     }
 }

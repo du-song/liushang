@@ -22,18 +22,18 @@ a{color:inherit;text-underline-offset:3px}footer{color:#526760;font-size:12px;pa
 @media(max-width:700px){body{padding:16px}section{display:block}article{padding:24px}aside{display:grid;grid-template-columns:1fr 96px;padding:22px 28px;justify-items:start}h1{font-size:31px;line-height:1.15;margin:0}em{display:block;margin-top:8px}img{grid-area:1/2/3/3}aside small{margin-top:7px;font-size:11px}footer{gap:6px}}
 </style>
 <main>
-<header><span>LIUSHANG &nbsp; / &nbsp; FM-1</span><span>LS05 &nbsp; · &nbsp; SiZhu bccd19e</span></header>
+<header><span>LIUSHANG &nbsp; / &nbsp; FM-1</span><span>LS06 &nbsp; · &nbsp; SiZhu bccd19e</span></header>
 <section>
 <aside><h1>流觞 <em>Liushang</em></h1><img alt="《流水》全屏画面" src="data:image/png;base64,__ART__"><small>流 水　·　引 子</small></aside>
 <article>
-<h2>安装流觞 LS05</h2>
+<h2>安装流觞 LS06</h2>
 <p>把一台 FM-1 用 USB 数据线接到电脑，停止播放，关闭其他 MIDI 软件。使用桌面版 Chrome 或 Edge，允许访问 MIDI 设备。</p>
 <p id="state" role="status">固件已内置。首次连接只读取设备信息。</p>
 <progress id="bar" max="1" value="0" hidden></progress>
 <label id="safety" hidden><input type="checkbox" id="ack"> <span id="note"></span></label>
 <button id="go" type="button">连接 FM-1</button>
 <button id="again" type="button" class="alt" hidden>重新连接</button>
-<p id="warning">开发版，尚未实机验证。切换固件可能重置工程和采样。请先备份，写入时保持供电和 USB 连接。</p>
+<p id="warning">开发版，尚未实机验证。切换固件可能重置工程和采样。重启时会响起拂弦，请先备份并调低总音量。写入时保持供电和 USB 连接。</p>
 <details id="return"><summary>切回丝竹 SZ53</summary>
 <p>选择 <a href="https://github.com/du-song/fm1-sizhu/releases/download/sizhu-0053/sizhu-sz0053.fwsc" target="_blank" rel="noopener">官方 SZ53 固件</a>。本页核对文件后可从流觞切回丝竹。工程需另行恢复。</p>
 <input id="file" type="file" accept=".fwsc" aria-label="选择丝竹 SZ53 固件">

@@ -79,6 +79,115 @@ assert.equal(render(7,13,4),render(7,13,4))
 assert.notEqual(render(7,13,4),render(7,257,4))
 
 const lcd=c=>new Uint16Array(c.memory.buffer,c.display(),240*240).slice()
+const partNames=c=>Array.from({length:4},(_,i)=>{
+ const mem=Buffer.from(c.memory.buffer),start=c.part_name(i)
+ return mem.toString('utf8',start,mem.indexOf(0,start))
+})
+const levels=c=>[24,25,26,27].map(c.status)
+const playSweep=(c,frames)=>{
+ const notes=[]
+ let last=0
+ for(let n=0;n<frames;n+=128){
+  c.advance(Math.min(128,frames-n))
+  if(c.status(22)!==last){
+   last=c.status(22)
+   if(last)notes.push([n,last])
+  }
+ }
+ assert.equal(notes.length,8)
+ assert(notes.every(([,k],i)=>i===0||k>notes[i-1][1]))
+ assert(!c.status(22)&&!c.status(23))
+ return notes
+}
+for(let id=0;id<11;id++)for(let pal=0;pal<3;pal++){
+ const mode=0x4c530140|id|pal<<4,seed=560+id
+ const c=panel(seed,mode),ref=panel(seed,mode)
+ c.input(4,0,1)
+ const seal=lcd(c)
+ let area=0
+ for(let i=0;i<seal.length;i++)if(seal[i]){
+  const x=i%240,y=Math.floor(i/240)
+  assert(x>=8&&x<=29&&y>=193&&y<=231,'unexpected light outside seal')
+  area++
+ }
+ assert.equal(area,22*39-4)
+ const notes=playSweep(c,44100)
+ assert(Math.abs(notes[0][0]-6174)<128)
+ const partial=lcd(c)
+ assert.notDeepEqual(partial,seal)
+ for(let i=0;i<seal.length;i++)if(seal[i])assert.equal(partial[i],seal[i])
+ c.advance(30870);ref.advance(74970)
+ const art=lcd(c),normal=lcd(ref)
+ assert.deepEqual(art.slice(48*240,192*240),normal.slice(48*240,192*240))
+ assert.notDeepEqual(art.slice(0,240*48),normal.slice(0,240*48))
+ c.advance(44100);ref.advance(44100)
+ assert.equal(c.status(21),0)
+ assert.deepEqual(lcd(c),lcd(ref))
+ assert.deepEqual([c.status(4),c.status(20),c.status(3),c.status(8),c.status(0)&1024],[seed,mode,0,0,0])
+ c.input(1,5,1)
+ const names=partNames(c),mix=lcd(c),before=levels(c)
+ assert(names.every(n=>/^[一-鿿]{1,5}$/.test(n)))
+ assert.equal(new Set(names).size,4)
+ if(id===0&&!pal)assert.deepEqual(before,[82,78,70,62])
+ if(id===10&&pal===2)assert.deepEqual(names,['古琴','低音热瓦普','马头琴','堂鼓'])
+ if(id===2&&pal===2)assert.deepEqual(names.slice(0,2),['主阮','伴阮'])
+ c.input(0,3,-6)
+ c.advance(2*44100) // Wait for the active control to lose its highlight.
+ const changed=lcd(c)
+ assert.deepEqual(changed.slice(216*240,234*240),mix.slice(216*240,234*240))
+ assert.notDeepEqual(changed.slice(234*240),mix.slice(234*240))
+ assert.equal(c.status(24),before[0]-12)
+ c.input(2,13,1);assert.notDeepEqual(lcd(c).slice(216*240),changed.slice(216*240))
+ c.input(2,13,1);assert.deepEqual(lcd(c).slice(216*240),changed.slice(216*240))
+ assert.equal(c.status(24),before[0]-12)
+}
+const control=panel()
+for(let i=0;i<4;i++){
+ const base=lcd(control)
+ control.input(0,i+3,-64)
+ const selected=lcd(control)
+ control.advance(2*44100)
+ const zero=lcd(control)
+ const label=f=>f.slice(216*240,234*240)
+ assert.deepEqual(label(base),label(zero))
+ assert.notDeepEqual(label(base),label(selected))
+ const offset=234*240+5+59*i
+ assert.equal(new Set(zero.slice(offset,offset+52)).size,1)
+ control.input(0,i+3,64);control.advance(2*44100)
+ const max=lcd(control)
+ assert.deepEqual(label(zero),label(max))
+ assert.equal(new Set(max.slice(offset,offset+52)).size,1)
+ assert.notEqual(max[offset],zero[offset])
+}
+for(const delay of [0,18200,78000]){
+ for(const input of [[1,10,1],[2,0,1],[0,2,1],[0,0,1],[1,5,1],[3,0,40]]){
+  const a=panel(801),b=panel(801)
+  a.input(4,0,1);a.advance(delay);b.advance(delay)
+  a.input(...input);b.input(...input)
+  assert(!a.status(21)&&!a.status(23))
+  assert.deepEqual(lcd(a),lcd(b))
+  a.advance(88200);b.advance(88200)
+  for(const n of [0,2,3,4,5,8,9,20,21,22,23])assert.equal(a.status(n),b.status(n))
+ }
+}
+const brush=panel()
+brush.input(4,0,1);brush.advance(12345);brush.input(2,25,1)
+assert.equal(brush.status(21),0)
+const manual=playSweep(brush,88200)
+assert(Math.abs(manual[7][0]-7*44100*15/brush.status(5))<128)
+brush.input(1,10,1);brush.input(4,0,1);assert.equal(brush.status(21),0)
+const welcome=panel()
+welcome.input(4,0,1)
+let loudest=0,tail=0
+for(let i=0;i<1400;i++){
+ const block=new Int32Array(welcome.memory.buffer,welcome.process_audio(),256)
+ const peak=Math.max(...block.map(Math.abs))
+ if(i<45)assert.equal(peak,0)
+ if(i>1200)tail=Math.max(peak,tail)
+ loudest=Math.max(loudest,peak)
+}
+assert(loudest>1000&&loudest<16384&&tail<10)
+console.log('33 arrangements: eight-note opening, fixed seal, fades, interruptions, instrument labels and levels OK')
 const imageHashes=new Set()
 for(let id=0;id<=10;id++){
  for(const key of [1,3,5,8,10]){

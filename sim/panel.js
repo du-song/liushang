@@ -20,12 +20,13 @@ const actions=[
  ['OCT −','','降低八度'],['OCT +','','升高八度']]
 const titles=['曲水流觞','梅花三弄','渔樵问答','平沙落雁','良宵引','箕山秋月','秋塞吟','流水','酒狂','潇湘水云','广陵散']
 const white=[0,2,4,6,7,9,11,12,14,16,18,19,21,23,24,26],black=[1,3,5,8,10,13,15,17,20,22,25]
-const blacks=['引子','呈示','变奏','高潮','回归','一','二','三','四','合','瀑']
+const blacks=['引子','呈示','变奏','高潮','回归','一','二','三','四','合','拂弦']
 const keys='asdfghjkl;'
 let sound=null,ac,contextStarted,send=null,pending=[],state=[],master=66,hover='',failure=''
+const decodeName=new TextDecoder()
 function message(){
  let active=state[0]&1024
- $('#hint').textContent=failure||hover||(active?
+ $('#hint').textContent=failure||hover||(state[21]?'拂弦　·　按键或转动旋钮即可接手':active?
   titles[state[2]]+'　／　第 '+(state[3]+1)+' 句，共 30 句　·　'+['丝竹','长音','击节'][state[6]]:
   '按 PLAY 或空格开始')
  $('#pilot').classList.toggle('on',!!active)
@@ -47,7 +48,12 @@ function paint(data){
  $$('.action').forEach(el=>el.classList.toggle('lit',!!(state[0]>>el.dataset.k&1)))
  $$('.pad').forEach(el=>el.classList.toggle('lit',!!(state[1]>>el.dataset.k&1)))
  $('#b10 small').textContent=state[0]&1024?'暂停':'播放'
- for(let i=0;i<4;i++)$('#e'+(i+3)+' small').textContent=state[9]===1?'音量 '+(i+1):turns[i+3][1]
+ $('#welcome').disabled=!!(state[0]&1024||state[9]||state[21]||state[22]||state[23])
+ for(let i=0;i<4;i++){
+  const knob=$('#e'+(i+3)),label=data.names?decodeName.decode(data.names[i]):turns[i+3][1]
+  knob.querySelector('small').textContent=label
+  knob.setAttribute('aria-label',turns[i+3][0]+' · '+(data.names?label+'音量':turns[i+3][2]))
+ }
  message()
 }
 const worklet=$('#audio').textContent
@@ -89,7 +95,7 @@ function element(root,name,cls,content){
 }
 function tip(e,text){
  e.setAttribute('aria-label',text)
- const enter=()=>{hover=text;message()},leave=()=>{hover='';message()}
+ const enter=()=>{hover=e.getAttribute('aria-label');message()},leave=()=>{hover='';message()}
  e.addEventListener('pointerenter',enter)
  e.addEventListener('pointerleave',leave)
  e.addEventListener('focus',enter);e.addEventListener('blur',leave)
@@ -150,7 +156,7 @@ for(let i=0;i<27;i++){
  const j=white.indexOf(i),k=black.indexOf(i),dark=k>=0
  const e=element($('#pads'),'button','pad'+(dark?' black':''),dark?blacks[k]:keys[j]?.toUpperCase()||'·')
  e.id='p'+i;bind(e,2,i)
- tip(e,dark?k<5?'下一句进入「'+blacks[k]+'」':k<9?'切换声部 '+(k-4):k===9?'恢复合奏':'飞瀑 · 一次上行的五声滑奏':'白键 '+(j+1)+' · 弹两三个音，松手一拍')
+ tip(e,dark?k<5?'下一句进入「'+blacks[k]+'」':k<9?'切换声部 '+(k-4):k===9?'恢复合奏':'拂弦 · 随拍向上轻扫八个音':'白键 '+(j+1)+' · 弹两三个音，松手一拍')
 }
 function resize(){
  const mobile=matchMedia('(max-width:620px)').matches
@@ -165,6 +171,7 @@ function resize(){
  })
 }
 const manual=$('dialog')
+$('#welcome').onclick=()=>dispatch(4,0,1)
 $('#manual').onclick=()=>manual.showModal()
 manual.onclick=ev=>{if(ev.target===manual&&ev.clientX<manual.getBoundingClientRect().left)manual.close()}
 document.addEventListener('keydown',e=>{

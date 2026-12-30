@@ -39,7 +39,8 @@ static volatile uint32_t ls_activity;
 static volatile uint32_t ls_pressed,ls_released;
 static volatile int16_t ls_steps[7];
 static uint32_t ls_notes;
-static volatile uint8_t ls_updating;
+static volatile uint8_t ls_updating,ls_open_pending;
+static int32_t ls_initial_master;
 static void ls_panel(void){
     uint32_t released,pressed=fm1_input_edges(&released);
     uint32_t irq=fm1__lock();
@@ -57,7 +58,20 @@ static void ls_panel(void){
     }
 }
 static void ls_audio(uint32_t n){
-    if(ls_updating)return;
+    if(ls_updating){
+        // The update path already sends all notes off. Never resume a partial greeting.
+        ls_open_pending=0;
+        if(ls.v.opening)ls.v.opening=ls.cascade=ls.live=ls.v.flash[0]=0;
+        return;
+    }
+    if(ls_open_pending){
+        ls_open_pending=0;
+        if(!fm1_in.buttons&&!fm1_in.notes&&!usb.ota_req&&!usb.uboot_req)ls_opening_start();
+    }
+    if(ls.v.opening){
+        int32_t d=master_knob-ls_initial_master;
+        if(d>256||d< -256||usb.ota_req||usb.uboot_req)ls_opening_skip();
+    }
     uint32_t pressed=ls_pressed,released=ls_released;
     ls_pressed=ls_released=0;
     if(pressed||released){
@@ -87,6 +101,7 @@ static int ls_erase_resume(uint32_t off){
 #include "resume.c"
 static void ls_boot(void){
     led_pos_init();
+    ls_initial_master=master_knob;
     song.g[G_RTYPE]=2;song.g[G_RSIZE]=90;
     ls_scan();
     uint32_t seed=ls_store.last.mode?ls_store.last.seed:ls_hash(fm1_ticks() ^ ((uint32_t)master_knob<<12));
@@ -95,7 +110,8 @@ static void ls_boot(void){
 static uint16_t ls_stripe[240*16] __attribute__((section(".pool")));
 static void ls_frame(void){
     static uint32_t last;
-    if(fm1_ms-last<95u)return;
+    static uint8_t opening;
+    if(ls_open_pending||fm1_ms-last<(opening?48u:95u))return;
     last=fm1_ms;
     static int32_t last_master;
     int32_t delta=master_knob-last_master;
@@ -106,9 +122,10 @@ static void ls_frame(void){
     view=ls.v;
     choice=view.pick?ls.book[view.pick-1]:view.now;
     fm1__unlock(irq);
+    opening=!!view.opening;
     if(!ui.uboot&&!ls_updating&&!usb.ota_req)
         ls_remember(ls_mode(view.now.id,view.now.palette,view.flow),view.now.seed,
-                    !view.play&&!view.whites&&fm1_ms-ls_activity>1000u,fm1_ms);
+                    !opening&&!view.play&&!view.whites&&fm1_ms-ls_activity>1000u,fm1_ms);
     uint8_t leds[FM1_NCOL]={0};
     uint32_t buttons=ls_buttons(&view),keys=ls_lamps(&view);
     for(int i=0;i<NB;i++)if(i!=B_PLAY)led_put(leds,panel.btn[i],(buttons>>i)&1);

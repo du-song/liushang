@@ -15,7 +15,10 @@ for(let id=0;id<=10;id++){
  defaults.push(p.palette)
  for(let pal=0;pal<3;pal++){
   const q=preset(pal)
-  presets.push([q.bpm,q.size,q.space,q.density,q.variation,q.ornament,q.voices,q.vol])
+  // Felucca LVL uses 0.5 dB per unit. Add 4 dB to the FM-1 defaults only.
+  const levels=q.vol.map(level=>level?level+8:0)
+  assert(levels.every(level=>level<=127))
+  presets.push([q.bpm,q.size,q.space,q.density,q.variation,q.ornament,q.voices,levels])
  }
  for(let bank=0;bank<3;bank++){
   const seed=[141,34016,921209][bank]

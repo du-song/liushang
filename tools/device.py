@@ -42,7 +42,9 @@ change('main.c','    audio_init();','    ls_boot();\n    audio_init();')
 s=(src/'main.c').read_text()
 # Retain the key scan, DAC, octave-pair recovery and original boot watchdog.
 # The stock performance keyboard stays gated. Liushang owns all 27 keys.
-change('main.c',s[s.index('    autosave_boot('):s.index('    scrn.idle =')],'')
+change('main.c',s[s.index('    autosave_boot('):s.index('    scrn.idle =')],
+       '    if (boot_tone_wanted() && !fm1_in.buttons && !fm1_in.notes && !usb.ota_req && !usb.uboot_req)\n'
+       '        ls_open_pending = 1;\n')
 s=(src/'main.c').read_text()
 change('main.c',s[s.index('        boot_tone_tick();'):s.index('        felucca_dbg.stage = 9;')],
        '        ls_panel();\n        ls_frame();\n')
@@ -55,8 +57,8 @@ os.chdir(stage)
 sys.path.insert(0,str(stage/'tools'))
 import build
 build.CFLAGS.append('-DSIZHU_RELEASE')
-build.PRODUCT='FM-1_76830005'   # LS (76, 83), build 0005
-build.VERSION='Liushang LS05'
+build.PRODUCT='FM-1_76830006'   # LS (76, 83), build 0006
+build.VERSION='Liushang LS06'
 img,syms,dis,rt=build.build_app()
 errors,notes=build.check(img,syms,dis,rt)
 errors.extend(build.mmio_check())

@@ -12,6 +12,10 @@ h1{font:normal 39px/1 Georgia,"Liberation Serif",serif;letter-spacing:-1.7px;mar
 .sub,.tips{font-size:13px;letter-spacing:.08em;color:#55635a}
 .sub{border-left:1px solid #babbab;padding-left:18px;line-height:22px}
 #manual{font-size:14px;gap:10px}
+nav{display:flex;align-items:center;gap:20px}
+#welcome{color:#963b23;border:1px solid #ac573e88;font-size:14px;padding:7px 12px;border-radius:18px}
+#welcome:hover:enabled{background:#f6e1ce}
+#welcome:disabled{opacity:.5;cursor:default}
 b{font-size:12px;line-height:19px;width:21px;border:1px solid #56665a;border-radius:50%}
 #fit{position:relative}
 #panel{width:1120px;height:644px;transform-origin:0 0;position:absolute;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;border-radius:40px;background:linear-gradient(142deg,#f4f1e7,#e3e1d6 60%,#d9d7cb);box-shadow:inset 1px 3px 3px #fffdf4,inset -1px -2px 2px #b9b8ac,0 2px 0 #bfc1b4,0 4px 0 #8e9287,0 9px 0 #b3b4a5,0 12px 1px #8d948a,0 17px 11px #1b29232b,0 27px 46px -12px #19261e50}
@@ -66,6 +70,7 @@ dialog button{float:right;font-size:28px;line-height:26px}
 .fine{font-size:13px;margin-top:24px;color:#637068}
 @media(max-width:850px){.tips{display:none}footer{margin-top:26px}.sub{display:none}}
 @media(max-width:620px){
+nav{gap:12px}#welcome{padding:6px 9px;font-size:13px}
 body{padding:14px 0 16px;align-items:start}main{width:96%}header{margin:0 7px 14px}h1{font-size:27px}.seal{font-size:15px}#manual{font-size:13px}
 #panel{height:1075px;width:592px;border-radius:29px}.glass{top:27px;left:250px}
 #left{left:20px;top:25px}#right{left:28px;top:370px;width:536px;height:347px}
@@ -75,3 +80,5 @@ body{padding:14px 0 16px;align-items:start}main{width:96%}header{margin:0 7px 14
 footer{font-size:13px;line-height:1.6;min-height:38px;margin-top:20px;align-items:start}
 #pilot{flex:none}dl{display:block}dt{margin-top:9px}
 }
+@media(max-width:410px){#manual b{display:none}h1{margin:0 6px;font-size:24px}nav{gap:9px}}
+@media(max-width:340px){h1{display:none}}

@@ -7,7 +7,13 @@ function synth(module,seed,send,mode=0){
  let countdown=0,gain=.66,target=.66
  function frame(){
   const lcd=new Uint16Array(s.memory.buffer,s.display(),57600).slice()
-  send({lcd,state:Array.from({length:21},(_,i)=>s.status(i))},[lcd.buffer])
+  const state=Array.from({length:24},(_,i)=>s.status(i))
+  const bytes=new Uint8Array(s.memory.buffer)
+  const names=state[9]===1?Array.from({length:4},(_,i)=>{
+   const ptr=s.part_name(i)
+   return bytes.slice(ptr,bytes.indexOf(0,ptr))
+  }):null
+  send({lcd,state,names},[lcd.buffer])
  }
  function input([kind,id,value]){
   if(kind===3)target=value/100
@@ -22,7 +28,7 @@ function synth(module,seed,send,mode=0){
     l[k+i]=buffer[i*2]/32768*gain
     r[k+i]=buffer[i*2+1]/32768*gain
    }
-   if((countdown-=128)<=0){frame();countdown=4096}
+   if((countdown-=128)<=0){frame();countdown=s.status(21)?2048:4096}
   }
  }
  return {frame,input,block}
