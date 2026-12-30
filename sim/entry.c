@@ -10,12 +10,13 @@
 #include "../firmware/screen.c"
 
 static uint16_t lcd[240*240];
-static uint32_t idle_frames;
+static uint32_t idle_frames,display_frames;
 static void tick_panel(uint32_t frames){
     if(idle_frames<5*FS)idle_frames+=frames;
+    display_frames+=frames;
     ls_tick(frames);
 }
-EX int boot(uint32_t seed){int rate=start();idle_frames=0;ls_init(seed);return rate;}
+EX int boot(uint32_t seed){int rate=start();display_frames=idle_frames=0;ls_init(seed);return rate;}
 EX void input(int kind,int id,int value){
     idle_frames=0;
     if(kind==0)ls_turn(id,value);
@@ -24,7 +25,7 @@ EX void input(int kind,int id,int value){
 }
 EX uint16_t *display(void){
     LS_Take *choice=ls.v.pick?&ls.book[ls.v.pick-1]:&ls.v.now;
-    ls_picture(&ls.v,0,idle_frames>=5*FS);
+    ls_picture(&ls.v,0,idle_frames>=5*FS,display_frames/(FS/10));
     for(int y=0;y<240;y+=16)ls_draw(&ls.v,choice,y,lcd+240*y,0);
     return lcd;
 }

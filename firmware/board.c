@@ -101,7 +101,7 @@ static void ls_frame(void){
     if(view.play)leds[8]|=2;
     for(int k=0;k<27;k++)led_put(leds,14+k,(keys>>k)&1);
     if(!fm1_led_anim_on())for(int i=0;i<FM1_NCOL;i++)fm1_led[i]=leds[i];
-    ls_picture(&view,ui.uboot,fm1_ms-ls_activity>=5000u);
+    ls_picture(&view,ui.uboot,fm1_ms-ls_activity>=5000u,fm1_ms/100u);
     for(int y=0;y<240;y+=16){
         lcd_sync();
         ls_draw(&view,&choice,y,ls_stripe,ui.uboot);

@@ -34,4 +34,4 @@ function png(frames){
   chunk('IDAT',zlib.deflateSync(pixels)),chunk('IEND',Buffer.alloc(0))])
 }
 fs.writeFileSync('.build/river.png',png([frame(7,true)]))
-fs.writeFileSync('.build/screens.png',png([frame(7,false),frame(1,true),frame(9,false),frame(10,true)]))
+fs.writeFileSync('.build/screens.png',png([frame(7,false),frame(1,true),frame(6,true),frame(8,true)]))

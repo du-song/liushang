@@ -6,7 +6,7 @@
 #include <stdio.h>
 #include <string.h>
 #define FELUCCA_OTA_DRYRUN 0
-#define FELUCCA_ID "FM-1_76830001"
+#define FELUCCA_ID "FM-1_76830002"
 #include "bsp/chip/ota.c"
 #include "loader/ldr_core.c"
 

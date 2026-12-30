@@ -39,7 +39,7 @@ static void wash(int a,int b,uint32_t lo,uint32_t hi){
     }
 }
 // Eight pigments per score: ink, half ink, vapour, ground, paper, cinnabar,
-// light and a mineral accent. 0..191 watercolour, 192..223 warm, 224..255 mineral.
+// light and a mineral accent. 0..191 watercolour, 192..220 warm, 221..223 seal, 224..255 mineral.
 static const uint32_t pigments[11][8]={
  {0x092629,0x29544d,0x7a9b81,0xd5cf9f,0xfff5d7,0xb23620,0xffc56c,0x4d9982},
  {0x231e23,0x65534b,0xb69c80,0xe9d5b0,0xfff8e3,0x9b1b21,0xffb69a,0xfbebe0},
@@ -49,7 +49,7 @@ static const uint32_t pigments[11][8]={
  {0x0b1722,0x263e50,0x617776,0xbdbba1,0xfff3c7,0xae3823,0xffd583,0x376269},
  {0x2a191d,0x7b4532,0xba7949,0xe6b46b,0xffe6ad,0x86251a,0xffaf37,0x604042},
  {0x0c2c35,0x215665,0x69948d,0xd9c9a1,0xfff2d0,0xb03b23,0xffb846,0x3d8383},
- {0x190f1c,0x482031,0x8c4543,0xe28859,0xffdcc0,0xaa1815,0xffdc68,0xe5561a},
+ {0x190f1c,0x482031,0x8c4543,0xe28859,0xffdcc0,0xab1310,0xffb639,0xe5561a},
  {0x102634,0x32556a,0x7c999f,0xc5d0c6,0xf7f1dd,0x9f261e,0xf2a85b,0x438796},
  {0x12121c,0x3d3740,0x857873,0xc7b59a,0xf2deb3,0x91201a,0xff6623,0x4c4d56}
 };
@@ -58,15 +58,59 @@ static void palette(int id){
     for(int j=0;j<4;j++)wash(48*j,48*j+47,p[j],p[j+1]);
     wash(192,206,p[5],p[6]);wash(207,223,p[6],0xfff4ce);
     wash(224,240,p[1],p[7]);wash(241,255,p[7],p[4]);
+    // Same cinnabar paste on every paper.
+    ink_table[221]=pigment(174,36,25);
+    ink_table[222]=pigment(246,132,78);
+}
+// Restore only tiles touched by the previous moving foreground. At most one
+// copy per 8 x 8 tile, even when several feathers or ribs share the pixels.
+enum { tile_limit=192 };
+static struct {
+    uint8_t pixels[tile_limit][64];
+    uint16_t key[tile_limit];
+} under
+#ifdef INK_STORAGE
+__attribute__((section(".pool")))
+#endif
+;
+static uint8_t marked[30*30];
+static int tiles,moving,flipped,subject;
+static uint32_t last_tick;
+static void copy_tile(uint8_t *to,int stride,const uint8_t *from,int step){
+    for(int j=0;j<8;j++)
+        for(int i=0;i<8;i++)to[j*stride+i]=from[j*step+i];
+}
+static uint8_t *tile_at(int key){
+    return paper+(key/30)*8*240+(key%30)*8;
+}
+static void clear_motion(void){
+    while(tiles){
+        int k=under.key[--tiles];
+        marked[k]=0;
+        copy_tile(tile_at(k),240,under.pixels[tiles],8);
+    }
 }
 static void speck(int x,int y,int c){
-    if((unsigned)x<240&&(unsigned)y<240)paper[y*240+x]=(uint8_t)c;
+    if((unsigned)x>=240||(unsigned)y>=240)return;
+    if(moving){
+        if(flipped)x=239-x;
+        if(x<31&&y>=192)return; // keep the seal clear
+        int k=(y/8)*30+x/8;
+        if(!marked[k]){
+            if(tiles==tile_limit)return;
+            marked[k]=1;
+            under.key[tiles]=(uint16_t)k;
+            copy_tile(under.pixels[tiles++],8,tile_at(k),240);
+        }
+    }
+    paper[y*240+x]=(uint8_t)c;
 }
 static void span(int x,int b,int y,int c){
     if((unsigned)y>=240)return;
     if(x<0)x=0;
     if(b>239)b=239;
-    while(x<=b)paper[y*240+x++]=(uint8_t)c;
+    if(moving){while(x<=b)speck(x++,y,c);}
+    else while(x<=b)paper[y*240+x++]=(uint8_t)c;
 }
 static void ibox(int x,int y,int w,int h,int c){
     for(int j=y;j<y+h;j++)span(x,x+w-1,j,c);
@@ -118,11 +162,26 @@ static void sky(int top,int rim,int moonX,int moonY,int r,int sun){
         }
     }
     if(!r)return;
-    veil(moonX,moonY,r*3,r*3,24);
-    dot(moonX,moonY,r,sun);
-    for(int i=0;i<4;i++){
-        int y=moonY+trem(r),x=moonX-r-roll(16);
-        if(i==1||i==3)span(x,x+r+roll(r+3),y,rim-12);
+    // Leave the sky visible through the crescent. A high moon has a pale
+    // penumbra, a setting sun gathers vermilion at its lower limb.
+    int moon=subject==0||subject==1||subject==4||subject==5||subject==8;
+    veil(moonX,moonY,r*3,r*3,moon?26:16);
+    if(!moon){
+        if(subject==6)wash(224,255,0xff9942,0xd7451e);
+        else if(subject==10)wash(224,255,0xf76733,0xbf3016);
+        else wash(224,255,0xffefbc,0xffb059);
+    }
+    if(moon)veil(moonX,moonY,r+6,r+6,17);
+    for(int j=-r;j<=r;j++)for(int i=-r;i<=r;i++){
+        int d=r*r-i*i-j*j;
+        if(d<0)continue;
+        if(subject==4){
+            int u=i-r/2,v=j+r/3;
+            if(u*u+v*v<r*r)continue;
+        }
+        int grain=(int)((unsigned)(i*137+j*71+i*j*67)&15)-6;
+        int color=moon?sun-(d<r?3:0):224+bound(((r+j)*64/r+grain)/4,0,31);
+        speck(moonX+i,moonY+j,color);
     }
 }
 // Distant ridges in dilute bands, then rock faces in broken vertical strokes.
@@ -221,11 +280,71 @@ static void pine(int x,int y,int h,int lean,int c){
     }
     needlebunch(bx,by-1,h/8+2,c);
 }
+static struct {int x,y,n,w,ink;} flight;
 static void flock(int x,int y,int count,int wide,int c){
-    for(int j=0;j<count;j++){
-        int r=wide+roll(3),a=x+j*(wide*2+5),b=y+ia(j-count/3)*4+trem(3),dy=roll(3)?-r/2:2;
-        line(a-r,b+dy,a,b,c);line(a,b,a+r,b+dy-1,c);
-        if(r>=4)span(a-1,a+2,b,c);
+    flight.x=x;flight.y=y;flight.n=count;flight.w=wide;flight.ink=c;
+}
+// Independent wing beats break into a glide. A pair of bent strokes gives
+// even the six-pixel silhouettes a shoulder and a trailing wing tip.
+static void distant_birds(int t){
+    for(int i=0;i<flight.n;i++){
+        int w=flight.w+1+(i*17+air)%3;
+        int x=(flight.x+16+i*(10+flight.w*2)+272-(t/3)%272)%272-16;
+        int y=flight.y+ia(i-flight.n/3)*4+(i*7+air)%5-2+wave(3*t+33*i)/25;
+        int phase=t+13*i,beat=(phase%54<34)?wave(13*phase):26;
+        int h=beat*w/78,ink=flight.ink;
+        for(int s=-1;s<=1;s+=2){
+            int elbow=x+s*(w+1)/2,top=y-h/2-1;
+            line(x,y,elbow,top,ink);
+            line(elbow,top,x+s*w,y-h+(s>0),ink);
+        }
+        span(x-1,x+1,y,ink);
+    }
+}
+// Two tapered fans meet at the wrist. The outer flight feathers trail the
+// stroke so the wing folds on the upstroke and opens on the downstroke.
+static void wing(int x,int y,int w,int phase,int side,int c){
+    int shoulder=wave(phase),tip=wave(phase-25);
+    int elbow=x+side*w/3,ey=y-w*(shoulder+21)/128;
+    int end=elbow+(side>0?w*3/4:-w/5),ty=ey-w*tip/110;
+    if(side<0)ty+=w/6;
+    for(int j=0;j<=w;j++){
+        int u=mixi(x,elbow,j,w),v=mixi(y,ey,j,w);
+        span(u-w/5,u+w/4,v,c+8-j*5/w);
+        int a=mixi(elbow,end,j,w),b=mixi(ey,ty,j,w);
+        int feather=(w-j)*2/3;
+        int gap=ia(tip)>34&&j>w*2/3&&j%3==0;
+        line(a-(w-j)/7,b,a+feather-gap,b+1,c+3-j*3/w);
+        if(j%3==0&&j>w/2)line(a,b,a+feather+2,b+(tip>0?-2:2),c-3);
+    }
+}
+static void goose(int t,int x,int y,int w,int delay){
+    int f=t+delay,run=f%66;
+    // Three continuous beats, then extend both wings into a shallow glide.
+    int phase=run<42?run*768/42+25:25+wave((run-42)*256/24)/10;
+    y+=wave(f*4)/15-wave(phase)/40;
+    int c=w<15?26:10;
+    wing(x-1,y,w,phase,-1,c+21);
+    line(x+2,y,x+w*2/3,y-2,c);
+    line(x+w/3,y+1,x+w*2/3+2,y-1,c+8);
+    for(int i=-w/2;i<=w/2;i++){
+        int r=w/5-i*i*4/(w+1);
+        if(r<0)r=0;
+        line(x+i,y-r,x+i,y+r,c+14);
+        if(r>0)speck(x+i,y+r,128);
+    }
+    // Breast, outstretched neck, cheek and bill.
+    int a=x-w+1,b=y+wave(f*3)/38;
+    for(int i=0;i<2+(w>=15);i++)line(x-w/4,y+i-1,a,b+i-1,c);
+    dot(a,b,w>=15?2:1,c);span(a-4,a-2,b+1,193);
+    speck(a+1,b+1,184);speck(a-1,b-1,165);
+    wing(x+1,y-1,w,phase,1,c);
+}
+static void near_geese(int t){
+    for(int j=2;j>=0;j--){
+        int x=(148+wind/2-season*9+49*j+30+300-t%300)%300-30;
+        int y=86+season*12+wave(t+109)/14+(174-x)/12-(j==1?20:j==2?10:0);
+        goose(t,x,y,j==2?10:j?13:18,j==2?45:j?18:3);
     }
 }
 static void skiff(int x,int y,int w,int sail,int warm){
@@ -252,22 +371,89 @@ static void skiff(int x,int y,int w,int sail,int warm){
         span(a,b,y+4+roll(6),warm?196:92);
     }
 }
-// Tiles bow towards the eaves. Lanterns have a warm core and a broken reflection.
-static void lantern(int x,int y,int r,int drop){
-    line(x,y-drop,x,y,8);
-    if(r>4)veil(x,y,2*r,2*r,28);
-    for(int j=-r;j<=r;j++){
-        int a=(r*4-j*j*2/r)/5;
-        span(x-a,x+a,y+j,193+9-(j*j*8)/(r*r));
-        if(r>=5){
-            speck(x-a,y+j,192);speck(x+a,y+j,192);
-            speck(x-a/2,y+j,195);speck(x+a/2,y+j,195);
-            if(ia(j)<r-2)span(x-1,x,y+j,207);
+// A fitted silk shade: convex bamboo ribs, two lacquer collars, a gilt
+// thread, a suspended knot and a tassel which follows the shade with a lag.
+static void silk(int x,int y,int r,int phase){
+    int h=r*10/11,core=wave(phase*2)/37,edge=r;
+    for(int j=0;j<=h;j++){
+        while(edge*edge*100+j*j*98>r*r*100)edge--;
+        for(int s=-1;s<=1;s+=2){
+            if(!j&&s==1)continue;
+            for(int i=-edge;i<=edge;i++){
+                int u=ia(i)*32/(edge+1),v=j*32/h;
+                int c=200-(u*u*8+v*v*6)/1024+core;
+                if(u>28||i==edge||i==-edge)c=192;
+                else if(r>7&&(ia(i)==edge/2||ia(i)==edge*5/6||i==0))c-=3;
+                else if(u<13&&v<20)c+=2;
+                if(r>8&&(j==h-2||j==h*2/3))c-=1;
+                if(r<=7&&u<21)c+=3;
+                speck(x+i,y+s*j,bound(c,192,210));
+            }
         }
     }
-    span(x-r/2,x+r/2,y-r,12);span(x-r/2,x+r/2,y+r,14);
-    line(x,y+r+1,x,y+r+r/2+1,198);
-    if(r>6)ibox(x-1,y+r+r/2,3,r/3,194);
+    int a=r/2;
+    for(int s=-1;s<=1;s+=2){
+        int v=y+s*h;
+        span(x-a,x+a,v,13);
+        span(x-a,x+a,v+s,8);
+        if(r>7){span(x-a-1,x+a+1,v-s,201);span(x-a+1,x+a-1,v+s*2,194);}
+    }
+    int dx=wave(phase-33)*r/220,top=y+h+2;
+    line(x,top,x+dx/2,top+r/4,196);
+    if(r>7){
+        dot(x+dx/2,top+r/4,2,192);speck(x+dx/2,top+r/4,205);
+        for(int i=-1;i<=1;i++)
+            line(x+dx/2,top+r/4+2,x+dx+2*i,top+r*3/4-ia(i),i?192:196);
+    }
+}
+static void lantern(int x,int y,int r,int drop){
+    line(x,y-drop,x,y,8);
+    silk(x,y,r,0);
+}
+static int wire(int x){return 52-(x-112)*(x-112)/430;}
+static void cords(void){
+    for(int i=0;i<240;i++)speck(i,wire(i),8);
+    veil(39+wind/2,106,53,54,29);
+    veil(206,84,31,35,24);
+}
+static void hanging(int x,int hook,int y,int r,int phase,int swing){
+    int a=x+wave(phase)*swing/64,b=y-ia(a-x)/5,cap=b-r*10/11;
+    line(x,hook,a,cap-2,7);
+    if(r>8){
+        line(a,cap-7,a-r/3,cap,15);line(a,cap-7,a+r/3,cap,15);
+        dot(a,cap-6,1,205);
+    }
+    silk(a,b,r,phase);
+}
+static void lights(int t){
+    for(int j=0;j<7;j++){
+        int a=12+36*j+(j==1?10:j==5?-5:0),b=wire(a);
+        hanging(a,b,b+10+j%3*2,4+j%2,t*7+j*33,2);
+    }
+    hanging(206,0,84+season,13,t*6+116,6);
+    hanging(39+wind/2,0,106+season,20,t*5+5,9);
+    for(int j=0;j<14;j++){
+        int x=34+wind/2+(j*31%25)+wave(t*3+j*41)/10;
+        int y=167+j*5+wave(t*4+j*29)/33;
+        span(x,x+3+ia(wave(7*t+j*38))/9,y,193+ia(wave(t*6+j*63))/8);
+    }
+}
+static void moonlight(int t){
+    // The small shades on the hall move only a pixel or two at this scale.
+    if(subject==4){
+        int x=116+wind/2;
+        if(season){
+            hanging(x-37,139,149,4,t*6,2);
+            hanging(x+37,139,149,4,t*6+52,2);
+        }else hanging(x-3,139,150,4,t*5+68,2);
+    }
+    int centre=subject==4?139+wind/2:130-wind;
+    for(int j=0;j<12;j++){
+        int x=centre+(j*29+air)%21-10+wave(t*3+j*22)/9;
+        int y=174+j*5+wave(t*4+j*13)/38;
+        int b=wave(t*6+46*j);
+        if(b>0)span(x,x+1+b/8,y,subject==4?197+b/6:169+b/3);
+    }
 }
 static void roof(int x,int y,int r,int h){
     for(int i=-r;i<=r;i++){
@@ -297,7 +483,7 @@ static void hall(int x,int y,int w,int h,int lights){
     span(x-r,x+r,y-h/2,20);span(x-r-2,x+r+2,y-1,7);
     ibox(x-r-5,y,2*r+10,3,44);span(x-r-5,x+r+4,y,132);
     roof(x,y-h,w,w/3);
-    if(lights&&w>24){
+    if(lights&&w>24&&subject!=4){
         lantern(x-r+1,y-h/2,3,h/2);lantern(x+r-1,y-h/2,3,h/2);
     }
 }
@@ -320,95 +506,120 @@ static void bridge(int x,int y,int r,int h){
         if(roll(2))span(x+i-1,x+i+1,y+a+1+trem(2),59);
     }
 }
-static void bloom(int x,int y,int r,int c){
-    static const int tx[5]={0,-3,-2,2,3},ty[5]={-3,-1,3,3,-1};
-    if(r<2){dot(x,y,1,c);return;}
-    for(int i=0;i<5;i++)dot(x+tx[i]*r/3,y+ty[i]*r/3,r-1,c+(i%3));
-    dot(x,y,r-1,c<209?193:199);
-    for(int i=0;i<5;i++)speck(x+tx[i]*r/4,y+ty[i]*r/4,216);
-}
-// Hold the silhouette steady while petals open and fall.
-static void bark(int x,int y,int a,int b,int r){
-    int n=ia(a-x)+ia(b-y)+1,bend=trem(10);
-    int sx=x,sy=y;
-    for(int j=0;j<=n;j++){
-        int e=4*bend*j*(n-j)/(n*n),w=bound(r+2-3*j/n+trem(1),1,16);
-        int u=mixi(x,a,j,n)+e,v=mixi(y,b,j,n)-e/2;
-        stroke(sx,sy,u,v,w,w,8+roll(6));
-        for(int t=0;t<w;t++){
-            int m=u+trem(w),f=v+trem(w),z=roll(2);
-            dot(m,f,z,10+roll(49));
+// Old plum: one broad arc of dry ink, an open centre, then finer, angular
+// shoots. Flowers share short spurs, with more open space towards the tips.
+typedef struct { int16_t x,y,r; } joint;
+static int px(int x){return x-wind/3;}
+static int py(int y){return y+air%7-3;}
+static void bough(const joint *p,int n){
+    for(int i=1;i<n;i++){
+        int x=px(p[i-1].x),y=py(p[i-1].y),a=px(p[i].x),b=py(p[i].y);
+        int r=p[i-1].r,z=p[i].r;
+        int dx=a-x,dy=b-y,len=ia(dx)+ia(dy)+1;
+        stroke(x,y,a,b,r,z,18+roll(14));
+        // Broken dry-brush streaks run along the grain, even round a bend.
+        for(int j=-r;j<=r;j++){
+            int u=dy*j/len,v=-dx*j/len,t=z*j/(r?r:1);
+            int from=roll(6),to=6+roll(5);
+            line(mixi(x,a,from,10)+u,y+dy*from/10+v,
+                 mixi(x,a,to,10)+dy*t/len,mixi(y,b,to,10)-dx*t/len,roll(45)+6);
         }
-        sx=u;sy=v;
-    }
-    for(int t=0;t<r*3;t++){
-        int j=roll(n),e=4*bend*j*(n-j)/(n*n);
-        int u=mixi(x,a,j,n)+e+trem(r),v=mixi(y,b,j,n)-e/2+trem(r);
-        line(u,v,u+(a-x)/7,v+(b-y)/7,22+roll(51));
-    }
-    dot(a-1,b,1+r,12);
-    for(int j=0;j<r*3;j++){
-        int u=a+trem(r),v=b+trem(r),z=roll(2);
-        dot(u,v,z,roll(60));
+        for(int j=0;j<len/4;j++){
+            int t=roll(len),m=mixi(r,z,t,len),side=(roll(4)?1:-1);
+            int u=x+dx*t/len+side*dy*m/len,v=y+dy*t/len-side*dx*m/len;
+            if(roll(3)){
+                int dx=trem(2),dy=trem(2),r=roll(m>3?3:2);
+                dot(u+dx,v+dy,r,roll(14));
+            }
+            if(m>=3&&roll(3)==0)dot(u,v,1,75+roll(27));
+        }
     }
 }
-static void twig(int x,int y,int dx,int dy,int size,int depth,int flowers){
-    int c=roll(18)+5;
-    for(int j=0;j<3;j++){
-        int nx=x+dx/3+trem(6),ny=y+dy/3+trem(5);
-        int a=bound(size-j,0,size);
-        stroke(x,y,nx,ny,a,bound(a-1,0,a),c);
-        if(a>1)line(x-1,y,nx-1,ny,c+26);
-        if(depth){
-            int s=roll(2)?1:-1;
-            twig(nx,ny,dx/3+dy*s/2,dy/3-dx*s/2,size/2,depth-1,flowers);
-        }else{
-            int early=roll(6),u=nx+trem(3),v=ny+trem(3),red=roll(5),a=roll(4);
-            if(early<flowers)bloom(u,v,1+bound(a+flowers/3,0,3),red?192:218);
-            else if(early==flowers)dot(u,v,1,192);
+static void blossom(int x,int y,int r,int angle){
+    if(r<2){
+        dot(x,y,2,39);dot(x,y-1,1,194);speck(x-1,y-2,203);return;
+    }
+    // Five rounded petals with a fine ink edge, a blush at the throat and
+    // separate gold-tipped stamens. Trace outlines first, then wash them in.
+    int deep=angle%8==0;
+    for(int layer=0;layer<2;layer++)for(int j=0;j<5;j++){
+        int a=angle+51*j,dx=wave(a)*r/59,dy=wave(a+64)*r/59;
+        if((angle&3)==1)dy=dy*2/3;
+        int radius=r-(r>2)-(j==0&&angle%2);
+        int c=layer?(deep?201+j%3:238+j%4):72+j*4;
+        dot(x+dx,y+dy,radius+1-layer,c);
+    }
+    dot(x,y,r-1,deep?192:197);dot(x,y,1,60);
+    for(int j=0;j<5;j++){
+        int a=angle+51*j+22;
+        speck(x+wave(a)*r/64,y+wave(a+64)*r/64,j%2?192:55);
+    }
+    speck(x,y,205);
+}
+// End points give the long rhythm. The seed decides the kinks, the side
+// of each flower and the order of opening, independently of the movement.
+static void spray(int x,int y,int a,int b,int count,int open){
+    x=px(x);y=py(y);a=px(a);b=py(b);
+    int dx=a-x,dy=b-y,len=ia(dx)+ia(dy)+1;
+    int bend=trem(10),u=x,v=y;
+    for(int i=1;i<=6;i++){
+        int e=bend*i*(6-i)/9;
+        int m=x+dx*i/6+e*dy/len+trem(1),n=y+dy*i/6-e*dx/len+trem(1);
+        line(u,v,m,n,21+i*4);
+        if(i<=2&&len>52)line(u-1,v,m-1,n,23);
+        if(i<5&&i%2){
+            int sign=i==1?-1:1,h=6+roll(11);
+            int fx=m+(dx+dy*sign)*h/len,fy=n+(dy-dx*sign)*h/len;
+            line(m,n,fx,fy,51);
+            if(i==3)line(fx,fy,fx+dx*7/len,fy+dy*7/len,53);
+            if(i==3)blossom(fx,fy,1,1);
         }
-        x=nx;y=ny;
+        u=m;v=n;
+    }
+    for(int j=0;j<count;j++){
+        int t=(j*74+roll(14))/count+10;
+        int e=bend*t*(100-t)/2500;
+        int m=x+dx*t/100+e*dy/len,n=y+dy*t/100-e*dx/len;
+        int side=j%2?1:-1;
+        int h=3+roll(7),rx=m+h*side*dy/len,ry=n-h*side*dx/len;
+        line(m,n,rx,ry,28);
+        int age=roll(7),size=2+(roll(9)/4),angle=roll(256);
+        if(age<open){
+            blossom(rx,ry,size,angle);
+            if(age==1)blossom(rx+4*side,ry-4,1,angle);
+        }
+        else if(season!=4)blossom(rx,ry,1,angle);
     }
 }
 static void plum(int s){
-    int x=226-wind/2,y=246;
-    static const int points[7][2]={{194,195},{134,172},{102,131},{123,94},{110,73},{78,57},{67,30}};
-    for(int j=0;j<7;j++){
-        int nx=points[j][0]-wind/2+trem(7),ny=points[j][1]+trem(5);
-        int r=12-j*2;
-        bark(x,y,nx,ny,r);
-        if(j==1)twig(nx,ny,55,-49,5,2,s);
-        if(j==2)twig(nx,ny,-66,-9,3,2,s);
-        if(j==4)twig(nx,ny,48,-40,3,2,s);
-        if(j==5)twig(nx,ny,-49,-18,2,1,s);
-        x=nx;y=ny;
-    }
-    twig(x,y,16,-43,1,1,s);
-    for(int j=0;j<(season==4?24:s);j++){
-        int a=roll(220),b=roll(205);
-        dot(a,b,1,194);speck(a+2,b-1,198);
-    }
+    static const joint trunk[]={{258,238,19},{227,216,16},{204,194,13},{211,176,11},
+        {199,153,10},{193,136,8},{174,123,8},{158,103,7},{131,92,6},{108,90,5},
+        {93,94,4},{73,99,3},{64,112,2},{48,124,1},{30,151,0}};
+    static const joint lower[]={{209,179,8},{185,171,6},{166,178,5},{144,173,4},
+        {132,160,3},{116,156,2},{95,140,1},{81,118,0}};
+    static const joint rising[]={{196,146,4},{203,126,3},{217,107,2},{214,84,1},{204,61,0}};
+    int open=season==4?2:s+1;
+    bough(trunk,sizeof trunk/sizeof *trunk);
+    bough(lower,sizeof lower/sizeof *lower);
+    bough(rising,sizeof rising/sizeof *rising);
+    spray(213,90,179,13,5,open);spray(197,52,119,19,5,open);
+    spray(206,121,229,36,4,open);spray(177,126,138,132,3,open);
+    spray(135,96,69,33,5,open);spray(86,91,106,42,3,open);
+    spray(68,106,26,73,3,open);spray(57,118,4,160,5,open);
+    spray(44,131,8,187,5,open);spray(65,109,55,171,4,open);
+    spray(114,155,84,112,4,open);spray(146,173,120,124,3,open);
+    spray(161,176,188,141,3,open);spray(168,176,115,210,4,open);
 }
-static void goose(int x,int y,int w,int ang,int c){
-    int v=ang*w/7;
-    // Broad primaries and a fine reverse curve from breast to beak.
-    for(int t=0;t<w;t++){
-        int u=x+t/3,tall=y-t*6/5;
-        int reach=1+(w-t)*3/5;
-        span(u-3,u+reach+(t&1),tall,c+6+t/2);
-        span(u-3,u+reach,tall+1,c+4+t/2);
-        int b=y-w/3-t/3;
-        line(x-t,b,x-t,b+(w-t)/2,c+10+t/3);
+static void petals(int t){
+    int n=season==4?10:season+2;
+    for(int i=0;i<n;i++){
+        int f=(t+air+47*i)%152;
+        int x=20+((i*67+air)%202)-f/4+wave(f*3+i*29)/7;
+        int y=60+f+i*23%64;
+        int c=i%3?238:202;
+        span(x-1,x+1,y,c);speck(x,y-1,c);
+        speck(x+wave(f*8)/36,y+1,193);
     }
-    for(int i=0;i<5;i++){
-        line(x+w/3-2,y-w+1,x+w/3+i-4,y-w*3/2+i*i/4,c+2);
-        line(x-w/2,y-w/2+1,x-w-i,y-w/2+i-4,c+7);
-    }
-    stroke(x-w/2,y+1,x+w/2,y-v/2,1+w/10,1,c);
-    line(x-w/2,y+1,x-w,y+v,c);
-    line(x-w/2,y+2,x-w,y+v,c);
-    dot(x-w,y+v,1+w/14,c);line(x-w-1,y+v,x-w-4,y+v+1,196);
-    speck(x-w-1,y+v-1,163);
 }
 static void reeds(int right,int count){
     for(int j=0;j<count;j++){
@@ -465,27 +676,109 @@ static void falls(int x,int y,int h,int s){
         }
     }
 }
-static void stamp(int x,int y){
-    ibox(x,y,10,14,192);ibox(x+1,y+1,8,12,177);
-    for(int i=0;i<2;i++){
-        int k=y+i*6;
-        ibox(x+2,k+2,5,1,192);ibox(x+3,k+3,1,3,192);
-        ibox(x+5,k+4,2,1,192);ibox(x+7,k+2,1,4,192);
+// White carving on cinnabar. The two 16 x 16 matrices read 流觞, top down.
+// y=193..231 is wholly outside the panel crop [48,192), even when mirrored.
+static void stamp(void){
+    static const uint16_t text[32]={
+        0x0060,0x6020,0x37ff,0x10c0,0x0188,0xc304,0x67fe,0x2003,
+        0x0248,0x1248,0x1248,0x2248,0x2248,0x6649,0x6449,0x484f,
+        0x1040,0x3e7f,0x24c0,0x4880,0xff7e,0x490c,0x4918,0x7f7f,
+        0x4925,0x4925,0x7f49,0x4949,0x4991,0x4911,0x8921,0x8746
+    };
+    int x=8,y=193;
+    ibox(x+1,y,20,39,221);ibox(x,y+1,22,37,221);
+    for(int j=1;j<38;j++){
+        if(j!=13&&j!=32)speck(x+1,y+j,222);
+        if(j!=20)speck(x+20,y+j,222);
     }
+    span(x+1,x+20,y+1,222);span(x+1,x+20,y+37,222);
+    for(int j=0;j<32;j++)for(int i=0;i<16;i++)
+        if(text[j]&(0x8000>>i))speck(x+3+i,y+3+j+(j>=16),223);
 }
-static void caravan(int u,int y,int n){
-    for(int j=0;j<n;j++){
-        int x=u+13*j,v=y+wave(x*2)/7;
-        dot(x,v,3,16);span(x-4,x+5,v,8);
-        line(x+3,v,x+5,v-5,17);span(x+4,x+7,v-5,17);
-        line(x+2,v,x+4,v+6,12);line(x-2,v,x-4,v+6,15);line(x-3,v-1,x-6,v+3,14);
-        dot(x-1,v-7,1,7);ibox(x-2,v-5,3,4,j%3==0?192:40);
-        if(j%4==2){
-            line(x+2,v-2,x+2,v-27,15);
-            for(int k=0;k<17;k++){
-                int a=v-26+wave(11*k)/22;
-                line(x+1-k,a,x+1-k,a+8-k/3,192+k/4);
-            }
+// Windward faces of canvas catch the sunset. The ropes, feet and the base
+// of the gate all end on one continuous terrace, with the fence in front.
+static void tent(int x,int y,int r,int ink){
+    int h=r*4/5,peak=x+r/5;
+    for(int j=0;j<r/3;j++)span(x-r+2*j,x+r+8-j*2,y+j,ink+7);
+    for(int i=-r;i<=r;i++){
+        int a=x+i,dx=a-peak,top=y-h+ia(dx)*h/(dx<0?r+r/5:r-r/5);
+        int col=ink+(dx>0?99:59)+i/4+trem(3);
+        line(a,top,a,y,col);
+        speck(a,top,ink+26);
+        if(ia(dx)<r/4)line(a,y-r/2+ia(dx)*2,a,y,ink);
+        speck(a,y,ink+12);
+    }
+    line(peak,y-h-2,x+r/2,y,ink+48);
+    for(int s=-1;s<=1;s+=2)line(peak,y-h,x+s*(r+4),y+1,ink+34);
+    line(peak,y-h-3,peak,y-h,ink);
+}
+static void fence(int x,int b,int y,int h,int c){
+    for(int a=x;a<=b;a+=3){
+        int v=y+(a-x)/16,m=v-h+trem(1);
+        line(a,m,a,v,c);line(a+1,m+1,a+1,v,c+15);
+        speck(a,m-1,c);
+    }
+    for(int j=2;j<h;j+=5)line(x,y-j,b,y-j+(b-x)/16,c+4);
+}
+static void post(int x,int y,int h){
+    line(x,y,x,y-h,7);line(x+1,y,x+1,y-h+1,50);
+    dot(x,y-h,1,6);
+}
+static void camp(void){
+    for(int x=0;x<240;x++){
+        int ground=139+wave(x+air)/20+wave(4*x)/34+x/26;
+        for(int y=ground;y<240;y++)
+            speck(x,y,bound(131-(y-ground)+wave(y*6+x/3)/8+trem(5),18,150));
+    }
+    for(int j=0;j<210;j++){
+        int u=roll(240),v=149+roll(86);
+        int width=roll(21);
+        span(u,u+width,v,198-v/2+trem(20));
+    }
+    int u=wind/3;
+    fence(0,164,149,5,58);
+    tent(7,152,14,38);tent(122,155,16,43);tent(156,153,12,45);
+    tent(188,156,16,46);tent(217,158,12,52);
+    post(126,159,49);post(194,163,34);
+    tent(92,165,25,22);tent(150,170,22,19);tent(193,172,27,25);
+    // Open-sided timber lookout with cross braces and a platform.
+    int x=47+u;
+    for(int s=-1;s<=1;s+=2){
+        int a=x+s*10;
+        ibox(a-1,119,3,56,13);
+        line(a,145,x-s*10,171,14);line(a,168,x-s*10,145,14);
+        line(a,145,x+s*16,140,10);
+    }
+    ibox(x-17,140,35,4,13);ibox(x-13,134,27,6,29);
+    for(int j=-12;j<=12;j+=4)ibox(x+j,131,2,9,9);
+    span(x-15,x+15,131,7);
+    roof(x,121,19,9);
+    post(x,112,25);
+    fence(0,95,173,12,15);fence(126,239,175,12,22);
+    post(96,180,21);post(126,182,21);
+    line(93,161,129,163,15);line(93,162,129,164,32);
+    for(int j=0;j<6;j++){
+        int a=97+j*5;
+        line(a,163,a,167+j%2,192);
+    }
+    // A winding track through the gateway.
+    for(int j=0;j<65;j++){
+        int a=111+j/3+wave(j*3)/4,w=5+j/3;
+        int left=a-w+trem(2),right=a+w+trem(2);
+        span(left,right,180+j,119-j+trem(8));
+    }
+    bank(1,114,239,44,13);bank(0,100,239,22,25);
+}
+static void banner(int x,int y,int w,int phase){
+    for(int j=0;j<w;j++){
+        int a=x+j+1,v=y+(wave(phase-6*j)*(5+j)/425)+j/9;
+        int h=(w-j/2)/2+1;
+        line(a,v,a,v+h,194+wave(phase-6*j)/32);
+        speck(a,v,192);speck(a,v+h,192);
+        if(j==2||j==3)line(a,v+1,a,v+h-1,203);
+        if(j>w/2){
+            int tail=v-2+wave(phase-j*9)/28;
+            line(a,tail,a+1,tail,192);
         }
     }
 }
@@ -505,7 +798,7 @@ static void cliffs(int s){
     }
 }
 static void landscape(int id,int k,int s){
-    int x=wind,bright=s*3;
+    int x=wind;
     switch(id){
     case 0:
         sky(105+7*k,177,67+x,82-5*k,12,185);
@@ -518,7 +811,7 @@ static void landscape(int id,int k,int s){
         bank(0,133,235,37,12);reeds(0,18);
         flock(65+x,85-s*4,4,1,38);break;
     case 1:
-        sky(121+6*k,174,172+x/2-4*k,120-k*9,22+k*2,189);
+        sky(121+6*k,174,157+x/3-2*k,68-k*4,22+k,189);
         ridge(197,42,133,169,206,95,1);
         plum(1+s);break;
     case 2:
@@ -535,17 +828,14 @@ static void landscape(int id,int k,int s){
         lake(165,114,73+x,186);
         bank(1,88,161,11,64);bank(0,123,206,18,52);
         flock(30+x,57+k*7,7,2,41);
-        goose(160+x-11*k,88+k*15,17+s,3,18);
-        goose(200+x/2-9*k,73+k*15,11,4,26);
         reeds(0,22);reeds(1,13);break;
     case 4:
-        sky(37-8*k,147-13*k,146+x/2-8*k,103-7*k,16+k,212);
+        sky(37-8*k,147-13*k,135+x/3-6*k,92-5*k,16+k,216);
         ridge(130,60,59,120,42,73,2);
         ridge(157,72,28,85,202,98,2);
         lake(94-8*k,12,146+x/2-8*k,202);bank(1,178,166,21,12);
         tower(183+x/2,144,20,k>0);
         hall(116+x/2,161,53,22,k>0);
-        if(!k)lantern(113+x/2,151,4,12);
         bridge(44,171,49,12);
         pine(21,167,97,24,5);pine(228,169,68,-9,5);
         for(int j=0;j<50;j++){
@@ -562,15 +852,12 @@ static void landscape(int id,int k,int s){
         dot(163,166,2,5);stroke(163,167,168,174,1,3,8);line(162,169,157,166,7);
         bank(0,71,214,28,21);reeds(0,12);break;
     case 6:
-        sky(89+4*k,177,166+x,80+6*k,26,195);
+        sky(89+4*k,177,169+x/2,80+4*k,24,195);
         ridge(142,49,92,150,29,123,2);
         ridge(148,30,80,154,207,92,1);
-        lake(139,79,0,0);
-        bank(1,242,177,24,83);bank(0,155,206,37,66);
-        caravan(9+12*k+x/2,158,11);flock(37+x,73,8,2,27);
-        bank(1,124,238,50,35);break;
+        camp();flock(37+x,67,7,2,27);break;
     case 7:
-        sky(116+6*k,178,164+x,86-5*k,12,202);
+        sky(116+6*k,178,0,0,0,0);
         ridge(131,87,96,165,147,86,2);
         ridge(147,81+s*6,34,126,55,91,2);
         ridge(154,88,22,114,215,75,3);
@@ -579,17 +866,11 @@ static void landscape(int id,int k,int s){
         pine(214,149,58,-13,18);surge(s);
         flock(118+x/2,77,3,1,12);break;
     case 8:
-        sky(42-6*k,142,94+x,98+5*k,19,202);
+        sky(42-6*k,142,87+x/4,93+k,11,218);
         ridge(143,66,52,105,215,132,1);
         lake(81,15,73,199);bank(1,171,168,18,20);
         tower(126,148,24,1);hall(175,158,39,16,1);
-        for(int j=0;j<8;j++){
-            int a=13+31*j,b=60+wave(19*j+k*7)/4;
-            if(j)line(a-31,60+wave(19*(j-1)+k*7)/4,a,b,12);
-            lantern(a,b+11,6,11);
-        }
-        lantern(37+x/2,101+k*4,19+bright,99);
-        lantern(202,70+k*3,12+s,85);
+        cords();
         skiff(79+k*16,184,17,0,1);break;
     case 9:
         sky(117-6*s,183,0,0,0,0);
@@ -604,8 +885,30 @@ static void landscape(int id,int k,int s){
     default:cliffs(s);break;
     }
 }
+uint8_t *ink_motion(uint32_t tick){
+    if(last_tick==tick)return paper;
+    last_tick=tick;
+    clear_motion();
+    moving=1;
+    int t=(int)(tick&0x00ffffffu);
+    if(flight.n)distant_birds(t);
+    switch(subject){
+    case 1:petals(t);break;
+    case 3:near_geese(t);break;
+    case 4:case 5:moonlight(t);break;
+    case 6:
+        banner(47+wind/3,89,28,t*10);
+        banner(126,112,21,t*10+17);
+        banner(194,131,14,t*10+41);break;
+    case 8:lights(t);break;
+    }
+    moving=0;
+    return paper;
+}
 uint8_t *ink_draw(int id,int stage,uint32_t seed){
     id=bound(id,0,10);season=bound(stage,0,4);
+    clear_motion();subject=id;flight.n=0;
+    flipped=(seed&1u)==0;
     uint32_t key=seed^(0x9e3779b9u*(unsigned)(id+1));
     stroke_seed=key?key:1;
     salt();air=roll(246);wind=trem(16);level=152+trem(5);
@@ -620,12 +923,12 @@ uint8_t *ink_draw(int id,int stage,uint32_t seed){
         }
     }
     // Fold the composition on the vertical axis for alternate landscape seeds.
-    if((seed&1u)==0)for(int y=0;y<240;y++)for(int x=0;x<120;x++){
+    if(flipped)for(int y=0;y<240;y++)for(int x=0;x<120;x++){
         uint8_t *a=paper+240*y+x,*b=paper+240*y+239-x,t=*a;
         *a=*b;*b=t;
     }
-    int right=(id==1||id==3);
-    stamp(right!=((seed&1u)==0)?217:13,id==8?161:54);
-    return paper;
+    stamp();
+    last_tick=~0u;
+    return ink_motion(0);
 }
 uint16_t *ink_colors(void){return ink_table;}

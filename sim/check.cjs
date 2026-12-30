@@ -79,7 +79,9 @@ for(let id=0;id<=10;id++){
   const art=lcd(a)
   assert.deepEqual(lcd(a),art)
   assert.notDeepEqual(art.slice(0,240*28),withControls.slice(0,240*28))
-  assert.deepEqual(art.slice(48*240,192*240),withControls.slice(28*240,172*240))
+  a.input(3,0,0) // Wake without moving the clock or changing the take.
+  assert.deepEqual(art.slice(48*240,192*240),lcd(a).slice(28*240,172*240))
+  if([1,3,6,8].includes(id))assert.notDeepEqual(art.slice(48*240,192*240),withControls.slice(28*240,172*240))
   imageHashes.add(require('node:zlib').crc32(art))
   a.input(1,7,1)
   assert.notDeepEqual(lcd(a),art)

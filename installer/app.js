@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 const $=id=>document.getElementById(id)
-const lsTarget={title:'流觞 LS01',product:'FM-1_76830001',hash:lsHash,bytes:lsBytes}
+const lsTarget={title:'流觞 LS02',product:'FM-1_76830002',hash:lsHash,bytes:lsBytes}
 const szTarget={title:'丝竹 SZ53',product:'FM-1_89640053',
   hash:'955fab53c96aebdb68875cd58f10104a0ad4841653a897a33f4057135e43b68f'}
 let target=lsTarget, stage='connect', device, access, busy=false, writing=false
@@ -82,10 +82,11 @@ async function connect(){
     reset()
     return
   }
-  check(target===lsTarget||loader||identity===lsTarget.product,'仅可从流觞 LS01 切回丝竹 SZ53。')
+  const liushang=identity===lsTarget.product||identity==='FM-1_76830001'
+  check(target===lsTarget||loader||liushang,'仅可从流觞 LS01 或 LS02 切回丝竹 SZ53。')
   say(identity+'　→　'+target.title)
   if(loader)ready('我确认上次中断时写入的是同一个'+target.title+'固件包。')
-  else if(identity===lsTarget.product)ready('我已记录需要保留的流觞版本。切换后本次收藏会清空。')
+  else if(liushang)ready('我已记录需要保留的流觞版本。切换后本次收藏会清空。')
   else if(/^FM-1_01[56]$/.test(identity))ready('原厂固件不提供自动备份。我已另行保存工程和采样。')
   else{
     const port=new BackupConnection(input,output)

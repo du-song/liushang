@@ -68,7 +68,7 @@ static void ls_code(int x,int y,uint32_t seed,uint16_t color){
 }
 static int ls_clean;
 static int ls_cached_scene=-1;
-static void ls_picture(const LS_View *v,int uboot,int idle){
+static void ls_picture(const LS_View *v,int uboot,int idle,uint32_t tick){
     static uint32_t last_seed;
     int scene=v->now.id*5+v->chapter;
     if(ls_cached_scene!=scene || last_seed!=v->now.seed){
@@ -76,6 +76,7 @@ static void ls_picture(const LS_View *v,int uboot,int idle){
         ls_cached_scene=scene;
         last_seed=v->now.seed;
     }
+    ink_motion(tick);
     ls_clean=idle && v->play && !v->page && !v->toast && !v->thin && !v->listening &&
              !v->reply && !uboot && v->queuedId<0 && v->queuedBar<0;
 }

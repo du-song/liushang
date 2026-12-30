@@ -38,7 +38,7 @@
 <dt>REC / EDIT</dt><dd>用新种子重奏 / 切回上一版。REC 不录音。</dd>
 <dt>SAVE</dt><dd>按两次收藏当前版本。按一次再转 SELECT 浏览，SAVE 取回，HOME 退出。最多八个版本，关机或刷新清空。</dd>
 </dl>
-<p class="fine">流觞 · 开发版 &nbsp; / &nbsp; LS01 · SiZhu bccd19e · Felucca<br>
+<p class="fine">流觞 · 开发版 &nbsp; / &nbsp; LS02 · SiZhu bccd19e · Felucca<br>
 此面板与独立固件共用曲式、交互和屏幕代码。Web 完整版的种子与本版分开使用。
 <a href="Liushang-source.zip" download>AGPLv3 · 源码与许可</a></p>
 </dialog>

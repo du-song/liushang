@@ -2,8 +2,8 @@
 // Run the actual bundled page against a local Web MIDI double. No USB access.
 const assert=require('node:assert/strict'),fs=require('node:fs'),vm=require('node:vm')
 const page=fs.readFileSync('dist/Liushang-Install.html','utf8')
-const firmware=fs.readFileSync('dist/liushang-ls01.fwsc')
-const ls='FM-1_76830001', sz='FM-1_89640053', loader='ota-FM-1_900'
+const firmware=fs.readFileSync('dist/liushang-ls02.fwsc')
+const ls='FM-1_76830002', sz='FM-1_89640053', loader='ota-FM-1_900'
 function rig(identity=sz,after=ls){
  const items={},el=id=>items[id]??={click(){this.clicked=true}}
  const input={name:'Felucca',state:'connected',async open(){}},output={...input}
@@ -86,7 +86,11 @@ async function main(){
  await d.confirm()
  assert.equal(d.upgrades,2)
  assert.equal(d.reads,5)
- assert.match(d.el('state').textContent,/已回读 FM-1_76830001/)
+ assert.match(d.el('state').textContent,/已回读 FM-1_76830002/)
+ const prior=rig('FM-1_76830001')
+ await prior.go();await prior.confirm()
+ assert.equal(prior.upgrades,2)
+ assert.match(prior.el('state').textContent,/已回读 FM-1_76830002/)
  const badReturn=rig(ls)
  await badReturn.choose(firmware)
  assert.match(badReturn.el('state').textContent,/校验失败/)
