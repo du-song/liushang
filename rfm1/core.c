@@ -9,7 +9,7 @@
 static fm1panel_t panel;
 static const int8_t matrix[6][FM1P_NCOL] = FM1P_KEYMAP_INIT;
 static fm1p_edges_t keys, buttons;
-static uint32_t now_ms, saved;
+static uint32_t now_ms;
 static fm1sx_in_t incoming;
 static fm1sx_out_t outgoing;
 #define FM1SX_OTA_C "bsp/chip/ota.c"
@@ -52,17 +52,32 @@ static int restore(const uint8_t *data, uint32_t n) {
 static uint8_t *flash_bytes(void) { return nor; }
 static uint32_t flash_count(void) { return dirty; }
 
+// RemoteFM1 serializes panel, MIDI and audio callbacks on its own thread.
+#include "collection_codec.h"
+#include "../firmware/receive.h"
+static uint32_t fm1__lock(void) { return 0; }
+static void fm1__unlock(uint32_t irq) { (void)irq; }
+static const uint8_t ls_updating;
+static uint8_t ls_restoring;
+static const struct { uint32_t uboot; } ui;
+#include "../firmware/collection.c"
+static int accept_frame(const uint8_t *p, uint32_t n) {
+    return fm1sx_is_mupg(p,n) || (n==4 && fm1sx_is_fl(p,n) &&
+        (p[3]==LS_BOOK_GET || p[3]==LS_BOOK_PUT || p[3]==LS_AUDITION));
+}
+
 static void draw(void) {
     LS_View *v = &ls.v;
     uint32_t mode = ls_mode(v->now.id, v->now.palette, v->playback, v->english);
-    if (saved != v->revision) {
+    if (ls_handled != v->revision) {
         LS_Book book;
         ls_copy_book(&book);
         int ok = ls_append(mode, v->now.seed, &book);
         ls_tip(ok ? L_SAVED : L_TEMP, v->savedSlot);
-        saved = v->revision;
+        ls_handled = v->revision;
+        ls_temporary = 0;
     }
-    ls_remember(mode, v->now.seed, !v->opening && !v->play && !v->whites && !ls.cascade && idle_frames > FS, now_ms);
+    if (!ls_temporary) ls_remember(mode, v->now.seed, !v->opening && !v->play && !v->whites && !ls.cascade && idle_frames > FS, now_ms);
     uint32_t b = ls_buttons(v), k = ls_lamps(v);
     for (int i = 0; i < FM1P_NB; i++)
         fm1p_led_id(&panel, matrix[0], panel.btn_id[i], i != L_PLAY && (b >> i & 1) ? FM1P_LED_LIT : 0);
@@ -73,10 +88,11 @@ static void draw(void) {
 }
 static void init_panel(int demo) {
     if (!staged) memset(nor, 255, sizeof nor);
-    dirty = staged = saved = now_ms = 0;
+    dirty = staged = ls_handled = now_ms = 0;
+    ls_received = ls_temporary = 0;
     buttons.prev = keys.prev = 0;
     fm1p_panel_default(&panel);
-    fm1sx_in_init(&incoming, fm1sx_is_mupg);
+    fm1sx_in_init(&incoming, accept_frame);
     fm1sx_out_reset(&outgoing);
     if (!panel.master) panel.master = 800;
     ls_scan();
@@ -87,7 +103,10 @@ static void init_panel(int demo) {
 }
 static void tick(uint32_t ms) {
     now_ms = ms;
-    ota_service();
+    fm1_in.buttons = panel.buttons;
+    fm1_in.notes = panel.keys;
+    ls_usb_service();
+    if (ls_received) { ls_play_received(); idle_frames = 0; }
     uint32_t down, up;
     fm1p_edges(&buttons, fm1p_labels(&panel, panel.buttons),
                fm1p_labels(&panel, fm1p_take_button_taps(&panel)), &down, &up);
@@ -95,6 +114,7 @@ static void tick(uint32_t ms) {
         if ((down | up) >> i & 1) input(1, i, down >> i & 1);
     for (int i = 0; i < FM1P_NENC; i++) {
         int d = fm1p_take_role(&panel, i);
+        if (d && i==2 && ls.v.page!=L_BOOK) ls_temporary=0;
         if (d) input(0, i, d);
     }
     fm1p_edges(&keys, panel.keys, fm1p_take_key_taps(&panel), &down, &up);

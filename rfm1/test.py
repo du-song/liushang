@@ -37,4 +37,9 @@ with tempfile.TemporaryDirectory() as tmp:
     assert flash.stat().st_size == 1024 * 1024
     log = play('--flash-in', flash, '--expect-ui', 'slots 1')
     assert 'theme 2 ' in log
+    query.write_bytes(bytes([240,125,70,76,110,1,247]))
+    play('--flash-in', flash, '--sysex', query, '--midi-out', reply)
+    data = reply.read_bytes()
+    assert data[:7] == bytes([240,125,70,76,110,1,0]) and len(data)==219 and data[-1]==247, data[:12]
+    assert data[13:16] == bytes([1,2,0])
     print(f'RemoteFM1 verified {product}, panel controls, audio, LCD and saved takes.')

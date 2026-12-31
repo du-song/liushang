@@ -70,6 +70,19 @@ defines = {
     'FM1CORE_LICENSE': 'AGPL-3.0-only AND GPL-3.0-only',
 }
 host = Path('upstream/src')
+# Use the firmware's exact SysEx frame codec without the project editor.
+editor = (host/'firmware/src/editor.c').read_text()
+backup = (host/'firmware/src/editor_backup.c').read_text()
+def fragment(s, start, end):
+    pos = s.index(start)
+    return s[pos:s.index(end,pos)]
+(out/'collection_codec.h').write_text(
+    editor[:editor.index('enum { ED_INFO')] +
+    'static uint8_t ed_out[664];\nstatic uint32_t ed_n;\n' +
+    fragment(editor,'static void ed_begin(', 'static void ed_v(') +
+    fragment(editor,'static void ed_send(', 'static int32_t ed_rv(') +
+    fragment(editor,'static uint32_t ed_unpack7(', 'static uint8_t ed_smp_buf') +
+    fragment(backup,'static void ed_bk_u32(', 'static const uint8_t *ed_bk_object'))
 includes = [vst / 'core-api', common, out, '.build', host, host / 'tests', host / 'build/gen',
             host / 'firmware', host / 'firmware/src', host / 'firmware/hal',
             host / 'firmware/bsp/chip', host / 'firmware/bsp/boards/fm1']
