@@ -48,7 +48,7 @@ static int ls_book_request(uint32_t cmd,const uint8_t *p,uint32_t n,LS_Book *out
 static int ls_audition(const uint8_t *p,uint32_t n,uint32_t *crc){
     LS_Slot slot;
     LS_Take take;
-    if(n!=32||p[0]!=1||p[5]>15)return 1;
+    if(n!=6+sizeof slot+(sizeof slot+6)/7||p[0]!=LS_BOOK_VERSION||p[5]>15)return 1;
     if(ed_unpack7(p+6,n-6,slot.bytes,sizeof slot)!=sizeof slot||
        ed_bk_r32(p+1)!=st_crc32(&slot,sizeof slot)||!ls_read_slot(&take,&slot))return 2;
     uint32_t irq=fm1__lock();

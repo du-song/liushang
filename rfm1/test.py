@@ -40,7 +40,7 @@ with tempfile.TemporaryDirectory() as tmp:
     query.write_bytes(bytes([240,125,70,76,110,1,247]))
     play('--flash-in', flash, '--sysex', query, '--midi-out', reply)
     data = reply.read_bytes()
-    assert data[:7] == bytes([240,125,70,76,110,1,0]) and len(data)==219 and data[-1]==247, data[:12]
+    assert data[:7] == bytes([240,125,70,76,110,1,0]) and len(data)==311 and data[-1]==247, data[:12]
     assert data[13:16] == bytes([1,2,0])
     # Keep bytes outside the two dedicated sectors as sentinels.
     cleared = Path(tmp) / 'cleared.bin'

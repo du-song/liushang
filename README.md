@@ -14,7 +14,7 @@ LiuShang is improvisation firmware for the M-VAVE FM-1. It shares the [SiZhu Sou
 
 - 转动 **PRESETS** 换曲，短按 **REC** 重新演绎，长按回到上一版。
 - **EDIT** 按一次调音量，再按换乐器。转 **K1–K4** 调整高亮行。按 **GLO** 回到编曲控制。
-- 按 **LFO** 换环境音。按 **FX** 后用 **K1–K4** 调混响、大小、回声和泛音，长按 **FX** 恢复推荐。收藏和二维码会记住调整。
+- 短按 **LFO** 换环境音，长按调音量。按 **FX** 后用 **K1–K4** 调混响、大小、回声和泛音，长按 **FX** 恢复推荐。收藏和二维码会记住调整。
 - 按 **HOME** 回到全画，在全画中再按查看一屏速查。长按 **HOME** 0.7 秒切换中英文。模拟器也可长按 **Esc**。
   English is the default. Hold **HOME** for 0.7 seconds to switch between English and Chinese. In the simulator, hold **Esc**.
 - 点左边五颗黑键选段，下一句转入。最右黑键轻点拂弦，按住延展。

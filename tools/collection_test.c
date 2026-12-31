@@ -43,7 +43,7 @@ int main(void){
     LS_Book empty={0},all={.mask=255};
     uint32_t crc=snapshot(&empty);
     for(int i=0;i<8;i++){
-        LS_Take take=ls.v.now;take.seed=0xff000001u+i;ls_pack(&all.slot[i],&take);
+        LS_Take take=ls.v.now;take.seed=0xff000001u+i;take.ambLevel=i%3;take.ambient=i%4;take.level[2]=i*9;ls_pack(&all.slot[i],&take);
     }
     restore(&all,crc,2,1);restore(&all,crc,1,2);
     LS_Book broken=all;broken.slot[7].bytes[7]=255;
@@ -51,10 +51,10 @@ int main(void){
     ls.v.reset=LS_ASK;restore(&all,crc,3,0);ls.v.reset=LS_IDLE;
     ls.v.play=1;restore(&all,crc,3,0);ls.v.play=0;
     ls.v.revision++;restore(&all,crc,3,0);ls_handled++;
-    assert(!writes);restore(&all,crc,0,0);assert(writes==1);
+    assert(!writes);restore(&all,crc,0,0);assert(writes==2);
     restore(&all,crc,5,0);
     crc=snapshot(&all);
-    restore(&all,crc,0,0);assert(writes==1);
+    restore(&all,crc,0,0);assert(writes==2);
     assert(ls.v.playback==LS_NEXT_TITLE&&ls.v.english&&ls.v.now.seed==123);
     broken=all;broken.mask=127;restore(&broken,crc,2,0);
     broken=all;broken.slot[2].bytes[3]^=1;limit=64;
@@ -62,14 +62,15 @@ int main(void){
     ls_scan();assert(ls_store.last.mode==mode&&ls_store.last.seed==123);
     assert(!memcmp(&all,&ls_store.book,sizeof all));
     for(int test=0;test<3;test++){
-        ed_n=0;ed_b(1);ed_bk_u32(st_crc32(&all.slot[4],22));
-        ed_bk_pack(all.slot[4].bytes,22);
+        ed_n=0;ed_b(1);ed_bk_u32(st_crc32(&all.slot[4],sizeof(LS_Slot)));
+        ed_bk_pack(all.slot[4].bytes,sizeof(LS_Slot));
         if(!test)ed_out[12]^=2;
         ls.v.play=test==1;
         send(112,test==0?2:test==1?3:0);assert(ls_received==(test==2));
     }
     int before=writes;
     ls_play_received();assert(ls.v.play&&ls.v.bar==0&&ls_temporary&&!ls_received);
+    assert(ls.v.now.ambLevel==1&&ls.v.now.level[2]==36);
     assert(ls.v.now.seed==0xff000005u&&ls.v.playback==LS_NEXT_TITLE&&ls.v.english);
     snapshot(&all);assert(writes==before);
     size=4;frame[3]=1;ls_usb_service();assert(ota==1);

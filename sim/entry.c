@@ -37,6 +37,10 @@ EX void input(int kind,int id,int value){
         ls_fx_set(&ls.v.now,id,value);
     else if(kind==6&&(unsigned)id<4&&value>=0&&value<=100)
         ls_arrange_knob(id,(value+2)/5);
+    else if(kind==8&&!id&&(unsigned)value<=LS_AMB_HIGH){
+        ls.v.now.ambLevel=value;
+        ls_apply_ambience();
+    }
     else if(kind==7&&(unsigned)id<4&&(unsigned)value<=127){
         ls.v.now.level[id]=value;
         ls_volume(id,value);
@@ -107,6 +111,7 @@ EX uint32_t status(int index){
     case 41:return v->confirm;case 42:return v->revision;
     case 43:return v->now.answer;case 44:return v->oct+1;
     case 47:case 48:case 49:case 50:return v->now.fx[index-47];
+    case 33:return v->now.ambLevel;
     case 51:return 2; // absolute arrangement + volume, LFO ambience, seven FX steps
     case 52:case 53:case 54:case 55:return ls_fx_position(&v->now,index-52);
     case 45:return v->playback;case 46:return ls.passes;

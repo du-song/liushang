@@ -47,6 +47,8 @@ static const char *ls_part_name(const LS_Take *c,int t,int en){
     return s?s:"-";
 }
 static const char *const ls_stages[]={"引子","呈示","变奏","高潮","回归"};
+static const char *const ls_volume_zh[]={"低","中","高"};
+static const char *const ls_volume_en[]={"Low","Mid","High"};
 static const char *const ls_amb[]={"无","雨声","泉水","竹林"};
 static const uint8_t ls_colors[]={0,1,0,3,3,1,2,0,2,3,3,3,2,0,3,0};
 _Static_assert(sizeof ls_titles/sizeof *ls_titles==LS_TITLES &&
@@ -243,7 +245,7 @@ static void ls_help(int en){
     static const char *const buttons[][2]={
         {"PLAY","GLO"},{"PRESETS","EDIT"},{"SELECT","EDIT x2"},
         {"ALGO","ENV"},{"SEQ","MASTER"},
-        {"REC","FX"},{"REC...","FX..."},{"SAVE","LFO"},
+        {"REC","FX"},{"REC...","FX..."},{"SAVE","LFO/..."},
         {"SAVE...","SCL"},{"ARP","HOME..."}
     };
     static const char *const names[][4]={
@@ -254,7 +256,7 @@ static void ls_help(int en){
         {"续播","总音量","Mode","Volume"},
         {"再演绎","空间","New take","Space"},
         {"上一版","恢复","Previous","Reset"},
-        {"存入","环境音","Save","Ambience"},
+        {"存入","环境/量","Save","Amb/vol"},
         {"读取","应答","Load","Reply"},
         {"二维码","ENG","QR code","中文"}
     };
@@ -446,6 +448,7 @@ static void ls_draw(const LS_View *v,const LS_Take *choice,int top,uint16_t *buf
         else if(v->reply)a=(en?"Reply":"应答");
         else switch(v->msg){
         case L_FX_RESET:a=(en?"Space restored":"恢复推荐空间");break;
+        case L_AMB_LEVEL:a=en?"Ambience":"环境音量";b=(en?ls_volume_en:ls_volume_zh)[v->now.ambLevel];break;
         case L_AMB:a=(en?"Ambience":"环境");b=(en?ls_amb_en:ls_amb)[v->now.ambient];break;
         case L_RESPONSE:a=(en?"Reply":"应答");b=v->now.answer?(en?"On":"开"):(en?"Off":"关");break;
         case L_SIZE:a=(en?"Parts":"声部");number=c->parts;break;

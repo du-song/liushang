@@ -75,7 +75,7 @@ static uint32_t check(int title,int palette,uint32_t seed,int density){
 static void pedal_controls(void){
     begin(9,1,123);
     advance();assert(key[1]==41);
-    ls_button(L_LFO,1);advance();assert(key[1]==41&&!attack[1]&&ls.v.now.ambient==1);
+    ls_button(L_LFO,1);advance();assert(key[1]==41&&!attack[1]&&!ls.v.now.ambient);
     ls_button(L_LFO,0);advance();assert(key[1]==41&&!attack[1]&&ls.v.now.ambient==1);
     ls_mute(1);advance();assert(!key[1]);
     ls_mute(1);advance();assert(key[1]==41);

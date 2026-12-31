@@ -99,7 +99,7 @@ const choose=(c,t,delta)=>{
 }
 const loadSlot=c=>{c.input(1,7,1);c.advance(30870);c.input(1,7,0)}
 const slotData=c=>new Uint8Array(c.memory.buffer,c.slot_data(),c.slot_size())
-const params=c=>[2,4,5,6,7,12,14,15,16,17,18,24,25,26,27,29,30,31,32,43].map(c.status)
+const params=c=>[2,4,5,6,7,12,14,15,16,17,18,24,25,26,27,29,30,31,32,43,33].map(c.status)
 const book=panel(0)
 tap(book,7);assert.equal(book.status(39),1);tap(book,12);assert.equal(book.status(39),8)
 loadSlot(book);assert.equal(book.status(9),2);assert(!book.status(40))
@@ -115,11 +115,11 @@ tap(book,6);assert.equal(book.status(42),1)
 const fresh=panel(212)
 const exportBook=slotData(book).slice()
 assert.equal(book.status(44),0)
-assert.equal(exportBook.length,180)
+assert.equal(exportBook.length,260)
 assert.deepEqual([...exportBook.slice(0,3)],[1,2,0])
 // Reject unsupported entries without applying a partial book.
 const invalidBook=exportBook.slice()
-invalidBook.set(exportBook.subarray(0,22),22);invalidBook[23]=1;invalidBook[176]=3
+invalidBook.set(exportBook.subarray(0,32),32);invalidBook[33]=1;invalidBook[256]=3
 const updated=panel(111)
 slotData(updated).set(invalidBook)
 assert.equal(updated.slot_load(),0);assert.equal(updated.status(42),0)
@@ -132,13 +132,13 @@ assert.deepEqual(slotData(updated).slice(),exportBook)
 const isolated=panel(193)
 tap(isolated,13)
 const original=params(isolated)
-for(const field of [0,1,2,...(titleCount<256?[7]:[]),8,9,10,17,18,19,20,21]){
+for(const field of [0,1,2,...(titleCount<256?[7]:[]),8,9,10,17,18,19,20,21,22,23,31]){
  const bytes=slotData(isolated)
- bytes.set(exportBook.subarray(0,22));bytes[field]=255
+ bytes.set(exportBook.subarray(0,32));bytes[field]=255
  assert.equal(isolated.open_take(),0)
  assert.deepEqual(params(isolated),original)
 }
-slotData(isolated).set(exportBook.subarray(0,22))
+slotData(isolated).set(exportBook.subarray(0,32))
 assert.equal(isolated.open_take(),1)
 assert.deepEqual(params(isolated),take);assert.equal(isolated.status(45),1)
 assert.equal(isolated.status(44),2)
@@ -155,7 +155,7 @@ tap(fresh,12);holdRec(fresh);assert.equal(fresh.status(44),1)
 tap(fresh,12);holdRec(fresh);assert.equal(fresh.status(44),0)
 assert.deepEqual(params(fresh),take);assert.equal(fresh.status(45),1)
 assert(!fresh.status(42));assert.equal(fresh.status(3),0)
-for(const field of [0,1,2,...(titleCount<256?[7]:[]),8,9,10,17,18,19,20,21]){
+for(const field of [0,1,2,...(titleCount<256?[7]:[]),8,9,10,17,18,19,20,21,22,23,31]){
  slotData(fresh)[field]=255;assert.equal(fresh.slot_load(),0)
 }
 assert.deepEqual(slotData(fresh).slice(),exportBook)
@@ -170,7 +170,7 @@ rejected.frame()
 assert(snap.bookError&&!snap.saved)
 const local=makeSynth(moduleData,0,d=>{snap=d})
 for(let i=0;i<2;i++)for(const down of [1,0])local.input([1,7,down])
-local.frame();assert.equal(snap.saved.length,180)
+local.frame();assert.equal(snap.saved.length,260)
 const again=makeSynth(moduleData,2,d=>{snap=d},0,JSON.parse(JSON.stringify(snap.saved)))
 again.frame();assert.equal(snap.state[11],1)
 console.log('Live octave independent of SAVE and REC, OCT wrap, overwrite guard, 700 ms load, persistent mix, zero seed and simulator restart OK')
@@ -664,9 +664,17 @@ console.log('80 RGB565 scenes, idle, controls and audio with/without LCD OK')
  }
  const lights=()=>c.status(0)&9
  assert.equal(lights(),0)
- c.input(1,3,1);c.advance(44100)
- assert.equal(c.status(12),1);assert.equal(lights(),8)
- c.input(1,3,0);assert.equal(c.status(9),0)
+ assert.equal(c.status(33),2)
+ c.input(1,3,1);c.advance(30869)
+ assert.equal(c.status(12),0);assert.equal(c.status(33),2)
+ c.advance(1);c.advance(44100);c.input(1,3,0)
+ assert.equal(c.status(33),0);assert.equal(c.status(12),0);assert.equal(lights(),0)
+ tap(c,3);assert.equal(c.status(12),1);assert.equal(lights(),8)
+ for(const level of [1,2,0,1]){
+  c.input(1,3,1);c.advance(30870);c.input(1,3,0)
+  assert.equal(c.status(33),level);assert.equal(c.status(12),1)
+ }
+ assert.equal(c.status(9),0)
  for(const sound of [2,3,0,1]){
   tap(c,3);assert.equal(c.status(12),sound);assert.equal(lights(),sound?8:0)
  }

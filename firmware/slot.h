@@ -34,11 +34,15 @@ static int ls_custom_fx(const LS_Take *t){
     return t->fx[0]|t->fx[1]|t->fx[2]|t->fx[3];
 }
 static void ls_pack(LS_Slot *slot,const LS_Take *t){
+    *slot=(LS_Slot){{0}};
     uint8_t *p=slot->bytes;
     p[0]=LS_LAYOUT;p[1]=LS_RENDERER&255;p[2]=LS_RENDERER>>8;
     ls_put32(p+3,t->seed);
     p[7]=t->id;p[8]=t->bpm;
-    p[9]=t->palette|((t->parts-1)<<3)|(t->ambient<<5);
+    p[9]=(t->palette&3)|((t->parts-1)<<3)|((t->ambient&3)<<5);
+    // Byte 22: attenuation (0 = the original high level), upper ambience
+    // and texture bits. Bits 6..7 and the last nine bytes stay zero.
+    p[22]=(LS_AMB_HIGH-t->ambLevel)|(t->ambient&12)|((t->palette&12)<<2);
     uint32_t a=(uint32_t)t->muted<<28,b=(uint32_t)t->answer<<28;
     for(int j=0;j<4;j++){
         a|=(uint32_t)t->knob[j]<<(7*j);
@@ -70,13 +74,16 @@ static int ls_unpack(LS_Take *t,const LS_Slot *slot){
     if(p[0]!=LS_LAYOUT||renderer!=LS_RENDERER)return 0;
     uint32_t a=ls_get32(p+10),b=ls_get32(p+14);
     t->seed=ls_get32(p+3);t->id=p[7];t->bpm=p[8];
-    t->palette=p[9]&3;t->parts=1+((p[9]>>3)&3);
+    for(unsigned i=LS_USED_BYTES;i<sizeof *slot;i++)if(p[i])return 0;
+    if((p[22]&0xc0)||(p[22]&3)>LS_AMB_HIGH)return 0;
+    t->ambLevel=LS_AMB_HIGH-(p[22]&3);
+    t->palette=(p[9]&3)|((p[22]>>2)&12);t->parts=1+((p[9]>>3)&3);
     int middle=p[9]&0x80;
-    t->ambient=(p[9]>>5)&3;
+    t->ambient=((p[9]>>5)&3)|(p[22]&12);
     int spatial=p[9]&4;
     if(middle&&!spatial)return 0;
     t->muted=a>>28;t->answer=spatial?(b>>28)&1:b>>28;
-    if(t->palette>=3||t->bpm<40||t->bpm>160||t->answer>1)return 0;
+    if(t->bpm<40||t->bpm>160||t->answer>1)return 0;
     for(int j=0;j<4;j++){
         t->knob[j]=(a>>(7*j))&127;
         t->level[j]=(b>>(7*j))&127;

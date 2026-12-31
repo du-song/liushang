@@ -15,7 +15,7 @@ enum { L_FX, L_SCL, L_ENV, L_LFO, L_EDIT, L_GLO, L_HOME, L_SAVE, L_ARP,
        L_SEQ, L_PLAY, L_REC, L_DOWN, L_UP };
 enum { L_NORMAL, L_MIX, L_BOOK, L_PATCH, L_ART, L_HELP, L_SHARE, L_SPACE };
 enum { L_NONE,L_AMB,L_RESPONSE,L_SIZE,L_LAST,L_SAVED,L_FLOW,L_MUTED,
-       L_OCT,L_CASCADE,L_TEMPO,L_NEW,L_RECALL,L_KNOB,L_TEMP,L_CLEARED,L_RESET_ERR,L_FX_RESET };
+       L_OCT,L_CASCADE,L_TEMPO,L_NEW,L_RECALL,L_KNOB,L_TEMP,L_CLEARED,L_RESET_ERR,L_FX_RESET,L_AMB_LEVEL };
 enum { LS_IDLE, LS_TAP, LS_ASK, LS_HOLD, LS_ERASE };
 typedef struct {
     LS_Take now;
@@ -54,7 +54,7 @@ typedef struct {
     LS_Stroke stroke;
     uint32_t random,grid,clock,interval,blink,passes;
     uint8_t renderOnce;
-    uint32_t recTime,homeTime;
+    uint32_t recTime,homeTime,ambTime;
     uint8_t hasPrev,loaded,off[4],sounding[4],idx,last,turn;
     uint8_t input[8],n,delay,echo,cascade,heldKey[16],lastWhite,live;
     uint8_t style,partner,extra,brush,pedalAge;
@@ -69,7 +69,7 @@ static void ls_home_cancel(void){
     ls.homeTime=ls.v.homeArt=ls.v.languageTime=0;
 }
 static void ls_wake(void){
-    ls.fxTime=0;
+    ls.ambTime=ls.fxTime=0;
     ls_home_cancel();
     if(ls.v.page==L_ART||ls.v.page==L_HELP||ls.v.page==L_SHARE)ls.v.page=L_NORMAL;
     ls_art_visible=0;
@@ -77,6 +77,7 @@ static void ls_wake(void){
 static const uint8_t ls_white[16]={0,2,4,6,7,9,11,12,14,16,18,19,21,23,24,26};
 static const uint8_t ls_black[11]={1,3,5,8,10,13,15,17,20,22,25};
 static const uint8_t ls_ambience[]={0,2,6,1};
+_Static_assert(sizeof ls_ambience==LS_AMBIENCES,"ambience catalog");
 #define LS_UNIT (44100u*15u)
 #define LS_MS(ms) ((ms)*441u/10u)
 static int ls_bound(int x,int a,int b){return x<a?a:x>b?b:x;}
@@ -192,11 +193,16 @@ static void ls_apply_part(int t){
     ls_patch(t,ls.v.now.patch[t],pans[t]);
     ls_volume(t,ls.v.now.level[t]);
 }
+static void ls_apply_ambience(void){
+    const LS_Take *c=&ls.v.now;
+    ls_space(ls_preset()->space,ls_ambience[c->ambient],c->ambLevel);
+    if(ls.bus.bpm)ls_fx_apply(&ls.bus);
+}
 static void ls_patch_all(void){
     for(int t=0;t<4;t++)ls_apply_part(t);
     // Preserve the original sends for the opening strum.
-    ls_space(ls_preset()->space,ls_ambience[ls.v.now.ambient],2);
     ls.bus.bpm=0;ls.fxClock=0;
+    ls_apply_ambience();
 }
 static int ls_section(int bar){
     int i=0;
@@ -625,6 +631,12 @@ static void ls_tick(uint32_t frames){
         ls_fx_reset(&v->now);
         ls_tip(L_FX_RESET,0);
     }
+    if(ls.ambTime&&(ls.ambTime+=frames)>LS_MS(700)){
+        ls.ambTime=0;
+        v->now.ambLevel=(v->now.ambLevel+1)%(LS_AMB_HIGH+1);
+        ls_apply_ambience();
+        ls_tip(L_AMB_LEVEL,0);
+    }
     if(ls.homeTime&&(ls.homeTime+=frames)>LS_MS(700)){
         ls.homeTime=0;
         v->english^=1;
@@ -771,6 +783,12 @@ static void ls_button(int b,int down){
         return;
     }
     if(!down){
+        if(b==L_LFO&&ls.ambTime){
+            ls.ambTime=0;
+            v->now.ambient=(v->now.ambient+1)%LS_AMBIENCES;
+            ls_apply_ambience();
+            ls_tip(L_AMB,v->now.ambient);
+        }
         if(b==L_FX)ls.fxTime=0;
         if(b==L_HOME&&ls.homeTime){
             v->page=v->homeArt?L_HELP:L_ART;
@@ -785,6 +803,7 @@ static void ls_button(int b,int down){
         return;
     }
     ls_opening_skip();
+    if(b!=L_LFO)ls.ambTime=0;
     if(b!=L_FX)ls.fxTime=0;
     if(b!=L_REC)ls.recTime=0;
     if(b!=L_SAVE)v->saveTime=v->confirm=0;
@@ -824,12 +843,7 @@ static void ls_button(int b,int down){
         v->page=L_SPACE;v->toast=0;
         ls.fxTime=1;
         break;
-    case L_LFO:
-        v->now.ambient=(v->now.ambient+1)%4;
-        ls_space(ls_preset()->space,ls_ambience[v->now.ambient],2);
-        if(ls.bus.bpm)ls_fx_apply(&ls.bus);
-        ls_tip(L_AMB,v->now.ambient);
-        break;
+    case L_LFO:ls.ambTime=1;break; // release changes scene, hold changes level only
     case L_SCL:
         v->now.answer^=1;
         if(v->reply)ls_live(0);
@@ -858,7 +872,8 @@ static void ls_button(int b,int down){
     }
 }
 static int ls_read_slot(LS_Take *c,const LS_Slot *slot){
-    if(!ls_unpack(c,slot)||!ls_has_title(c->id))return 0;
+    if(!ls_unpack(c,slot)||!ls_has_title(c->id)||
+       c->palette>=LS_TEXTURES||c->ambient>=LS_AMBIENCES)return 0;
     for(int j=0;j<4;j++)if(ls_option_index(c,j)<0)return 0;
     return 1;
 }
@@ -880,7 +895,7 @@ static void ls_copy_book(LS_Book *book){
 }
 static void ls_init(uint32_t seed,uint32_t mode){
     static const LS_Player blank;ls=blank;ls_art_visible=0;
-    ls.random=seed;ls.v.now.seed=seed;ls.v.now.answer=1;
+    ls.random=seed;ls.v.now.seed=seed;ls.v.now.answer=1;ls.v.now.ambLevel=LS_AMB_HIGH;
     if(!ls_valid_mode(mode)||!ls_has_title(ls_mode_title(mode)))mode=ls_mode(0,ls_default[0],LS_ROAM,1);
     ls.v.english=!!(mode&LS_ENGLISH);
     ls.v.playback=ls_playback(mode);

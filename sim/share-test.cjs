@@ -70,6 +70,7 @@ function main(){
   const p=panel(seed,c.start_mode(i%count,i/count|0,i%3,0))
   p.input(0,0,4);p.input(0,5,-3)
   if(i%2)tap(p,3)
+  p.input(8,0,i%3)
   if(i%3)tap(p,1)
   tap(p,4);p.input(0,4,-7);tap(p,4);p.input(0,3,1);tap(p,5)
   if(i%2){
@@ -88,15 +89,19 @@ function main(){
   assert(link.length<=60)
   assert.equal(link.split('#')[0],'https://sizhu.org/l?t='+String(p.status(2)).padStart(2,'0'))
   const token=link.split('#')[1]
-  good=Buffer.from(new Uint8Array(p.memory.buffer,p.slot_data(),22))
+  const full=Buffer.from(new Uint8Array(p.memory.buffer,p.slot_data(),32))
+  assert.deepEqual(Buffer.from(decodeToken(token).take),full)
+  assert.equal(full[22],2-i%3)
+  good=Buffer.from(full.subarray(0,22))
+  if(full[22])good[0]=128|full[22]
   assert.equal(good.readUInt16LE(1),2)
   assert.equal(token,protect(good))
-  assert.equal(good[0],1);assert.equal(!!(good[9]&128),[5,6].includes(p.status(50)))
+  assert.equal(good[0],full[22]?128|full[22]:1);assert.equal(!!(good[9]&128),[5,6].includes(p.status(50)))
   const peer=panel(515,0x4c530100|((i+1)%3)<<6)
-  new Uint8Array(peer.memory.buffer,peer.slot_data(),22).set(good)
+  new Uint8Array(peer.memory.buffer,peer.slot_data(),32).set(full)
   assert(peer.open_take());assert.equal(peer.status(45),(i+1)%3)
   assert.equal(!!(good[9]&4),!!(i%2))
-  for(const k of [15,16,17,18,24,25,26,27,47,48,49,50])assert.equal(peer.status(k),p.status(k))
+  for(const k of [12,15,16,17,18,24,25,26,27,33,47,48,49,50])assert.equal(peer.status(k),p.status(k))
   for(let j=0;j<3;j++){
    tap(peer,9);tap(peer,8);frame(peer)
    assert.equal(url(peer),link)
@@ -140,7 +145,7 @@ function main(){
   live.frame()
   assert(view.bookError&&!view.saved)
  }
- for(const [field,value] of [[0,2],[1,1],[1,3],[2,1]]){
+ for(const [field,value] of [[0,2],[0,128],[0,131],[1,1],[1,3],[2,1]]){
   const data=Buffer.from(good);data[field]=value
   const link=protect(data),{error}=decodeToken(link)
   assert.match(error[0],/不支持/)

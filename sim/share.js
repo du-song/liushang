@@ -6,13 +6,19 @@ function decodeToken(token){
  const raw=atob(base64)
  if(btoa(raw).replace(/=+$/,'')!==base64)return {error:broken}
  const d=Uint8Array.from(raw,x=>x.charCodeAt(0))
- const payload=d.subarray(0,-2)
+ const body=d.subarray(0,-2)
  let crc=65535
- for(const b of payload){
+ for(const b of body){
   crc^=b<<8
   for(let j=0;j<8;j++)crc=((crc<<1)^(crc&32768?0x1021:0))&65535
  }
  if(crc!==(d[d.length-2]<<8|d[d.length-1]))return {error:broken}
+ const payload=new Uint8Array(32)
+ payload.set(body)
+ // The 10xxxxxx header carries byte 22. Zero retains the original header.
+ if((body[0]&192)===128&&(body[0]&63)&&(body[0]&3)!==3){
+  payload[0]=1;payload[22]=body[0]&63
+ }
  if(payload[0]!==1||payload[1]!==2||payload[2]!==0){
   return {error:['不支持此链接，请从流觞重新分享。','Unsupported link. Share again from LiuShang.']}
  }

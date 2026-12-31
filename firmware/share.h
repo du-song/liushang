@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-// The fragment contains a portable slot and its own transmission check.
+// A compact transport encoding of the slot, with its own transmission check.
 // Keep this prefix short enough to fit the 240 px LCD with a four-module margin.
 #pragma once
 #include "startup.h"
@@ -7,10 +7,10 @@
 #define LS_SHARE_BASE "https://sizhu.org/l?t="
 #endif
 enum { LS_TOKEN_LEN=32, LS_URL_MAX=sizeof LS_SHARE_BASE-1+4+LS_TOKEN_LEN };
-_Static_assert(sizeof(LS_Slot)==22 && LS_URL_MAX<=84,"share URL exceeds QR version 5-M");
+_Static_assert(LS_CORE_BYTES+2==24 && LS_USED_BYTES==23 && LS_URL_MAX<=84,"share URL exceeds QR version 5-M");
 static uint16_t ls_share_crc(const uint8_t *p){
     uint16_t crc=0xffff;
-    for(unsigned i=0;i<sizeof(LS_Slot);i++){
+    for(unsigned i=0;i<LS_CORE_BYTES;i++){
         crc^=(uint16_t)p[i]<<8;
         for(int j=0;j<8;j++)crc=(crc<<1)^((crc&0x8000)?0x1021:0);
     }
@@ -20,8 +20,11 @@ static int ls_share_url(const LS_Slot *s,char *out){
     char *start=out;
     static const char alphabet[]="ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_";
     uint8_t bytes[24];
-    uint16_t crc=ls_share_crc(s->bytes);
-    for(unsigned i=0;i<sizeof *s;i++)bytes[i]=s->bytes[i];
+    for(unsigned i=0;i<LS_CORE_BYTES;i++)bytes[i]=s->bytes[i];
+    // The high-bit namespace 10xxxxxx carries the six extension bits of
+    // layout 1 without growing the QR. A zero extension keeps old links exact.
+    if(s->bytes[22])bytes[0]=0x80|s->bytes[22];
+    uint16_t crc=ls_share_crc(bytes);
     bytes[22]=crc>>8;bytes[23]=crc;
     for(unsigned i=0;i<sizeof LS_SHARE_BASE-1;i++)*out++=LS_SHARE_BASE[i];
     // Keep the original 00..99 URLs, then use three digits. Only the theme reaches the server.

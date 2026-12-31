@@ -4,16 +4,24 @@
 #include "startup.h"
 #define LS_JOURNAL 0xfa000u
 #define LS_SECTOR 4096u
-#define LS_BOOK_TAG 0x4c534201u
+#define LS_OLD_BOOK_TAG 0x4c534201u
+#define LS_BOOK_TAG 0x4c534202u
 _Static_assert(FL_IN(LS_JOURNAL,2*LS_SECTOR,FL_XDATA1_LO,FL_XDATA1_HI),"resume outside XDATA");
 typedef struct {uint32_t mode,seed,serial,crc;} LS_Record;
 typedef struct {
     uint32_t tag,mode,seed,serial;
     LS_Book book;
-    uint32_t reserved[14],crc;
+    uint32_t reserved[2],crc;
 } LS_BookPage;
-typedef union {LS_Record row[16];LS_BookPage page;} LS_Page;
-_Static_assert(sizeof(LS_Record)==16&&sizeof(LS_BookPage)==256,"aligned journal entries");
+typedef struct {
+    uint32_t tag,mode,seed,serial;
+    uint8_t slot[LS_PLACES][LS_CORE_BYTES];
+    uint32_t mask,reserved[14],crc;
+} LS_OldPage;
+enum { LS_PAGE_BYTES=256, LS_BOOK_ROWS=sizeof(LS_BookPage)/sizeof(LS_Record) };
+typedef union {LS_Record row[16];LS_BookPage page;LS_OldPage old;} LS_Page;
+_Static_assert(sizeof(LS_Record)==16&&sizeof(LS_BookPage)==288&&sizeof(LS_OldPage)==256,
+               "aligned journal entries");
 // Reserve two rows at the end of the outgoing bank. The second permits
 // retrying an interrupted intent without rewriting programmed NOR bits.
 #define LS_ROTATE_TAG 0x4c535200u
@@ -27,7 +35,7 @@ static struct {
 } ls_store;
 // Foreground only. The flash driver switches XIP off and rejects sources
 // outside SRAM. Keep even constant probes in a writable transfer buffer.
-static LS_Page ls_tx;
+static uint32_t ls_tx[LS_PAGE_BYTES/4];
 enum { LS_NO_FLASH=10, LS_SCAN_READ=20, LS_ERASE_IO=30, LS_PROG_IO=40,
        LS_VERIFY_READ=50, LS_NOT_BLANK=60, LS_MISMATCH=61, LS_INVALID_BOOK=62,
        LS_RESCAN=63, LS_FOREIGN=64, LS_FULL=65, LS_BAD_RANGE=66 };
@@ -49,7 +57,7 @@ static void ls_seen(LS_Record r,int b){
 // was intended. Any zero outside that pattern excludes our write.
 static int ls_torn_first(uint32_t expected,uint32_t actual,int rows){
     if(expected!=LS_BOOK_TAG&&!ls_valid_mode(expected))return 0;
-    return rows<=(expected==LS_BOOK_TAG?16:1)&&(actual&expected)==expected;
+    return rows<=(expected==LS_BOOK_TAG?LS_BOOK_ROWS:1)&&(actual&expected)==expected;
 }
 static void ls_scan(void){
     memset(&ls_store,0,sizeof ls_store);
@@ -57,17 +65,37 @@ static void ls_scan(void){
     LS_Record intent[2]={{0}};
     uint32_t head[2]={0};
     for(int b=0;b<2;b++){
-        int known=0;
+        int known=0,skip=0;
         LS_Page data;
         for(int i=0;i<LS_SLOTS;i+=16){
-            int rc=st_read(ls_address(b,i),&data,sizeof data);
+            int first=skip;skip=0;
+            int rc=st_read(ls_address(b,i),&data,LS_PAGE_BYTES);
             if(rc){ls_failed(LS_SCAN_READ,rc);return;}
             LS_BookPage *p=&data.page;
             if(!i)head[b]=p->tag;
-            if(p->tag==LS_BOOK_TAG){
-                ls_store.next[b]=i+16;
-                if(!ls_valid_mode(p->mode)||
-                   p->crc!=st_crc32(p,sizeof *p-4u))continue;
+            if(!first&&(p->tag==LS_BOOK_TAG||p->tag==LS_OLD_BOOK_TAG)){
+                if(p->tag==LS_BOOK_TAG){
+                    if(i+LS_BOOK_ROWS>LS_DATA_ROWS){ls_store.next[b]=LS_SLOTS;continue;}
+                    // The last two rows belong to this snapshot even on a torn write.
+                    skip=LS_BOOK_ROWS-16;
+                    ls_store.next[b]=i+LS_BOOK_ROWS;
+                    rc=st_read(ls_address(b,i+16),(uint8_t *)p+LS_PAGE_BYTES,sizeof *p-LS_PAGE_BYTES);
+                    if(rc){ls_failed(LS_SCAN_READ,rc);return;}
+                    if(p->crc!=st_crc32(p,sizeof *p-4u))continue;
+                }else{
+                    ls_store.next[b]=i+16;
+                    if(data.old.crc!=st_crc32(&data.old,sizeof data.old-4u))continue;
+                    // Expand backwards because the two representations share SRAM.
+                    uint32_t mask=data.old.mask;
+                    for(int k=LS_PLACES-1;k>=0;k--){
+                        uint8_t *dst=p->book.slot[k].bytes;
+                        const uint8_t *src=(const uint8_t *)&data+16+k*LS_CORE_BYTES;
+                        for(int j=LS_CORE_BYTES-1;j>=0;j--)dst[j]=src[j];
+                        memset(dst+LS_CORE_BYTES,0,LS_SLOT_BYTES-LS_CORE_BYTES);
+                    }
+                    p->book.mask=mask;
+                }
+                if(!ls_valid_mode(p->mode))continue;
                 if(!p->book.mask||p->book.mask>255)continue;
                 known=1;
                 if(!ls_store.book.mask||ls_newer(p->serial,ls_store.bookSerial)){
@@ -76,7 +104,7 @@ static void ls_scan(void){
                 ls_seen((LS_Record){p->mode,p->seed,p->serial,0},b);
                 continue;
             }
-            for(int j=0;j<16;j++){
+            for(int j=first;j<16;j++){
                 LS_Record *r=&data.row[j];
                 if((r->mode&r->seed&r->serial&r->crc)==0xffffffffu)continue;
                 ls_store.next[b]=i+j+1;
@@ -102,7 +130,7 @@ static void ls_scan(void){
     ls_store.enabled=1;
 }
 static int ls_program(uint32_t at,const void *data,uint32_t n){
-    LS_Page check;
+    uint32_t check[LS_PAGE_BYTES/4];
     if(n>sizeof ls_tx||!FL_IN(at,n,LS_JOURNAL,LS_JOURNAL+2*LS_SECTOR))
         return ls_failed(LS_BAD_RANGE,0);
     memcpy(&ls_tx,data,n);
@@ -114,7 +142,8 @@ static int ls_program(uint32_t at,const void *data,uint32_t n){
     return 1;
 }
 // Ordinary resume entries remain 16 bytes. A manual save or a bank switch
-// with existing slots writes and verifies all eight in a single page.
+// uses one full page plus a 32-byte tail. Program the CRC last and never
+// publish a new snapshot until both writes pass read-back verification.
 static int ls_append(uint32_t mode,uint32_t seed,const LS_Book *save){
     if(!ls_store.enabled)return 0;
     ls_store.error=0;
@@ -123,7 +152,7 @@ static int ls_append(uint32_t mode,uint32_t seed,const LS_Book *save){
         int full=save||(ls_store.book.mask&&b!=ls_store.bookBank);
         int i=ls_store.next[b];
         if(full)i=(i+15)&~15;
-        if(ls_store.foreign[b]||i+(full?16:1)>LS_DATA_ROWS)continue;
+        if(ls_store.foreign[b]||i+(full?LS_BOOK_ROWS:1)>LS_DATA_ROWS)continue;
         if(attempt&&!i&&ls_store.last.mode){
             // A reset before verification cannot leave data in the spare.
             // Older firmware may already have filled both reserved rows.
@@ -137,7 +166,7 @@ static int ls_append(uint32_t mode,uint32_t seed,const LS_Book *save){
                 ls_store.next[src]=row+1;
             }
         }
-        uint32_t at=ls_address(b,i),n=full?256u:16u;
+        uint32_t at=ls_address(b,i),n=full?LS_PAGE_BYTES:16u;
         LS_Record r={mode,seed,ls_store.last.serial+1u,0};
         LS_Page data;
         if(full){
@@ -151,9 +180,10 @@ static int ls_append(uint32_t mode,uint32_t seed,const LS_Book *save){
         }
         if(!ls_program(at,&data,n))return 0;
         if(full){
+            if(!ls_program(at+n,(const uint8_t *)&data+n,sizeof data.page-n))return 0;
             ls_store.book=data.page.book;ls_store.bookSerial=r.serial;ls_store.bookBank=b;
         }
-        ls_store.next[b]=i+(full?16:1);
+        ls_store.next[b]=i+(full?LS_BOOK_ROWS:1);
         ls_store.last=r;ls_store.bank=b;
         return 1;
     }

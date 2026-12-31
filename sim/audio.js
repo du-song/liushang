@@ -8,13 +8,20 @@ function synth(module,seed,send,mode=0,book=null,take=null){
  let bookError
  function restoreSlots(book){
   bookError=book!==null
-  if(Array.isArray(book)&&book.length===s.slot_size()&&book.every(x=>Number.isInteger(x)&&x>=0&&x<=255)){
-   slotBytes().set(book);bookError=!s.slot_load()
+  if(Array.isArray(book)&&book.every(x=>Number.isInteger(x)&&x>=0&&x<=255)){
+   const bytes=slotBytes()
+   if(book.length===180&&bytes.length===260){
+    bytes.fill(0)
+    for(let i=0;i<8;i++)bytes.set(book.slice(i*22,i*22+22),i*32)
+    bytes.set(book.slice(176),256)
+   }else if(book.length===bytes.length)bytes.set(book)
+   else return
+   bookError=!s.slot_load()
   }
  }
  restoreSlots(book)
  if(take){
-  if(take.length!==22)throw Error('Missing take')
+  if(take.length!==32)throw Error('Missing take')
   slotBytes().set(take)
   if(!s.open_take())throw Error('Unsupported take')
  }
