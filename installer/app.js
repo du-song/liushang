@@ -92,7 +92,7 @@ async function connect(){
   // after the same package, device and explicit confirmation checks.
   if(identity===lsTarget.product&&target===lsTarget){
     say(['设备已是 LS09。可重新安装本页的同版本固件，更新再演绎和编曲。', 'LS09 is already installed. Reinstall this build to update the arrangements.'])
-    ready(['本次保留扫码版 LS09 的收藏格式。我已备份重要演绎，确认重新安装。', 'This update supports saved takes from QR-enabled LS09. I have backed up important takes and want to reinstall.'])
+    ready(['我已备份重要演绎，确认重新安装。', 'I have backed up my saved takes and want to reinstall.'])
     return
   }
   if(identity===target.product){

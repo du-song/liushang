@@ -1,18 +1,13 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-// The common envelope survives layout changes. Each entry owns its decoder,
-// music engine, names and section boundaries. Never guess a newer renderer.
 const $=id=>document.getElementById(id)
-// The same FM-1 module dispatches both scores from the slot header.
 const player={wasm:bytes,titles:TAKE_TITLES,english:TAKE_ENGLISH,parts:TAKE_PARTS,cut:TAKE_CUTS}
-const editions=new Map([[1,{size:22,renderers:new Map([[1,player],[2,player]])}]])
 const context=$('art').getContext('2d'),image=context.createImageData(240,240)
 const panels=Array.from(document.querySelectorAll('.titles span')),bars=Array.from(document.querySelectorAll('#bars i'))
-let moduleData,take,edition,info,ac,node,busy=false,playing=false,ended=false,session=0
+let moduleData,take,info,ac,node,busy=false,playing=false,ended=false,session=0
 let errorMessage=null,noticeMessage=['','']
 const broken=['链接不完整或已损坏，请重新扫描流觞的二维码。','This link is incomplete or damaged. Scan the QR code again.']
 function decodeToken(token){
- // Version 5-M fits 84 URL bytes, including the 20-byte HTTPS prefix.
- if(!/^[A-Za-z0-9_-]{7,64}$/.test(token)||token.length%4===1)return {error:broken}
+ if(!/^[A-Za-z0-9_-]{32}$/.test(token))return {error:broken}
  const base64=token.replace(/-/g,'+').replace(/_/g,'/')
  const raw=atob(base64)
  if(btoa(raw).replace(/=+$/,'')!==base64)return {error:broken}
@@ -24,16 +19,10 @@ function decodeToken(token){
   for(let j=0;j<8;j++)crc=((crc<<1)^(crc&32768?0x1021:0))&65535
  }
  if(crc!==(d[d.length-2]<<8|d[d.length-1]))return {error:broken}
- const layout=editions.get(payload[0])
- const version=payload[1]|payload[2]<<8
- if(layout&&payload.length!==layout.size)return {error:broken}
- const selected=layout?.renderers.get(version)
- if(!selected){
-  const id='L'+payload[0]+' / R'+version
-  return {error:['播放器暂不支持 '+id+'。请保留完整链接，稍后用兼容版本打开。',
-   'This player does not support '+id+'. Keep the full link for a compatible player.']}
+ if(payload[0]!==1||payload[1]!==2||payload[2]!==0){
+  return {error:['不支持此链接，请从流觞重新分享。','Unsupported link. Share again from LiuShang.']}
  }
- return {edition:selected,take:payload}
+ return {take:payload}
 }
 function setPlaying(value){
  playing=value
@@ -55,23 +44,23 @@ function translatePlayer(){
  if(errorMessage)$('error').textContent=L(...errorMessage)
  if(!info)return
  const {state:s,parts}=info
- const title=L(edition.titles,edition.english)[s[2]]
+ const title=L(player.titles,player.english)[s[2]]
  $('title').textContent=title
  document.title=title+' · '+L('流觞','Liushang')
  $('style').textContent=L(['弦歌','长吟','击节'],['Cantabile','Drone','Pulse'])[s[6]]
- const band=parts.map((name,i)=>L(name,edition.parts[name])+(s[14]>>i&1?L('（静音）',' (muted)'):''))
+ const band=parts.map((name,i)=>L(name,player.parts[name])+(s[14]>>i&1?L('（静音）',' (muted)'):''))
  $('instruments').textContent=band.join(' · ')
 }
 function paint({state:s,lcd,names:parts}){
- if(!info){
+ if(!info||s[4]!==info.state[4]){
   const decoder=new TextDecoder()
-  info={state:s,parts:parts.slice(0,s[7]).map(name=>decoder.decode(name))}
+  info={state:s,parts:parts?parts.slice(0,s[7]).map(name=>decoder.decode(name)):info.parts}
   $('seed').textContent=(s[4]>>>0).toString(36).toUpperCase().padStart(7,'0')
   $('tempo').textContent=s[5]+' BPM'
   translatePlayer()
   $('music').hidden=false
  }
- const {cut}=edition
+ const {cut}=player
  for(let i=0;i<lcd.length;i++){
   const c=lcd[i],j=i*4
   image.data[j]=(c>>11)*255/31;image.data[j+1]=(c>>5&63)*255/63
@@ -100,10 +89,9 @@ function init(){
    'Press ARP on Liushang and scan the QR code on the display to listen to that take.'])
  const decoded=decodeToken(location.hash.slice(1))
  if(decoded.error)return showError(decoded.error)
- edition=decoded.edition
  take=decoded.take
  try{
-  moduleData=new WebAssembly.Module(Uint8Array.from(atob(edition.wasm),x=>x.charCodeAt(0)))
+  moduleData=new WebAssembly.Module(Uint8Array.from(atob(player.wasm),x=>x.charCodeAt(0)))
   synth(moduleData,0,paint,0,null,take).frame()
  }catch(e){
   showError(e.message==='Unsupported take'?

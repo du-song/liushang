@@ -22,7 +22,8 @@ static void ls_space(int amount,int scene,int level){(void)amount;(void)scene;(v
 #include "../firmware/river.c"
 
 static void begin(int title,int palette,uint32_t seed){
-    ls_init(seed,ls_mode(title,palette,0,0));
+    ls_init(seed,ls_mode(title,palette,LS_REPEAT,0));
+    ls.renderOnce=1;
     ls_button(L_PLAY,1);
     ls_button(L_PLAY,0);
 }
@@ -178,7 +179,20 @@ static void live_edits(void){
         if(!(j%8))beats+=!!attack[1];
     }
     assert(beats>=6);
-    begin(3,0,91);ls_button(L_SEQ,1);
+    for(int title=0;title<14;title++)for(int mode=0;mode<LS_PLAYBACK_COUNT;mode++){
+        begin(title,0,91);ls.renderOnce=0;
+        LS_Slot first,now;
+        ls_pack(&first,&ls.v.now);
+        for(int i=0;i<mode;i++){ls_button(L_SEQ,1);ls_button(L_SEQ,0);}
+        assert(ls.v.playback==mode);
+        ls_pack(&now,&ls.v.now);assert(!memcmp(&first,&now,sizeof now));
+        for(int step=0;step<5000&&ls.passes<2;step++)advance();
+        assert(ls.passes==2&&ls.v.play&&!ls.v.done&&!ls.v.bar&&!ls.v.step);
+        assert(ls.v.now.id==(mode==LS_NEXT_TITLE?(title+2)%14:title));
+        assert((ls.v.now.seed==91)==(mode==LS_REPEAT));
+        if(mode==LS_REPEAT){ls_pack(&now,&ls.v.now);assert(!memcmp(&first,&now,sizeof now));}
+    }
+    begin(3,0,91);ls.renderOnce=0;ls_button(L_SEQ,1);
     uint32_t seed=ls.random;int changes=0;
     for(int j=0;j<3000&&changes<3;j++){
         advance();
@@ -200,7 +214,8 @@ static void readable_voices(void){
             }
             for(int z=0;z<=255;z++){
                 slot.bytes[18+part]=z;
-                int expected=z<LS_VOICES&&((ls_readable[z]>>(4*pal+part))&1);
+                int expected=0;
+                for(int n=0;n<menu->count;n++)if(menu->patch[n]==z)expected=1;
                 assert(ls_read_slot(&out,&slot)==expected);
             }
         }
@@ -268,23 +283,20 @@ static void readings(void){
     assert(arcs==15&&moods==31&&(spans&20)==20);
 }
 
-static void saved_renderers(void){
-    begin(7,0,0);
-    LS_Slot old,now;
-    ls_pack(&old,&ls.v.now);
-    assert(old.bytes[1]==2);
-    old.bytes[1]=1;
-    LS_Take take;
-    assert(ls_read_slot(&take,&old)&&take.original);
-    ls_change(take);
-    ls_pack(&now,&ls.v.now);assert(!memcmp(&now,&old,sizeof old));
-    ls_regen();
-    ls_pack(&now,&ls.v.now);assert(now.bytes[1]==2);
-    assert(ls.previous.original);
+static void current_slots(void){
+    for(int id=0;id<14;id++)for(int palette=0;palette<3;palette++){
+        begin(id,palette,0);
+        LS_Slot slot;
+        LS_Take take;
+        ls_pack(&slot,&ls.v.now);
+        assert(slot.bytes[1]==2&&ls_read_slot(&take,&slot));
+        slot.bytes[1]=1;
+        assert(!ls_read_slot(&take,&slot));
+    }
 }
 
 int main(void){
-    readings();saved_renderers();
+    readings();current_slots();
     readable_voices();
     for(int id=0;id<14;id++)for(int p=0;p<3;p++)for(unsigned i=0;i<8;i++){
         uint32_t seed=0x534f4e47u+i*8831u;

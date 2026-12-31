@@ -1,14 +1,18 @@
-# 流觞 Liushang
+# 流觞 LiuShang
 
-从《曲水流觞》或十三首借古中选一首，让一至四件乐器即兴合奏。你弹一句，它会接着答。
+流觞是为 M-VAVE FM-1 打造的即兴合奏固件。它与[丝竹固件](https://github.com/du-song/fm1-sizhu)共用[丝竹声音合成引擎](https://github.com/du-song/sizhu-engine)。当前版本的配器菜单提供 22 种音色，每个声部都可以单独换乐器。
 
-[在线听 Web 版](https://liushang-sizhu.netlify.app/) · [下载 FM-1 面板模拟器](https://github.com/du-song/fm1-liushang/raw/refs/heads/main/dist/Liushang-FM1.html) · [下载离线 Web 版](https://github.com/du-song/fm1-liushang/raw/refs/heads/main/dist/Liushang.html)
+从《曲水流觞》和十三首借古曲目中选一首，让一至四件乐器即兴合奏。你弹一句，它会接着答。喜欢这一版，就按 **ARP** 显示二维码，用手机扫码后点播放。想逐音编辑四轨乐句，可以去[四轨编曲](https://sizhu.org/s)。
+
+LiuShang is improvisation firmware for the M-VAVE FM-1. It shares the [SiZhu Sound Synthesis Engine](https://github.com/du-song/sizhu-engine) with [SiZhu firmware](https://github.com/du-song/fm1-sizhu). Choose one of 14 themes and let up to four instruments improvise. The current version offers 22 instrument sounds to choose from across the four parts. Play a phrase and listen for an answer. Press **ARP** and scan the QR code to replay that take on your phone.
+
+[在线聆听](https://sizhu.org/l) · [下载 FM-1 面板模拟器](https://github.com/du-song/fm1-liushang/raw/refs/heads/main/dist/Liushang-FM1.html) · [下载离线 Web 版](https://github.com/du-song/fm1-liushang/raw/refs/heads/main/dist/Liushang.html)
 
 ![《曲水流觞》面板与《梅花三弄》《平沙落雁》《广陵散》的全屏画面](docs/screens.png)
 
-开机时朱印先亮，山水随一声拂弦淡入。随时按 **PLAY** 从引子开始。首次开机选中《曲水流觞》，默认漫游。下次恢复选曲、织体、播放模式和种子。
+开机时朱印先亮，山水随一声拂弦淡入。随时按 **PLAY** 从引子开始。首次开机选中《曲水流觞》，默认主题漫游。下次恢复选曲、织体、播放方式和种子。按 **SEQ** 切换主题漫游、下一主题和单曲循环。播放方式只保存在本机，读取收藏或扫码时沿用本机的选择。
 
-- 转动 **PRESETS** 换曲，短按 **REC** 再演绎，长按回到上一版。
+- 转动 **PRESETS** 换曲，短按 **REC** 重新演绎，长按回到上一版。
 - **EDIT** 按一次调音量，再按换乐器。转 **K1–K4** 调整高亮行。按 **GLO** 回到编曲控制。
 - 按 **HOME** 回到全画，在全画中再按查看一屏速查。长按 **HOME** 0.7 秒切换中英文。模拟器也可长按 **Esc**。
   Hold **HOME** for 0.7 seconds to switch to English. In the simulator, hold **Esc**.
@@ -17,8 +21,8 @@
 - 按 **SAVE** 打开八个槽位，用 **OCT − / +** 选择，再短按存入，长按读取。关机后保留。
 - 按 **ARP** 显示当前演绎或所选收藏的二维码，再按返回。扫码后点播放，从引子听起。
 
-[下载 FM-1 安装页 · LS09](https://github.com/du-song/fm1-liushang/raw/refs/heads/main/dist/Liushang-Install.html)　用桌面 Chrome 或 Edge 打开，先备份再安装。已有 LS09 可选「重新安装」。支持此前扫码版 LS09 的二维码和收藏。重装前请先备份重要演绎。**开发版，尚未实机验证。**
+[下载 FM-1 安装页 · LS09](https://github.com/du-song/fm1-liushang/raw/refs/heads/main/dist/Liushang-Install.html)　用桌面 Chrome 或 Edge 打开，先备份再安装。已有 LS09 可选「重新安装」。重装前请先备份重要演绎。**开发版，尚未实机验证。**
 
-安装页和扫码播放页自动选择中文或英文，右上角可手动切换。
+安装页支持中文和英文。扫码后进入聆听页，可调整配器、跟弹、收藏或导出音频。
 
-[编曲与试听要点](docs/arrangement.md) · [演奏与构建](docs/firmware.md) · [Web 版说明](web/README.md) · [AGPL-3.0-only](LICENSE) · [第三方许可](vendor/README.md)
+[编曲与试听要点](docs/arrangement.md) · [演奏手册](docs/firmware.md) · [Web 版说明](web/README.md) · [AGPL-3.0-only](LICENSE) · [第三方许可](vendor/README.md)

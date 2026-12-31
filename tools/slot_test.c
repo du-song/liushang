@@ -5,25 +5,25 @@
 #include "../firmware/slot.h"
 int main(void){
     LS_Take t={.seed=0x78563412,.palette=2,.parts=4,.bpm=160,.knob={100,0,41,99},
-               .level={127,73,4,0},.muted=15,.ambient=3,.flow=1,.answer=1},u={0};
+               .level={127,73,4,0},.muted=15,.ambient=3,.answer=1},u={0};
     LS_Slot s;
-    t.original=1;
     for(int i=0;i<256;i++){
         t.id=i;
         for(int j=0;j<4;j++)t.patch[j]=(i+67*j)&255;
         ls_pack(&s,&t);
         if(i==0x45){
-            static const uint8_t l1r1[]={0x01,0x01,0x00,0x12,0x34,0x56,0x78,0x45,
-                0xa0,0xfa,0x64,0x40,0x6a,0xfc,0xff,0x24,0x01,0x10,0x45,0x88,0xcb,0x0e};
-            assert(sizeof s==sizeof l1r1&&!memcmp(s.bytes,l1r1,sizeof s));
+            static const uint8_t expected[]={0x01,0x02,0x00,0x12,0x34,0x56,0x78,0x45,
+                0xa0,0x7a,0x64,0x40,0x6a,0xfc,0xff,0x24,0x01,0x10,0x45,0x88,0xcb,0x0e};
+            assert(sizeof s==sizeof expected&&!memcmp(s.bytes,expected,sizeof s));
         }
         assert(s.bytes[7]==i&&!memcmp(t.patch,s.bytes+18,4));
         assert(ls_unpack(&u,&s)&&!memcmp(&t,&u,sizeof t));
     }
-    t.original=0;
     ls_pack(&s,&t);
     assert(s.bytes[0]==1 && s.bytes[1]==2 && !s.bytes[2]);
-    assert(ls_unpack(&u,&s)&&!u.original);
+    assert(ls_unpack(&u,&s));
+    s.bytes[9]|=128;assert(!ls_unpack(&u,&s));ls_pack(&s,&t);
+    s.bytes[1]=1;assert(!ls_unpack(&u,&s));
     s.bytes[1]=3;assert(!ls_unpack(&u,&s));
     puts("Portable slot: full-byte title and instrument IDs, all 256 values OK");
 }

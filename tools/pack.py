@@ -16,6 +16,8 @@ bundle(wasm)
 with zipfile.ZipFile(root/'Liushang-source.zip','w',zipfile.ZIP_DEFLATED) as out:
     for part in ['LICENSE','README.md','Makefile','.gitignore','firmware','tools','sim','installer','docs','vendor','web']:
         f=root/part
-        for p in f.rglob('*') if f.is_dir() else [f]:
-            if p.is_file() and not ({'cache','lamejs','__pycache__'} & set(p.parts)) and p.name not in ('source.json','sim.h','sz.wasm','brush.woff','inter.woff'):
-                out.write(p,p.relative_to(root))
+        for p in sorted(f.rglob('*')) if f.is_dir() else [f]:
+            if p.is_file() and not ({'cache','lamejs','__pycache__'} & set(p.relative_to(root).parts)) and p.name not in ('source.json','sim.h','sz.wasm','brush.woff','inter.woff','.DS_Store'):
+                info=zipfile.ZipInfo(p.relative_to(root).as_posix())
+                info.external_attr=(0o100755 if p.suffix=='.sh' else 0o100644)<<16
+                out.writestr(info,p.read_bytes(),compress_type=zipfile.ZIP_DEFLATED)

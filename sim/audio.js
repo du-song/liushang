@@ -12,8 +12,6 @@ function synth(module,seed,send,mode=0,book=null,take=null){
   if(take.length!==22)throw Error('Missing take')
   slotBytes().set(take)
   if(!s.open_take())throw Error('Unsupported take')
-  // Play just the shared rendition. The saved roaming preference is unchanged.
-  if(s.status(0)&512){s.input(1,9,1);s.input(1,9,0)}
  }
  let revision=0,named=false
  let countdown=0,gain=.66,target=.66

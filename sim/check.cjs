@@ -12,7 +12,7 @@ const turn=(id,n)=>input(0,id,n),pad=k=>{input(2,k,1);input(2,k,0)}
 assert.equal(S(2),0);assert.equal(S(12),0);assert(S(0)&512);assert(!(S(0)&1024))
 assert.equal(panel(123,0x4c53013f).status(2),0)
 const previous=panel(0x12345678)
-previous.input(0,2,10);previous.input(0,1,-1);previous.input(1,9,1)
+previous.input(0,2,10);previous.input(0,1,-1);previous.input(1,9,1);previous.input(1,9,0);previous.input(1,9,1)
 for(const seed of [0,0xffffffff,previous.status(4)]){
  const restored=panel(seed,previous.status(20))
  assert.equal(restored.status(4)>>>0,seed>>>0)
@@ -44,7 +44,7 @@ for(let id=0;id<14;id++){
  for(const fidelity of [0,44,75,100]){
   const c=panel(4200+id)
   c.input(0,2,id)
-  c.input(1,9,1) // Switch from continuous flow to one complete form.
+  c.render_once() // Offline exports contain a single complete form.
   c.input(0,3,-64);c.input(0,3,fidelity/2)
   c.input(1,10,1)
   let step=0
@@ -97,7 +97,7 @@ const choose=(c,t,delta)=>{
 }
 const loadSlot=c=>{c.input(1,7,1);c.advance(30870);c.input(1,7,0)}
 const slotData=c=>new Uint8Array(c.memory.buffer,c.slot_data(),c.slot_size())
-const params=c=>[2,4,5,6,7,12,14,15,16,17,18,20,24,25,26,27,29,30,31,32,43].map(c.status)
+const params=c=>[2,4,5,6,7,12,14,15,16,17,18,24,25,26,27,29,30,31,32,43].map(c.status)
 const book=panel(0)
 tap(book,7);assert.equal(book.status(39),1);tap(book,12);assert.equal(book.status(39),8)
 loadSlot(book);assert.equal(book.status(9),2);assert(!book.status(40))
@@ -105,7 +105,7 @@ tap(book,13);assert.equal(book.status(39),1);tap(book,6)
 tap(book,0);tap(book,1);tap(book,9);tap(book,12)
 book.input(0,0,19);book.input(0,6,-7)
 tap(book,4);book.input(0,3,-5);choose(book,1,1);book.input(2,13,1)
-const take=params(book)
+const take=params(book);assert.equal(book.status(45),2)
 tap(book,7);tap(book,7);assert.equal(book.status(42),1)
 tap(book,7);assert.equal(book.status(39),2)
 tap(book,12);tap(book,7);assert(book.status(41));tap(book,13);assert(!book.status(41))
@@ -115,12 +115,12 @@ const exportBook=slotData(book).slice()
 assert.equal(book.status(44),0)
 assert.equal(exportBook.length,180)
 assert.deepEqual([...exportBook.slice(0,3)],[1,2,0])
-// A mixed book survives an upgrade, including byte-exact R1 tags.
-const both=exportBook.slice()
-both.set(exportBook.subarray(0,22),22);both[23]=1;both[176]=3
+// Reject unsupported entries without applying a partial book.
+const invalidBook=exportBook.slice()
+invalidBook.set(exportBook.subarray(0,22),22);invalidBook[23]=1;invalidBook[176]=3
 const updated=panel(111)
-slotData(updated).set(both)
-assert.equal(updated.slot_load(),1);assert.deepEqual(slotData(updated).slice(),both)
+slotData(updated).set(invalidBook)
+assert.equal(updated.slot_load(),0);assert.equal(updated.status(42),0)
 const isolated=panel(193)
 tap(isolated,13)
 const original=params(isolated)
@@ -132,7 +132,7 @@ for(const field of [0,1,2,7,8,9,10,17,18,19,20,21]){
 }
 slotData(isolated).set(exportBook.subarray(0,22))
 assert.equal(isolated.open_take(),1)
-assert.deepEqual(params(isolated),take)
+assert.deepEqual(params(isolated),take);assert.equal(isolated.status(45),1)
 assert.equal(isolated.status(44),2)
 assert.equal(isolated.status(40),0)
 slotData(fresh).set(exportBook);assert.equal(fresh.slot_load(),1)
@@ -141,11 +141,11 @@ tap(fresh,13)
 tap(fresh,7);tap(fresh,12)
 fresh.input(1,7,1);fresh.advance(30869);assert.equal(fresh.status(9),2)
 fresh.advance(1);fresh.input(1,7,0);assert.equal(fresh.status(9),0)
-assert.deepEqual(params(fresh),take)
+assert.deepEqual(params(fresh),take);assert.equal(fresh.status(45),1)
 assert.equal(fresh.status(44),2)
 tap(fresh,12);holdRec(fresh);assert.equal(fresh.status(44),1)
 tap(fresh,12);holdRec(fresh);assert.equal(fresh.status(44),0)
-assert.deepEqual(params(fresh),take)
+assert.deepEqual(params(fresh),take);assert.equal(fresh.status(45),1)
 assert(!fresh.status(42));assert.equal(fresh.status(3),0)
 for(const field of [0,1,2,7,8,9,10,17,18,19,20,21]){
  slotData(fresh)[field]=255;assert.equal(fresh.slot_load(),0)
@@ -201,9 +201,9 @@ const lang=panel(0xffffffff,0x4c530168)
 const zhMain=lcd(lang)
 lang.input(1,6,1);lang.advance(30869)
 assert.equal(lang.status(9),0);assert.deepEqual(lcd(lang).slice(0,240*48),zhMain.slice(0,240*48))
-lang.advance(1);assert.equal(lang.status(20),0x4c5301e8)
+lang.advance(1);assert.equal(lang.status(20),0x4c530368)
 lang.advance(44100*3);lang.input(1,6,0)
-assert.equal(lang.status(9),0);assert.equal(lang.status(20),0x4c5301e8)
+assert.equal(lang.status(9),0);assert.equal(lang.status(20),0x4c530368)
 const enMain=lcd(lang)
 assert.notDeepEqual(enMain.slice(0,240*48),zhMain.slice(0,240*48))
 const restarted=panel(lang.status(4),lang.status(20))
@@ -241,7 +241,7 @@ assert.equal(fading.status(38),1)
 fading.input(1,6,1)
 for(let i=0;i<6;i++){fading.advance(4410);lcd(fading);assert.equal(fading.status(38),1)}
 fading.advance(4410);fading.input(1,6,0)
-assert.equal(fading.status(9),4);assert(fading.status(20)&128)
+assert.equal(fading.status(9),4);assert(fading.status(20)&512)
 tap(fading,6);assert.equal(fading.status(9),5)
 // The same seed, including a queued title change, must sound identical.
 const pair=[panel(1580),panel(1580)]
@@ -254,7 +254,7 @@ for(let j=0;j<400;j++){
 pair[0].input(1,6,0)
 for(const p of pair){p.advance(44100*10);assert.equal(p.status(2),3)}
 assert.equal(pair[0].status(4),pair[1].status(4))
-assert.equal(pair[0].status(20)^pair[1].status(20),128)
+assert.equal(pair[0].status(20)^pair[1].status(20),512)
 console.log('HOME tap, hold, language persistence, all pages, auto fade, slots, QR and unchanged PCM OK')
 const nav=panel(615)
 const frame=()=>lcd(nav)

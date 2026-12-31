@@ -144,7 +144,7 @@ footer span{flex-wrap:wrap}
 <dt>REC</dt><dd data-en="New take, hold for previous">短按再演绎，长按回上一版</dd>
 <dt>EDIT</dt><dd data-en="Volume, then instruments">按一次调音量，再按换乐器</dd>
 <dt>ARP</dt><dd data-en="Show or hide QR code">显示二维码，再按返回</dd>
-<dt>SEQ</dt><dd data-en="Single piece or Flow">整曲播完即停，漫游续奏</dd>
+<dt>SEQ</dt><dd data-en="Roam, Next theme or Repeat">主题漫游、下一主题、单曲循环</dd>
 <dt>HOME</dt><dd data-en="Art or guide, hold for language">全画 / 速查，长按切换中英文</dd>
 </dl>
 </section>

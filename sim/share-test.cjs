@@ -2,8 +2,6 @@
 // Verify the frame shown by ARP, then run the *bundled* mobile player with
 // an in-memory audio sink. No network, browser storage or FM-1 is required.
 const assert=require('node:assert/strict'),fs=require('node:fs'),vm=require('node:vm')
-const crypto=require('node:crypto')
-const fixtures=require('./qr-v1.json')
 const firmware=new WebAssembly.Module(fs.readFileSync('.build/panel.wasm'))
 const page=fs.readFileSync('.build/l.html','utf8')
 const [audio,js]=[...page.matchAll(/<script[^>]*>([\s\S]*?)<\/script>/g)].map(m=>m[1])
@@ -49,43 +47,10 @@ function listener(hash,languages=['zh-CN'],storage){
   return [l,r]
  }}
 }
-// Fixed vectors from the pre-localization L1/R1 player. Do not refresh them
-// just to make an incompatible engine pass. Sample the start of each section.
-function fingerprint(token){
- const p=panel(0)
- const data=Buffer.from(token,'base64url')
- new Uint8Array(p.memory.buffer,p.slot_data(),22).set(data.subarray(0,22))
- if(!p.open_take())throw Error('Invalid LS09 archive fixture')
- // A decoded historical take must also re-encode to exactly the same URL.
- tap(p,8);frame(p)
- assert.equal(url(p),'https://sizhu.org/l#'+token)
- tap(p,8)
- const hash=crypto.createHash('sha256')
- for(const key of [1,3,5,8,10]){
-  p.input(2,key,1);p.input(2,key,0)
-  p.input(1,10,1);p.input(1,10,0)
-  for(let i=0;i<80;i++)hash.update(new Uint8Array(p.memory.buffer,p.process_audio(),1024))
-  p.input(1,10,1);p.input(1,10,0)
- }
- return hash.digest('hex')
-}
 async function main(){
- assert.equal(fixtures.length,42)
- for(const {token,pcm} of fixtures){
-   assert.equal(fingerprint(token),pcm,'L1/R1 playback changed for '+token)
- }
- // Each edition must reopen with its own renderer. A new REC after
- // recalling an R1 take starts current playback without altering the old slot.
- const imported=panel(1)
- new Uint8Array(imported.memory.buffer,imported.slot_data(),22).set(Buffer.from(fixtures[1].token,'base64url').subarray(0,22))
- assert.equal(imported.open_take(),1)
- tap(imported,11);tap(imported,8);frame(imported)
- assert.equal(Buffer.from(url(imported).split('#')[1],'base64url').readUInt16LE(1),2)
- tap(imported,8)
- imported.input(1,11,1);imported.advance(31000);imported.input(1,11,0)
- tap(imported,8);frame(imported)
- assert.equal(url(imported),'https://sizhu.org/l#'+fixtures[1].token)
- const testHash='#'+fixtures[0].token
+ const primary=panel(0,0x4c530100)
+ tap(primary,8);frame(primary)
+ const testHash='#'+url(primary).split('#')[1]
  const pref={value:null,getItem(){return this.value},setItem(k,v){this.value=v},removeItem(){this.value=null}}
  const auto=listener(testHash,['ja','en-CA','zh'],pref)
  assert.equal(auto.document.documentElement.lang,'en')
@@ -103,7 +68,7 @@ async function main(){
  const blank=listener('', ['en']).controls
  assert.match(blank.error.textContent,/Press ARP/)
  blank.lang.onclick();assert.match(blank.error.textContent,/二维码/)
- console.log('Archived L1/R1 links: 42 byte-for-byte round trips, five-section PCM fingerprints and language preferences OK')
+ console.log('Current link and language preferences OK')
  const a=panel(42),b=panel(42)
  tap(a,10);tap(b,10);tap(a,8)
  const before=frame(a),frozen=url(a)
@@ -132,7 +97,7 @@ async function main(){
  let good
  for(let i=0;i<42;i++){
   const seed=i===0?0:i===41?0xffffffff:i*15793
-  const p=panel(seed,0x4c530100|i%14|(i/14|0)<<4|(i%2)<<6)
+  const p=panel(seed,0x4c530100|i%14|(i/14|0)<<4|(i%3)<<6)
   p.input(0,0,4);p.input(0,5,-3)
   if(i%2)tap(p,0)
   if(i%3)tap(p,1)
@@ -145,6 +110,15 @@ async function main(){
   good=Buffer.from(new Uint8Array(p.memory.buffer,p.slot_data(),22))
   assert.equal(good.readUInt16LE(1),2)
   assert.equal(token,protect(good))
+  assert.equal(good[0],1);assert.equal(good[9]&128,0)
+  const peer=panel(515,0x4c530100|((i+1)%3)<<6)
+  new Uint8Array(peer.memory.buffer,peer.slot_data(),22).set(good)
+  assert(peer.open_take());assert.equal(peer.status(45),(i+1)%3)
+  for(let j=0;j<3;j++){
+   tap(peer,9);tap(peer,8);frame(peer)
+   assert.equal(url(peer),link)
+   tap(peer,8)
+  }
   for(let j=0;j<240*240;j++){
    const x=j%240,y=j/240|0
    if(x<27||y<27||x>=212||y>=212)assert.equal(pixels[j],65535)
@@ -174,14 +148,15 @@ async function main(){
   await controls.play.onclick();assert.equal(controls.label.textContent,'播放')
   await controls.restart.onclick();assert.equal(controls.label.textContent,'暂停')
  }
- const futureLayout=Buffer.concat([Buffer.from(good),Buffer.from([1,2,3,4])])
- futureLayout[0]=2;futureLayout[1]=1
- const futureRenderer=Buffer.from(good);futureRenderer.writeUInt16LE(513,1)
- for(const [data,id] of [[futureLayout,'L2 / R1'],[futureRenderer,'L1 / R513']]){
+ for(const [field,value] of [[0,2],[1,1],[1,3],[2,1]]){
+  const data=Buffer.from(good);data[field]=value
   const link='#'+protect(data),{controls}=listener(link,['en'])
-  assert(controls.music.hidden&&controls.error.textContent.includes(id))
+  assert(controls.music.hidden&&controls.error.textContent.includes('Unsupported'))
   controls.lang.onclick()
-  assert(controls.error.textContent.includes(id)&&controls.error.textContent.includes('不支持'))
+  assert(controls.error.textContent.includes('不支持'))
+  const peer=panel(99)
+  new Uint8Array(peer.memory.buffer,peer.slot_data(),22).set(data)
+  assert.equal(peer.open_take(),0)
   const corrupt=link.slice(0,6)+(link[6]==='X'?'Y':'X')+link.slice(7)
   assert.match(listener(corrupt,['en']).controls.error.textContent,/damaged/)
  }

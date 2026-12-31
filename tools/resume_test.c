@@ -6,7 +6,13 @@
 #include <assert.h>
 #include <string.h>
 #include "bsp/chip/fm1_flash_policy.h"
+#ifdef __APPLE__
+#define section(name) section("__DATA,__pool")
+#endif
 #include "src/storage.c"
+#ifdef __APPLE__
+#undef section
+#endif
 static int flash_ok=1,writes,erases,limit=16;
 static uint8_t nor[8192];
 static uint8_t *region(uint32_t at,uint32_t n){
@@ -36,8 +42,14 @@ static void record(uint32_t mode,uint32_t seed,int quiet){
 int main(void){
     (void)st_load;(void)st_save;
     uint32_t first=ls_mode(0,0,1,0),next=ls_mode(13,2,0,1);
-    assert(first==0x4c530140u && next==0x4c5301adu && ls_valid_mode(next));
+    assert(first==0x4c530140u && next==0x4c53032du && ls_valid_mode(next));
     assert(!ls_valid_mode(next^0x100u));
+    assert(LS_BOOK_TAG==0x4c534201u);
+    for(int p=0;p<LS_PLAYBACK_COUNT;p++)for(int en=0;en<2;en++){
+        uint32_t mode=ls_mode(13,2,p,en);
+        assert(ls_valid_mode(mode)&&ls_playback(mode)==(unsigned)p&&!!(mode&LS_ENGLISH)==en);
+    }
+    assert(!ls_valid_mode(ls_mode(0,0,LS_PLAYBACK_COUNT,0)));
     memset(nor,255,sizeof nor);ls_scan();assert(!ls_store.last.mode);
     ls_remember(first,194,1,0);ls_remember(next,0,1,500);
     ls_remember(next,0,1,1099);assert(!writes);
@@ -90,14 +102,12 @@ int main(void){
     assert(ls_append(first,124,&other));ls_scan();
     nor[ls_address(ls_store.bank,ls_store.next[ls_store.bank])-LS_JOURNAL-1]^=1;
     ls_scan();assert(ls_store.book.mask==129&&ls_store.last.seed==123);
-    // A former LS09 page may identify the journal and the startup mode.
-    // Never interpret its previous slot payload as a portable rendition.
+    // A page with an unknown tag is never used for a save or a restart.
     memset(nor,255,sizeof nor);
-    LS_BookPage old={.tag=0x4c534201u,.mode=first,.seed=97,.serial=1};
-    old.reserved[11]=255; // Old occupancy mask at offset 240.
-    old.crc=st_crc32(&old,sizeof old-4u);
-    memcpy(nor,&old,sizeof old);ls_scan();
-    assert(ls_store.last.seed==97&&!ls_store.book.mask&&!ls_store.foreign[0]);
+    LS_BookPage unknown={.tag=0xdeadbeefu,.mode=first,.seed=97,.serial=1,.book=saved};
+    unknown.crc=st_crc32(&unknown,sizeof unknown-4u);
+    memcpy(nor,&unknown,sizeof unknown);ls_scan();
+    assert(!ls_store.last.mode&&!ls_store.book.mask&&ls_store.foreign[0]);
     assert(ls_append(next,98,&saved));ls_scan();
     assert(ls_store.last.seed==98&&!memcmp(&ls_store.book,&saved,sizeof saved));
     flash_ok=0;ls_scan();assert(!ls_store.last.mode&&!ls_store.enabled);

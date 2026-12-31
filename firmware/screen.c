@@ -11,6 +11,8 @@ static const uint16_t washes[][5]={
 };
 #include "font.h"
 static const char *const ls_titles[]={"曲水流觞","梅花三弄","渔樵问答","平沙落雁","良宵引","箕山秋月","秋塞吟","流水","酒狂","潇湘水云","广陵散","普庵咒","阳关三叠","阳春白雪"};
+static const char *const ls_modes[]={"单曲循环","主题漫游","下一主题"};
+static const char *const ls_modes_en[]={"Repeat","Roam","Next theme"};
 static const char *const ls_styles[]={"弦歌","长吟","击节"};
 static const char *const ls_labels[]={"守意","疏密","变化","技法"};
 static const char *const ls_instruments[54]={
@@ -229,7 +231,7 @@ static void ls_help(int en){
         {"长按REC","上一版","按住LFO","独奏"},
         {"SAVE","存取","SCL","应答"},
         {"ARP","二维码","OCT","八度"},
-        {"SEQ","漫游","MASTER","总音量"},
+        {"SEQ","续播","MASTER","总音量"},
         {"白键","跟弹","黑1-5","选段"}
     };
     static const char *const guide[][4]={
@@ -241,7 +243,7 @@ static void ls_help(int en){
         {"Hold REC","Previous","Hold LFO","Solo"},
         {"SAVE","Save/load","SCL","Reply"},
         {"ARP","QR code","OCT","Octave"},
-        {"SEQ","Flow","MASTER","Volume"},
+        {"SEQ","Mode","MASTER","Volume"},
         {"White","Play along","Black 1-5","Section"}
     };
     const uint16_t ink=0x0925,light=0xffdb,key=0xf569,rule=0x334b;
@@ -376,7 +378,6 @@ static void ls_draw(const LS_View *v,const LS_Take *choice,int top,uint16_t *buf
             else ls_text(16,110,ls_titles[choice->id],1,light);
             ls_code(155,116,choice->seed,dim);
             ls_caption(16,139,en,ls_styles[choice->palette],ls_styles_en[choice->palette],dim);
-            ls_caption(en?89:65,139,en,choice->flow?"漫游":"整曲",choice->flow?"Flow":"Piece",dim);
             ls_number(173,139,choice->bpm,light);ls_text(185,139,"BPM",0,dim);
         }else{
             ls_caption(16,113,en,"空位","Empty slot",orange);
@@ -407,8 +408,7 @@ static void ls_draw(const LS_View *v,const LS_Take *choice,int top,uint16_t *buf
         case L_SAVED:a=(en?"Saved":"已存入");number=v->msgValue;break;
         case L_TEMP:a=(en?"Session only":"仅本次有效");break;
         case L_RECALL:a=(en?"Loaded":"已取回");number=v->msgValue;break;
-        case L_FLOW:a=v->now.flow?(en?"Flow":"漫游"):(en?"Piece":"整曲");break;
-        case L_END:a=(en?"End":"曲终");break;
+        case L_FLOW:a=(en?ls_modes_en:ls_modes)[v->playback];break;
         case L_OCT:a=(en?"Octave":"八度");b=v->oct<0?"-1":v->oct?"+1":"0";break;
         case L_NEW:a=(en?"New take":"再演绎");break;
         case L_CASCADE:a=(en?"Strum":"拂弦");break;

@@ -15,11 +15,10 @@ static uint32_t ls_get32(const uint8_t *src){
 }
 static void ls_pack(LS_Slot *slot,const LS_Take *t){
     uint8_t *p=slot->bytes;
-    unsigned renderer=t->original?1:LS_RENDERER;
-    p[0]=LS_LAYOUT;p[1]=renderer&255;p[2]=renderer>>8;
+    p[0]=LS_LAYOUT;p[1]=LS_RENDERER&255;p[2]=LS_RENDERER>>8;
     ls_put32(p+3,t->seed);
     p[7]=t->id;p[8]=t->bpm;
-    p[9]=t->palette|((t->parts-1)<<3)|(t->ambient<<5)|(t->flow<<7);
+    p[9]=t->palette|((t->parts-1)<<3)|(t->ambient<<5);
     uint32_t a=(uint32_t)t->muted<<28,b=(uint32_t)t->answer<<28;
     for(int j=0;j<4;j++){
         a|=(uint32_t)t->knob[j]<<(7*j);
@@ -31,12 +30,12 @@ static void ls_pack(LS_Slot *slot,const LS_Take *t){
 static int ls_unpack(LS_Take *t,const LS_Slot *slot){
     const uint8_t *p=slot->bytes;
     unsigned renderer=p[1]|(p[2]<<8);
-    if(p[0]!=LS_LAYOUT||(renderer!=1&&renderer!=LS_RENDERER))return 0;
-    t->original=renderer==1;
+    if(p[0]!=LS_LAYOUT||renderer!=LS_RENDERER)return 0;
     uint32_t a=ls_get32(p+10),b=ls_get32(p+14);
     t->seed=ls_get32(p+3);t->id=p[7];t->bpm=p[8];
     t->palette=p[9]&7;t->parts=1+((p[9]>>3)&3);
-    t->ambient=(p[9]>>5)&3;t->flow=p[9]>>7;
+    if(p[9]&0x80u)return 0; // Reserved in layout 1.
+    t->ambient=(p[9]>>5)&3;
     t->muted=a>>28;t->answer=b>>28;
     if(t->palette>=3||t->bpm<40||t->bpm>160||t->answer>1)return 0;
     for(int j=0;j<4;j++){

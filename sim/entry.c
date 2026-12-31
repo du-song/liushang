@@ -52,6 +52,7 @@ EX uint16_t *painting(void){
 // Available after display() has rendered the code. Do not expose a stale URL.
 EX const char *share_url(void){return ls.v.page==L_SHARE?qr_url:"";}
 EX const char *part_name(unsigned t){return t<4?ls_part_name(&ls.v.now,t,ls.v.english):"";}
+EX void render_once(void){ls.renderOnce=1;}
 EX uint32_t status(int index){
     LS_View *v=&ls.v;
     switch(index){
@@ -68,7 +69,7 @@ EX uint32_t status(int index){
     case 14:return v->now.muted;case 15:return v->now.knob[0];
     case 16:return v->now.knob[1];case 17:return v->now.knob[2];
     case 18:return v->now.knob[3];case 19:return v->length;
-    case 20:return ls_mode(v->now.id,v->now.palette,v->now.flow,v->english);
+    case 20:return ls_mode(v->now.id,v->now.palette,v->playback,v->english);
     case 21:return v->opening;
     case 22:return ls.live;
     case 23:return ls.cascade;
@@ -80,6 +81,7 @@ EX uint32_t status(int index){
     case 39:return v->pick;case 40:return v->slots;
     case 41:return v->confirm;case 42:return v->revision;
     case 43:return v->now.answer;case 44:return v->oct+1;
+    case 45:return v->playback;case 46:return ls.passes;
     default:return 0;
     }
 }

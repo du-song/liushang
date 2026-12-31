@@ -19,6 +19,8 @@ test: sim
 	python3 tools/voices_test.py
 	$(CC) -std=c99 -O2 -Wall -Wextra -Werror tools/scenery_test.c -o .build/scenery-test
 	.build/scenery-test
+	$(CC) -std=c11 -O2 -Wall -Wextra -Werror tools/slot_test.c -o .build/slot-test
+	.build/slot-test
 	$(CC) -std=c11 -O2 -Wall -Wextra -Werror -Iupstream/src/firmware tools/resume_test.c -o .build/resume-test
 	.build/resume-test
 	$(CC) -std=c11 -O2 -Wall -Wextra -Werror -Wno-unused-function -I.build tools/arrangement_test.c -o .build/arrangement-test
@@ -30,14 +32,15 @@ test: sim
 
 firmware package: prepare
 	mkdir -p .build
-	cd web && python3 pack.py --score
+	cd web && python3 pack.py
 	node tools/score.cjs
 	python3 tools/font.py
 	python3 tools/device.py $(if $(filter package,$@),--package)
 
 dist: sim package
 	mkdir -p dist
-	cp Liushang.html Liushang-FM1.html Liushang-source.zip .build/l.html dist/
+	cp Liushang-FM1.html Liushang-source.zip dist/
+	# The integrated site build writes both public listening entry points.
 	cp .build/liushang-ls09.fwsc .build/SHA256SUMS dist/
 	node tools/lcd.cjs
 	python3 tools/installer.py

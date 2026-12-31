@@ -24,7 +24,7 @@
 <h2 id="how">从《曲水流觞》开始</h2>
 <section id="guideZh">
 <p>点「开机拂弦」预览真机开场。左下角先亮起「流觞」朱印，山水随弦声淡入。随时按键或转动旋钮就能接手。</p>
-<p>首次打开选中《曲水流觞》，默认漫游。下次恢复选曲、织体、整曲或漫游和种子，按 PLAY 从引子开始。按 HOME 回到全画，再按打开一屏速查。长按 HOME 或 Esc 0.7 秒切换中英文，下次自动恢复。速查中按 HOME 关闭。播放时静置五秒也会回到全画。碰一下旋钮或按键即可唤回面板。左边五颗黑键可以选段，试试切到「高潮」，再按住 LFO，让乐队只留主奏。松手，伴奏会跟着原来的拍子回来。</p>
+<p>首次打开选中《曲水流觞》，默认主题漫游。下次恢复选曲、织体、播放方式和种子，按 PLAY 从引子开始。按 HOME 回到全画，再按打开一屏速查。长按 HOME 或 Esc 0.7 秒切换中英文，下次自动恢复。速查中按 HOME 关闭。播放时静置五秒也会回到全画。碰一下旋钮或按键即可唤回面板。左边五颗黑键可以选段，试试切到「高潮」，再按住 LFO，让乐队只留主奏。松手，伴奏会跟着原来的拍子回来。</p>
 <h3>选曲与配器</h3>
 <dl>
 <dt>PRESETS</dt><dd>《曲水流觞》与十三首借古。演奏中预选，下一句换曲并恢复推荐设置。HOME 取消预选。</dd>
@@ -40,7 +40,7 @@
 <dt>白键 / SCL</dt><dd>16 个白键连续跨三个八度。OCT 只移手弹和拂弦的音区，不随收藏保存。两端可能超出乐器的常用音区。开启应答时，播放中弹两个以上的音，松手一拍听回应。电脑键盘 A 到分号可弹十个音。</dd>
 <dt>黑键</dt><dd>从左至右选五段，再往右切换四个声部、恢复合奏。最右黑键或 B 拂弦，轻点四音，按住可扫过第 2 到第 15 颗白键再回折。范围随乐器和八度调整。</dd>
 <dt>ARP</dt><dd>显示当前演绎的二维码。选中已有收藏时，分享该槽位。扫码或点「打开播放页」从引子听起。离线使用时请保留同目录下的 l.html。再按 ARP 返回，HOME 回全画。电脑上按 Q。</dd>
-<dt>SEQ</dt><dd>切换整曲与漫游。漫游在曲终自动生成下一版。</dd>
+<dt>SEQ</dt><dd>切换主题漫游、下一主题和单曲循环。播放方式只在本机保存。</dd>
 <dt>REC</dt><dd>短按「再演绎」换新种子，按住 0.7 秒切回上一版。键盘 R 用法相同。REC 不录音。</dd>
 <dt>SAVE</dt><dd>按 SAVE 或 V 打开八个槽位，用 OCT − / + 或左右键选择。短按存入，覆盖需再按确认，长按 0.7 秒读取。HOME 退出。收藏保存在本浏览器。</dd>
 </dl>
@@ -64,7 +64,7 @@
 <dl>
 <dt>White keys / SCL</dt><dd>Play along on the white keys or A through semicolon. With SCL lit, play at least two notes and pause for a beat to hear a reply. OCT shifts only your playing and the strum.</dd>
 <dt>Black keys</dt><dd>Keys 1–5 select sections. Keys 6–9 mute individual parts. Key 10 restores them all. Tap key 11 (B) for a short strum or hold to extend it. Hold LFO (Shift) to hear the lead alone.</dd>
-<dt>SEQ / REC</dt><dd>SEQ toggles between a single piece and continuous Flow. Tap REC (R) for a new take or hold for the previous one.</dd>
+<dt>SEQ / REC</dt><dd>SEQ cycles through Roam, Next theme and Repeat. The choice stays on this device. Tap REC (R) for a new take or hold for the previous one.</dd>
 <dt>SAVE</dt><dd>Tap SAVE (V). Choose one of eight slots with OCT or the arrow keys. Tap to save, tap again to confirm replacement, or hold for 0.7 seconds to load. Slots stay in this browser.</dd>
 <dt>ARP</dt><dd>Share the current take or a selected saved slot. Scan the code or click Open player. Keep l.html beside the simulator for offline playback. Press ARP (Q) to return.</dd>
 </dl>

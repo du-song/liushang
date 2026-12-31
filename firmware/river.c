@@ -14,12 +14,12 @@ enum { L_FX, L_SCL, L_ENV, L_LFO, L_EDIT, L_GLO, L_HOME, L_SAVE, L_ARP,
        L_SEQ, L_PLAY, L_REC, L_DOWN, L_UP };
 enum { L_NORMAL, L_MIX, L_BOOK, L_PATCH, L_ART, L_HELP, L_SHARE };
 enum { L_NONE,L_AMB,L_RESPONSE,L_SIZE,L_LAST,L_SAVED,L_FLOW,L_MUTED,
-       L_END,L_OCT,L_CASCADE,L_TEMPO,L_NEW,L_RECALL,L_KNOB,L_TEMP };
+       L_OCT,L_CASCADE,L_TEMPO,L_NEW,L_RECALL,L_KNOB,L_TEMP };
 typedef struct {
     LS_Take now;
     uint32_t whites;
     LS_Slot shared;
-    uint8_t page,play,shareReturn,thin,bar,step,length,chapter,lead;
+    uint8_t page,play,playback,shareReturn,thin,bar,step,length,chapter,lead;
     uint8_t note[4],flash[4],msg,msgValue,selected,slots,pick,done;
     int8_t queuedId,queuedBar,oct;
     uint8_t listening,reply,confirm,savedSlot,brushKey,english,homeArt;
@@ -33,7 +33,8 @@ typedef struct {
     uint8_t brushLow,brushSpan;
     int8_t brushOrigin;
     uint32_t brushAge,brushUnit,brushNext;
-    uint32_t random,grid,clock,interval,blink;
+    uint32_t random,grid,clock,interval,blink,passes;
+    uint8_t renderOnce;
     uint32_t recTime,homeTime;
     uint8_t hasPrev,loaded,off[4],sounding[4],idx,last,turn;
     uint8_t input[8],n,delay,echo,cascade,heldKey[16],lastWhite,live;
@@ -85,7 +86,7 @@ static const LS_Options *ls_options(const LS_Take *c,int part){
 static int ls_option_index(const LS_Take *c,int part){
     const LS_Options *list=ls_options(c,part);
     for(int i=0;i<list->count;i++)if(list->patch[i]==c->patch[part])return i;
-    return -1; // A saved voice may no longer appear in this menu.
+    return -1;
 }
 static int ls_fit(int k,int patch){
     const uint8_t *r=ls_range[patch];
@@ -151,7 +152,7 @@ static void ls_arrange(void){
 }
 static void ls_defaults(int id,int pal){
     LS_Take *c=&ls.v.now;
-    c->original=0;c->id=id; c->palette=pal<0?ls_default[id]:pal;
+    c->id=id; c->palette=pal<0?ls_default[id]:pal;
     const LS_Preset *p=ls_preset();
     c->bpm=p->bpm;ls_arrange();
     c->knob[0]=id?70:25; c->knob[1]=p->density; c->knob[2]=p->variation; c->knob[3]=p->ornament;
@@ -189,21 +190,18 @@ static void ls_title(int id){
     ls.v.now=old; ls_change(next);
 }
 static void ls_regen(void){
-    LS_Take next=ls.v.now; next.seed=ls_next();next.original=0;
+    LS_Take next=ls.v.now; next.seed=ls_next();
     ls_change(next); ls_tip(L_NEW,0);
 }
 #include "form.h"
 #include "arrangement.h"
 static void ls_start_line(void){
     LS_View *v=&ls.v;
-    LS_Take *c=&v->now;
     int source=ls_source(v->bar),id=source/3,bank=source%3;
     ls.line=ls_lines[source*30+v->bar];
-    if(!c->original){
-        ls_contour();
-        ls_phrase_rhythm();
-        ls_link(id);
-    }
+    ls_contour();
+    ls_phrase_rhythm();
+    ls_link(id);
     v->lead=ls_chair(id,bank,ls.line.lead);
     v->step=0; v->length=ls.line.length;
     ls.idx=0; ls.last=ls_phrase_notes()[0].key; ls.loaded=1;
@@ -216,7 +214,7 @@ static void ls_phrase_step(void){
     int i=v->step,b=v->bar,lead=v->lead;
     int energy=b<3?24+12*b:b<9?58:b<18?65+(b-9)*2:b<23?105:ls_bound(82-(b-23)*13,0,82);
     LS_Reading *d=&ls_reading;
-    if(!c->original)energy=ls_bound(energy+d->shade*2/3,4,115);
+    energy=ls_bound(energy+d->shade*2/3,4,115);
     int density=(c->knob[1]*energy)/68;
     int isQuote=ls_subject(c->id,b);
     if(ls.idx<ls.line.count){
@@ -224,24 +222,20 @@ static void ls_phrase_step(void){
         if(e->a==i){
             int k=e->key,len=e->b-i;
             int role=ls_roll(i,7);
-            int strike=!c->original&&c->knob[0]&&c->id==10&&ls_double_strike(b)&&ls.idx<2;
+            int strike=c->knob[0]&&c->id==10&&ls_double_strike(b)&&ls.idx<2;
             if(!strike && !isQuote && b<29 && ls.idx && ls.idx+1<ls.line.count &&
                role<c->knob[2]*(120-c->knob[0])/100)
                 k=ls_move(k,(ls_roll(i,8)>49?1:-1)*(b==21?2:1));
             if(!isQuote && b>8 && b<23 && ls_roll(0,59)<c->knob[2]/2)
                 k=ls_move(k,(ls_roll(0,35)%3)-1);
-            if(!c->original){
-                if(!ls.idx&&d->linked)k=d->previous;
-                if(!isQuote&&!strike&&ls.idx&&ls.idx+1<ls.line.count&&d->lift&&
-                   (b>=18&&b<23)&&role>=65)k=ls_move(k,d->lift);
-            }
+            if(!ls.idx&&d->linked)k=d->previous;
+            if(!isQuote&&!strike&&ls.idx&&ls.idx+1<ls.line.count&&d->lift&&
+               (b>=18&&b<23)&&role>=65)k=ls_move(k,d->lift);
             ls.last=k=ls_fit(k,c->patch[lead]);
             int velocity=e->velocity+ls_roll(i,9)%9-4;
-            int gesture=c->knob[3]&&ls_roll(1,4)<c->knob[3]+15+(c->original?0:d->ornament);
-            if(!c->original){
-                int lean=ls.idx+1==ls.line.count?-5:ls.idx==0?4:0;
-                velocity=velocity*(100+d->shade+lean)/100;
-            }
+            int gesture=c->knob[3]&&ls_roll(1,4)<c->knob[3]+15+d->ornament;
+            int lean=ls.idx+1==ls.line.count?-5:ls.idx==0?4:0;
+            velocity=velocity*(100+d->shade+lean)/100;
             int offset=(int)ls.idx-ls.turn;
             if(gesture&&ls.brush&&offset>=0&&offset<3)
                 velocity+=(offset==0?9:offset==1?-6:-3);
@@ -269,8 +263,7 @@ static void ls_choose_part(int t,int delta){
     LS_Take *c=&v->now;
     const LS_Options *list=ls_options(c,t);
     int at=ls_option_index(c,t);
-    // From an archived voice, one detent enters the first or last live option.
-    if(at<0&&delta<0)at=0;
+    if(at<0)return;
     int z=list->patch[ls_wrap(at+delta,list->count)];
     if(z==c->patch[t])return;
     ls_quiet(t);v->flash[t]=0;
@@ -395,8 +388,14 @@ static void ls_grid(void){
         else if(v->queuedBar>=0){ls.grid=0;ls_locate(v->queuedBar);}
         else{
             if(v->bar==29){
-                if(v->now.flow)ls_regen();
-                else {ls_clear();v->play=0;v->step=v->length-1;v->done=1;ls_tip(L_END,0);return;}
+                if(ls.renderOnce){
+                    // Offline export finishes here. Live playback always continues.
+                    ls_clear();v->play=0;v->step=v->length-1;v->done=1;return;
+                }
+                ls.passes++;
+                if(v->playback==LS_ROAM)ls_regen();
+                else if(v->playback==LS_NEXT_TITLE)ls_title(ls_wrap(v->now.id+1,14));
+                else {ls_clear();ls.grid=0;ls.brushCount=0;ls_locate(0);}
             }else{v->bar++;v->chapter=ls_section(v->bar);}
         }
     }
@@ -631,7 +630,7 @@ static void ls_button(int b,int down){
         for(int i=v->now.parts;i<4;i++)ls_quiet(i);
         if(v->lead>=v->now.parts)v->lead=0;
         ls_tip(L_SIZE,v->now.parts);break;
-    case L_SEQ:v->now.flow^=1;ls_tip(L_FLOW,v->now.flow);break;
+    case L_SEQ:v->playback=(v->playback+1)%LS_PLAYBACK_COUNT;ls_tip(L_FLOW,v->playback);break;
     case L_PLAY:
         if(v->play){
             v->play=0;ls_clear();
@@ -649,11 +648,7 @@ static void ls_button(int b,int down){
 }
 static int ls_read_slot(LS_Take *c,const LS_Slot *slot){
     if(!ls_unpack(c,slot)||c->id>=14)return 0;
-    for(int j=0;j<4;j++){
-        // Never derive the historical allowlist from the current EDIT menu.
-        unsigned z=c->patch[j];
-        if(z>=LS_VOICES||!(ls_readable[z]&(1u<<(c->palette*4+j))))return 0;
-    }
+    for(int j=0;j<4;j++)if(ls_option_index(c,j)<0)return 0;
     return 1;
 }
 static int ls_restore_book(const LS_Book *book){
@@ -675,9 +670,9 @@ static void ls_copy_book(LS_Book *book){
 static void ls_init(uint32_t seed,uint32_t mode){
     static const LS_Player blank;ls=blank;ls_art_visible=0;
     ls.random=seed;ls.v.now.seed=seed;ls.v.now.answer=1;
-    if(!ls_valid_mode(mode))mode=ls_mode(0,ls_default[0],1,0);
+    if(!ls_valid_mode(mode))mode=ls_mode(0,ls_default[0],LS_ROAM,0);
     ls.v.english=!!(mode&LS_ENGLISH);
-    ls.v.now.flow=(mode>>6)&1;
+    ls.v.playback=ls_playback(mode);
     ls_defaults(mode&15,(mode>>4)&3);
     ls_patch_all();ls_locate(0);
 }
@@ -696,6 +691,6 @@ static uint32_t ls_lamps(const LS_View *v){
 static uint32_t ls_buttons(const LS_View *v){
     return (!!v->now.ambient)|(v->now.answer<<1)|(v->thin<<3)|((v->page==L_MIX||v->page==L_PATCH)<<L_EDIT)|
         ((v->page==L_NORMAL)<<L_GLO)|((v->page==L_HELP)<<L_HOME)|
-        ((v->page==L_BOOK)<<7)|((v->page==L_SHARE)<<L_ARP)|(v->now.flow<<9)|(v->play<<10)|
+        ((v->page==L_BOOK)<<7)|((v->page==L_SHARE)<<L_ARP)|((v->playback!=LS_REPEAT)<<9)|(v->play<<10)|
         ((v->oct<0||v->page==L_BOOK)<<12)|((v->oct>0||v->page==L_BOOK)<<13);
 }

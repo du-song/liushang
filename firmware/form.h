@@ -12,7 +12,7 @@ typedef struct {
 static LS_Reading ls_reading;
 
 static const LS_Note *ls_phrase_notes(void){
-    return ls.v.now.original ? ls_head+ls.line.index : ls_reading.notes;
+    return ls_reading.notes;
 }
 static int ls_subject(int id,int b){
     return b==3||b==24||((id==1||id==12)&&b==13);
@@ -28,13 +28,12 @@ static int ls_wave_line(int b){
 static int ls_double_strike(int b){
     return b==0||b==17||b==21||b==23;
 }
-// Return the score index rather than copying tables. R1 keeps the original
-// independent draw. R2 pairs question and reply and anchors the recapitulation.
+// Pair question and reply and anchor the recapitulation.
 static int ls_source(int b){
     const LS_Take *c=&ls.v.now;
     int f=c->knob[0],id=c->id;
     int draw=ls_subject(id,b)?3:b;
-    if(!c->original&&id==2&&f&&ls_answer_line(b))draw=b-1;
+    if(id==2&&f&&ls_answer_line(b))draw=b-1;
     int ticket=(int)(ls_hash(c->seed+draw)%100);
     int bank=f>=75?(ticket<(f-75)*4?0:1):(ticket<f*4-200?1:2);
     if(!id)bank=ticket<f?(int)(c->seed%3):ticket%3;

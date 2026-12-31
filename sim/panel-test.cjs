@@ -47,7 +47,7 @@ async function panel(location={protocol:'file:'}){
  await keyboard.key('Escape',true)
  keyboard.block(36)
  assert.equal(keyboard.st()[9],0)
- assert.equal(keyboard.st()[20],initial|128)
+ assert.equal(keyboard.st()[20],initial|512)
  assert.equal(keyboard.query('html').lang,'en')
  assert.equal(keyboard.query('#guideEn').hidden,false)
  assert.equal(keyboard.query('#guideZh').hidden,true)

@@ -4,7 +4,7 @@
 #include "startup.h"
 #define LS_JOURNAL 0xfa000u
 #define LS_SECTOR 4096u
-#define LS_BOOK_TAG 0x4c534202u
+#define LS_BOOK_TAG 0x4c534201u
 _Static_assert(FL_IN(LS_JOURNAL,2*LS_SECTOR,FL_XDATA1_LO,FL_XDATA1_HI),"resume outside XDATA");
 typedef struct {uint32_t mode,seed,serial,crc;} LS_Record;
 typedef struct {
@@ -39,14 +39,10 @@ static void ls_scan(void){
         for(int i=0;i<LS_SLOTS;i+=16){
             if(st_read(ls_address(b,i),&data,sizeof data))return;
             LS_BookPage *p=&data.page;
-            if(p->tag==LS_BOOK_TAG||p->tag==0x4c534201u){
+            if(p->tag==LS_BOOK_TAG){
                 ls_store.next[b]=i+16;
                 if(!ls_valid_mode(p->mode)||
                    p->crc!=st_crc32(p,sizeof *p-4u))continue;
-                // Older pages prove ownership and supply startup settings only.
-                if(p->tag!=LS_BOOK_TAG){
-                    known=1;ls_seen((LS_Record){p->mode,p->seed,p->serial,0},b);continue;
-                }
                 if(!p->book.mask||p->book.mask>255)continue;
                 known=1;
                 if(!ls_store.book.mask||ls_newer(p->serial,ls_store.bookSerial)){
