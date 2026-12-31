@@ -24,7 +24,7 @@
 <h2 id="how">从《曲水流觞》开始</h2>
 <section id="guideZh">
 <p>点「开机拂弦」预览真机开场。左下角先亮起「流觞」朱印，山水随弦声淡入。随时按键或转动旋钮就能接手。</p>
-<p>首次打开选中《曲水流觞》，默认主题漫游。下次恢复选曲、织体、播放方式和种子，按 PLAY 从引子开始。按 HOME 回到全画，再按打开一屏速查。长按 HOME 或 Esc 0.7 秒切换中英文，下次自动恢复。速查中按 HOME 关闭。播放时静置五秒也会回到全画。碰一下旋钮或按键即可唤回面板。左边五颗黑键可以选段，试试切到「高潮」，再按 LFO 给合奏添一层雨声。</p>
+<p>首次打开选中《曲水流觞》，默认主题漫游。下次恢复选曲、织体、播放方式和种子，按 PLAY 从引子开始。按 HOME 回到全画，再按打开一屏速查。长按 HOME 或 Esc 0.7 秒切换中英文，下次自动恢复。键名后的三个点表示长按，x2 表示按两次。速查中按 HOME 关闭。播放时静置五秒也会回到全画。碰一下旋钮或按键即可唤回面板。左边五颗黑键可以选段，试试切到「高潮」，再按 LFO 给合奏添一层雨声。</p>
 <h3>选曲与配器</h3>
 <dl>
 <dt>PRESETS</dt><dd>《曲水流觞》与十五首借古。演奏中预选，下一句换曲并恢复推荐设置。HOME 取消预选。</dd>
@@ -52,7 +52,7 @@
 </section>
 <section id="guideEn" hidden>
 <p>Press PLAY or Space to begin. The opening strum previews the power-on animation. Touch any control to take over. The panel remembers your language, piece, style, playback mode and seed.</p>
-<p>Tap HOME or Esc for the full artwork. Tap again for a quick guide. Hold for 0.7 seconds to switch languages. During playback the controls fade after five seconds.</p>
+<p>Tap HOME or Esc for the full artwork. Tap again for a quick guide. Three dots mean hold, x2 means press twice. Hold for 0.7 seconds to switch languages. During playback the controls fade after five seconds.</p>
 <h3>Arrange</h3>
 <dl>
 <dt>PRESETS</dt><dd>Choose Drifting Cups or one of fifteen traditional pieces. During playback, a new piece starts with its recommended settings at the next phrase. Tap HOME to cancel.</dd>

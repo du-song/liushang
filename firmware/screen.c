@@ -236,51 +236,42 @@ static void ls_mixer(const LS_View *v,const uint16_t *p){
 // A 240px quick guide. Keep each button's short and long actions adjacent.
 // The bottom two rows follow the physical keyboard from left to right.
 static void ls_help(int en){
-    static const char *const zh[][4]={
-        {"PLAY","播停","GLO","编曲"},
-        {"PRESETS","换曲","EDIT","音量"},
-        {"SELECT","速度","EDIT x2","乐器"},
-        {"ALGO","织体","ENV","声部"},
-        {"SEQ","续播","MASTER","总音量"},
-        {"REC","再演绎","FX","空间"},
-        {"长按REC","上一版","长按FX","恢复"},
-        {"SAVE","存入","LFO","环境音"},
-        {"长按SAVE","读取","SCL","应答"},
-        {"ARP","二维码","Hold HOME","ENG"}
+    // Button legends are language-independent. Three dots mean hold.
+    static const char *const buttons[][2]={
+        {"PLAY","GLO"},{"PRESETS","EDIT"},{"SELECT","EDIT x2"},
+        {"ALGO","ENV"},{"SEQ","MASTER"},
+        {"REC","FX"},{"REC...","FX..."},{"SAVE","LFO"},
+        {"SAVE...","SCL"},{"ARP","HOME..."}
     };
-    static const char *const eng[][4]={
-        {"PLAY","Play/pause","GLO","Arrange"},
-        {"PRESETS","Piece","EDIT","Levels"},
-        {"SELECT","Tempo","EDIT x2","Instrument"},
-        {"ALGO","Style","ENV","Parts"},
-        {"SEQ","Mode","MASTER","Volume"},
-        {"REC","New take","FX","Space"},
-        {"Hold REC","Previous","Hold FX","Reset"},
-        {"SAVE","Save","LFO","Ambience"},
-        {"Hold SAVE","Load","SCL","Reply"},
-        {"ARP","QR code","Hold HOME","中"}
+    static const char *const names[][4]={
+        {"播停","编曲","Play/pause","Arrange"},
+        {"换曲","音量","Piece","Levels"},
+        {"速度","乐器","Tempo","Instrument"},
+        {"织体","声部","Style","Parts"},
+        {"续播","总音量","Mode","Volume"},
+        {"再演绎","空间","New take","Space"},
+        {"上一版","恢复","Previous","Reset"},
+        {"存入","环境音","Save","Ambience"},
+        {"读取","应答","Load","Reply"},
+        {"二维码","ENG","QR code","中"}
     };
+    _Static_assert(sizeof buttons/sizeof *buttons==sizeof names/sizeof *names,"guide");
     const uint16_t ink=0x0925,light=0xffdb,key=0xf569,rule=0x334b;
     ls_box(0,0,240,240,ink);
     for(int i=0;i<2;i++){
         ls_box(120,5+96*i,1,87,rule);
         ls_box(6,96+96*i,228,1,rule);
     }
-    const int x[]={6,en?61:71,126,en?181:191};
+    const LS_Glyph *font=en?ls_narrow:ls_body;
     for(int j=0;j<10;j++){
         int y=5+j*18+(j>=5?6:0);
         if(y>=ls_top+16||y+16<=ls_top)continue;
-        for(int i=0;i<4;i++){
-            const char *s=en?eng[j][i]:zh[j][i];
-            int at=x[i],color=(i&1)?light:key;
-            const LS_Glyph *font=en||(j==9&&i==2)?ls_narrow:ls_body;
-            if((uint8_t)*s>=128){
-                if(i&1){ls_text(at,y,s,0,color);continue;}
-                // All Chinese button modifiers use the same two glyphs.
-                ls_text(at,y,"长按",0,color);
-                at+=32;s+=sizeof("长按")-1;font=ls_narrow;
-            }
-            ls_latin_text(at,y,0,s,font,color);
+        for(int side=0;side<2;side++){
+            int x=side*120,label=x+(en?59:67);
+            ls_latin_text(x+6,y,0,buttons[j][side],font,key);
+            const char *name=names[j][2*en+side];
+            if((uint8_t)*name<128)ls_latin_text(label,y,0,name,font,light);
+            else ls_text(label,y,name,LS_SMALL,light);
         }
     }
     static const char *const piano[][6]={
