@@ -41,7 +41,10 @@ static void ls_articulation(void){
         int peak=j&&j+1<n&&line[j-1].key<line[j].key&&line[j].key>=line[j+1].key;
         int score=ls_roll(line[j].a,3)+peak*40+(j==n-1?24:0);
         if(duration>=2){
-            score+=ls_bound(duration,2,5)*10;
+            const LS_PlayerStyle *p=&ls_player_styles[ls.v.now.patch[ls.v.lead]];
+            // Give a late breath or slow left hand time to develop.
+            score+=ls_bound(duration,2,5)*(8+p->delay/5);
+            if(duration==2&&p->delay>=30)score-=22;
             if(score>best){best=score;ls.turn=j;}
         }else if(j+2<n&&line[j+2].a-line[j].a<=3&&score>weight){
             weight=score;run=j;
@@ -252,6 +255,13 @@ static void ls_pedal(int energy){
     }
     if(!(ls.grid%2)){
         int depth=c->knob[3],wave=ls_swell(144+2*(c->seed%19u));
+        const LS_PlayerStyle *p=&ls_player_styles[z];
+        // The drone keeps its own time across phrases. Follow each
+        // player's contour over a long breath, within one fader step.
+        int u=(ls.grid%(128u+p->peak))*128/(128+p->peak);
+        int gain=ls_gain_curve(p,u);
+        int level=c->level[1];
+        ls_volume(1,level?ls_bound(level+ls_bound(gain/2,-1,1),1,127):0);
         if(z==53){
             // Let the throat carry the low register. A few partials
             // emerge gradually without a second movement in the bass.
@@ -261,16 +271,14 @@ static void ls_pedal(int energy){
             ls_gesture(1,3,depth*5/6);
         }else if(z==41||z==35||z==22){
             // The reed models can shade in a fifth above the root.
-            ls_gesture(1,3,(3+2*wave+energy/8)*depth/(z==41?40:48));
+            ls_gesture(1,3,(3+2*wave+energy/8)*depth*p->amount/1536);
             ls_gesture(1,1,(2+ls_swell(106))*depth/125);
-        }else if(z==20)ls_gesture(1,1,(2+wave)*depth/100);
+        }else if(z==20||z==39)ls_gesture(1,1,(2+wave)*depth*p->amount/2200);
     }
 }
 
 static void ls_drum(int hit,int rim,int left){
-    int depth=ls.v.now.knob[3];
-    ls_gesture(3,1,ls_bound(rim*depth/75,0,127));
-    ls_sound(3,hit<70?48:rim?43:40,hit,hit<70||left==1?1:2,0);
+    ls_sound(3,hit<70?48:rim?43:40,hit,hit<70||left==1?1:2,rim);
 }
 
 // Keep the underlying metre running even when one player drops out.

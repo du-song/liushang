@@ -16,7 +16,8 @@ static void ls_gesture(int t,int n,int v){
     assert(t>=0&&t<4&&n>=0&&n<4&&v>=0&&v<=127);
     control[t][n]=v;
 }
-static void ls_volume(int t,int v){(void)t;(void)v;}
+static int levels[4];
+static void ls_volume(int t,int v){assert(t>=0&&t<4&&v>=0&&v<=127);levels[t]=v;}
 static void ls_patch(int t,int z,int pan){(void)z;(void)pan;ls_stop(t);}
 static void ls_space(int amount,int scene,int level){(void)amount;(void)scene;(void)level;}
 #include "../firmware/river.c"
@@ -375,7 +376,100 @@ static void phrase_memory(void){
     printf("Phrase memory: %d reproducible replies, %d with altered pitch or timing\n",recalls,varied);
 }
 
+static void performance(void){
+    uint8_t seen[LS_VOICES]={0};
+    int voices=0;
+    for(int pal=0;pal<3;pal++)for(int t=0;t<4;t++){
+        begin(0,pal,42);
+        const LS_Options *menu=ls_options(&ls.v.now,t);
+        for(int i=0;i<menu->count;i++){
+            int z=menu->patch[i];
+            if(seen[z])continue;
+            seen[z]=1;voices++;
+            const LS_PlayerStyle *p=&ls_player_styles[z];
+            assert(p->action&&p->peak>0&&p->peak<128&&p->amount);
+            for(int k=0;k<z;k++)if(seen[k])
+                assert(memcmp(p,&ls_player_styles[k],sizeof *p));
+            // Test each envelope outside the persistent drone, including
+            // the short gates used by the same basses in Pulse.
+            begin(0,0,42);
+            ls.v.now.patch[0]=z;ls.v.now.level[0]=90;ls.v.now.knob[3]=75;
+            int ctl=ls_player_control(p),base=ls_neutral(p),maximum=base;
+            ls_sound(0,60,90,8,65);
+            for(int u=0;u<128;u++){
+                ls.off[0]=8-u/16;
+                ls_perform(0,u%16*8);
+                assert(ls.v.now.level[0]==90);
+                if(!u)assert(levels[0]==90+p->attack);
+                if(u==p->peak)assert(levels[0]==90+p->body);
+                if(u<p->delay)assert(control[0][ctl]==base);
+                if(control[0][ctl]>maximum)maximum=control[0][ctl];
+            }
+            assert(maximum>base);
+            ls.v.now.knob[3]=ls.v.now.level[0]=0;
+            ls_perform(0,64);
+            assert(!levels[0]&&control[0][ctl]==base);
+            ls.v.now.level[0]=83;
+            ls_quiet(0);
+            assert(levels[0]==83&&control[0][ctl]==base&&!key[0]);
+        }
+    }
+    assert(voices==22);
+    // A sustained bass has a separate slow curve. Never restart its
+    // breath on a phrase boundary or leave a moving control after mute.
+    begin(9,1,123);
+    const LS_Options *menu=ls_options(&ls.v.now,1);
+    for(int j=0;j<menu->count;j++){
+        int z=menu->patch[j];
+        if(z==33)continue;
+        begin(9,1,123);ls.v.now.patch[1]=z;ls_apply_part(1);
+        int onsets=0;
+        for(int i=0;i<20;i++){
+            advance();ls_perform_block();onsets+=!!attack[1];
+        }
+        assert(onsets==1);
+        ls_mute(1);
+        assert(!key[1]&&levels[1]==ls.v.now.level[1]);
+        assert(!control[1][3]&&control[1][1]==ls_neutral(&ls_player_styles[z]));
+    }
+    printf("Performance: %d voices, delayed gestures, zero fader, drone and mute OK\n",voices);
+}
+static void directions(void){
+    int shapes=0,horizons=0;
+    for(int id=0;id<14;id++)for(int pal=0;pal<3;pal++)for(int pass=0;pass<12;pass++){
+        unsigned seed=0x534f4e47u+pass*1237u;
+        LS_Direction linear[30];
+        begin(id,pal,seed);
+        while(ls.v.play){
+            advance();
+            if(!ls.v.play||ls.v.step)continue;
+            int b=ls.v.bar;
+            linear[b]=ls_direction;
+            if(!ls_direction.goal)continue;
+            int left=ls_direction.goal-b;
+            assert(left>=0&&left<=3&&left==ls_direction.remaining);
+            if(b&&linear[b-1].remaining){
+                assert(linear[b-1].goal==ls_direction.goal);
+                assert(linear[b-1].shape==ls_direction.shape);
+            }else{
+                assert(left==2||left==3);
+                horizons|=1<<left;
+            }
+            shapes|=1<<ls_direction.shape;
+        }
+        for(int b=0;b<30;b++){
+            begin(id,pal,seed);ls_locate(b);ls_start_line();
+            assert(!memcmp(&linear[b],&ls_direction,sizeof ls_direction));
+            assert(ls.random==seed);
+            ls.v.now.knob[2]=0;ls_start_line();
+            assert(!ls_direction.goal&&!ls_direction.support&&!ls_inflection(0,1));
+        }
+    }
+    assert(shapes==15&&horizons==12);
+    puts("Lookahead: 15120 direct seeks, both horizons and all four approaches OK");
+}
 int main(void){
+    performance();directions();
     phrase_memory();
     readings();current_slots();
     readable_voices();

@@ -44,6 +44,7 @@ typedef struct {
     uint8_t hasPrev,loaded,off[4],sounding[4],idx,last,turn;
     uint8_t input[8],n,delay,echo,cascade,heldKey[16],lastWhite,live;
     uint8_t style,partner,extra,brush,pedalAge;
+    uint8_t duration[4],feature[4];
     LS_Line line;
 } LS_Player;
 static LS_Player ls;
@@ -120,12 +121,15 @@ static int ls_move(int k,int steps){
 static void ls_tip(int msg,int value){
     ls.v.msg=msg; ls.v.msgValue=value; ls.v.toast=44100u*3u/2u;
 }
+#include "form.h"
+#include "performance.h"
 static void ls_quiet(int t){
-    if(ls.sounding[t]) ls_key(t,ls.sounding[t],0);
+    if(ls.sounding[t]){ls_key(t,ls.sounding[t],0);ls_rest(t);}
     ls.sounding[t]=ls.off[t]=0;
 }
 static void ls_clear(void){
     for(int t=0;t<4;t++){
+        if(ls.sounding[t])ls_rest(t);
         ls_stop(t); ls.sounding[t]=ls.off[t]=ls.v.flash[t]=0;
     }
     ls.cascade=ls.n=ls.delay=ls.echo=ls.live=ls.v.brushKey=0;
@@ -137,15 +141,10 @@ static void ls_sound(int t,int k,int vel,int ticks,int art){
     LS_Take *c=&ls.v.now;
     if(t>=c->parts || (c->muted>>t&1) || (ls.v.thin&&t!=ls.v.lead))return;
     if(!t&&(ls.v.whites||ls.cascade||ls.v.reply))return;
-    int z=c->patch[t];
     ls_quiet(t);
-    if(z!=52&&z!=53&&z!=27&&z!=29&&z!=42){
-        // A single, restrained feature on one long note per phrase.
-        ls_gesture(t,0,art&&z==5?61:0);
-        ls_gesture(t,1,art&&z!=5?34:0);
-    }
+    ls_begin_note(t,ticks,art);
     ls_key(t,k,ls_bound(vel,1,124));
-    ls.sounding[t]=k; ls.off[t]=ticks; ls_flash(t,k);
+    ls.sounding[t]=k; ls_flash(t,k);
 }
 static void ls_arrange(void){
     LS_Take *c=&ls.v.now;
@@ -199,7 +198,6 @@ static void ls_regen(void){
     LS_Take next=ls.v.now; next.seed=ls_next();
     ls_change(next); ls_tip(L_NEW,0);
 }
-#include "form.h"
 #include "arrangement.h"
 // Evaluate a lead attack without side effects, also used on direct seeks.
 static int ls_pitch(int j){
@@ -223,13 +221,21 @@ static int ls_pitch(int j){
     return ls_fit(k,c->patch[v->lead]);
 }
 #include "phrase_memory.h"
+#include "direction.h"
 static void ls_start_line(void){
     LS_View *v=&ls.v;
     ls_develop();
     v->step=0; v->length=ls.line.length;
     ls.idx=0; ls.last=ls_phrase_notes()[0].key; ls.loaded=1;
+    ls_anticipate();
     ls_articulation();
     ls_plan();
+    // Before a held entrance, let a moving accompaniment answer late.
+    // Keep the named exchanges, unisons and drum cycles intact.
+    if(ls_direction.support<=-15&&ls.style==LS_BOW){
+        ls.style=LS_ENDING;
+        ls.extra=255;
+    }
 }
 static void ls_phrase_step(void){
     LS_View *v=&ls.v;
@@ -237,7 +243,7 @@ static void ls_phrase_step(void){
     int i=v->step,b=v->bar,lead=v->lead;
     int energy=b<3?24+12*b:b<9?58:b<18?65+(b-9)*2:b<23?105:ls_bound(82-(b-23)*13,0,82);
     LS_Reading *d=&ls_reading;
-    energy=ls_bound(energy+d->shade*2/3,4,115);
+    energy=ls_bound(energy+d->shade*2/3+ls_direction.support,4,115);
     int density=(c->knob[1]*energy)/68;
     if(ls.idx<ls.line.count){
         const LS_Note *e=ls_phrase_notes()+ls.idx;
@@ -247,7 +253,7 @@ static void ls_phrase_step(void){
             int velocity=e->velocity+ls_roll(i,9)%9-4;
             int gesture=c->knob[3]&&ls_roll(1,4)<c->knob[3]+15+d->ornament;
             int lean=ls.idx+1==ls.line.count?-5:ls.idx==0?4:0;
-            velocity=velocity*(100+d->shade+lean)/100;
+            velocity=velocity*(100+d->shade+lean+ls_inflection(ls.idx,ls.line.count))/100;
             int offset=(int)ls.idx-ls.turn;
             if(gesture&&ls.brush&&offset>=0&&offset<3)
                 velocity+=(offset==0?9:offset==1?-6:-3);
@@ -494,6 +500,7 @@ static void ls_tick(uint32_t frames){
         ls.interval=LS_UNIT+((breathe&&v->play)?
             (v->step==0||v->step+2>=v->length?30000:-4400):0);
     }
+    ls_perform_block();
 }
 static void ls_seek(int bar){
     if(ls.v.play){ls.v.queuedBar=ls.v.queuedBar==bar?-1:bar;ls.v.queuedId=-1;}
