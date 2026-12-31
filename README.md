@@ -43,8 +43,8 @@ python3 -m pip install -r fm1-host/src/requirements.txt
 make test
 ```
 
-For `make test-install`, also set `JIELI_TOOLCHAIN` and `AC79_SDK` as described in the [firmware build guide](https://github.com/du-song/fm1-sizhu/blob/main/src/BUILDING.md#prerequisites). Check out [sizhu-web](https://github.com/du-song/sizhu-web) in a sibling directory or pass `SIZHU_WEB=/path/to/sizhu-web`. CI pins the installer source in `.github/workflows/ci.yml` and runs the USB transfer test against the firmware's update and loader code.
+For `make test-install`, also set `JIELI_TOOLCHAIN` and `AC79_SDK` as described in the [firmware build guide](https://github.com/du-song/fm1-sizhu/blob/main/src/BUILDING.md#prerequisites).
 
 ### Publishing
 
-CI publishes tested firmware and simulator data on the web-assets branch and requests a Pages build with `SIZHU_WEB_DISPATCH_TOKEN`. Stable releases include the verified firmware and its installer. The website assembles the offline ZIP. Extract it before opening l.html, Liushang-FM1.html or Liushang-Install.html. Cloudflare credentials stay in the website repository.
+After the firmware, RemoteFM1 and simulator pass their tests, CI publishes verified files on the web-assets branch and requests a Pages build with `SIZHU_WEB_DISPATCH_TOKEN`. The website assembles and tests each standalone installer against its firmware. Stable releases provide firmware and RemoteFM1 packages. Download the matching installer on [sizhu.org](https://sizhu.org/#install-l). Extract the offline ZIP before opening l.html, Liushang-FM1.html or Liushang-Install.html.

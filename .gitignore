@@ -1,6 +1,5 @@
 /.build/
 /upstream/
-/.installer-src/
 /dist/
 /generator/cache/
 /generator/sim.h

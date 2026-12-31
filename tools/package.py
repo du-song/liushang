@@ -38,7 +38,6 @@ def assemble(root, build, app):
         require(sha256(pkg.sdk_file(name)).hexdigest() == digest, 'SDK '+name)
     loader = build.build_loader()
     flash = pkg.flash_image(app, pkg.KEY)
-    (root/'.build/expected-test-image').write_bytes(flash)
     data = pkg.ufw(flash, loader, build.PRODUCT)
     path = root/'.build/liushang-ls10.fwsc'
     temp = path.with_suffix('.pending')
