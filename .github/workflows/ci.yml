@@ -2,7 +2,7 @@ name: Compile and test
 
 on:
   push:
-    branches: [main]
+    branches: [main, smk37-elite]
   release:
     types: [published]
   pull_request:
@@ -47,6 +47,11 @@ jobs:
           export JIELI_TOOLCHAIN="$RUNNER_TEMP/jieli" AC79_SDK="$RUNNER_TEMP/ac79"
           python upstream/src/tools/get_pages_dependencies.py
           make test-install
+      - name: Verify the write-disabled SMK-37 Elite application
+        if: github.ref == 'refs/heads/smk37-elite'
+        env:
+          JIELI_TOOLCHAIN: ${{ runner.temp }}/jieli
+        run: python3 tools/device.py --smk37-elite
       - name: Stage verified firmware and simulator
         if: github.event_name != 'pull_request'
         env:
