@@ -108,7 +108,7 @@ footer span{flex-wrap:wrap}
 }
 </style>
 <main>
-<header><h1>流觞 <em>Liushang</em></h1><div class="tools"><span class="model">FM-1 &nbsp; / &nbsp; LS09</span><button type="button" id="lang">EN</button></div></header>
+<header><h1>流觞 <em>Liushang</em></h1><div class="tools"><span class="model">FM-1 &nbsp; / &nbsp; LS10</span><button type="button" id="lang">EN</button></div></header>
 <div class="sheet">
 <article aria-labelledby="install">
 <div class="landscape">
@@ -116,7 +116,7 @@ footer span{flex-wrap:wrap}
 <img id="upgradeMark" alt="流觞" src="data:image/png;base64,__SEAL__" hidden>
 </div>
 <div class="setup">
-<h2 id="install">安装流觞 LS09</h2>
+<h2 id="install">安装流觞 LS10</h2>
 <p data-en="Open in desktop Chrome or Edge. Stop playback, close other MIDI apps and connect one FM-1 with a USB data cable.">用桌面版 Chrome 或 Edge 打开。停播并关闭其他 MIDI 软件，用 USB 数据线连接一台 FM-1。</p>
 <p id="state" role="status">允许 MIDI 访问，首次连接只读。</p>
 <progress id="bar" aria-label="备份或写入进度" max="1" value="0" hidden></progress>

@@ -44,7 +44,7 @@
 <dt>REC</dt><dd>短按「再演绎」换新种子，按住 0.7 秒切回上一版。键盘 5 用法相同。REC 不录音。</dd>
 <dt>SAVE</dt><dd>按 SAVE 或 3 打开八个槽位，用 OCT − / + 或左右键选择。短按存入，覆盖需再按确认，长按 0.7 秒读取。HOME 退出。收藏保存在本浏览器。</dd>
 </dl>
-<p class="fine">流觞 · 开发版 &nbsp; / &nbsp; LS09 · SiZhu 36da94e · Felucca<br>
+<p class="fine">流觞 · 开发版 &nbsp; / &nbsp; LS10 · SiZhu 36da94e · Felucca<br>
 此面板与独立固件共用曲式、交互和屏幕代码。Web 完整版的种子与本版分开使用。
 <a href="Liushang-source.zip" download>AGPLv3 · 源码与许可</a></p>
 </section>
@@ -68,7 +68,7 @@
 <dt>SAVE</dt><dd>Tap SAVE (3). Choose one of eight slots with OCT or the arrow keys. Tap to save, tap again to confirm replacement, or hold for 0.7 seconds to load. Slots stay in this browser.</dd>
 <dt>ARP</dt><dd>Share the current take or a selected saved slot. Scan the code or click Open player. Keep l.html beside the simulator for offline playback. Press ARP (4) to return.</dd>
 </dl>
-<p class="fine">Liushang · LS09 · SiZhu 36da94e · Felucca<br>
+<p class="fine">Liushang · LS10 · SiZhu 36da94e · Felucca<br>
 The panel uses the firmware’s controls, display and music engine. The separate web app uses its own seeds.
 <a href="Liushang-source.zip" download>AGPLv3 · Source and licenses</a></p>
 </section>

@@ -41,7 +41,7 @@ static volatile uint32_t ls_activity;
 static volatile uint32_t ls_pressed,ls_released;
 static volatile int16_t ls_steps[7];
 static uint32_t ls_notes;
-static volatile uint8_t ls_updating,ls_open_pending;
+static volatile uint8_t ls_updating,ls_open_pending,ls_restoring;
 static int32_t ls_initial_master;
 static void ls_panel(void){
     uint32_t released,pressed=fm1_input_edges(&released);
@@ -58,6 +58,7 @@ static void ls_panel(void){
     fm1__unlock(irq);
 }
 static void ls_audio(uint32_t n){
+    if(ls_restoring)return;
     if(ls_updating){
         // The update path already sends all notes off. Never resume a partial greeting.
         ls_open_pending=0;
@@ -103,6 +104,7 @@ static int ls_erase_resume(uint32_t off){
     return rc;
 }
 #include "resume.c"
+#include "collection.c"
 static void ls_boot(void){
     led_pos_init();
     ls_initial_master=master_knob;
@@ -120,7 +122,7 @@ static void ls_update_seal(void){
     lcd_sync();
 }
 static void ls_frame(void){
-    static uint32_t last,handled,reported;
+    static uint32_t last,reported;
     static LS_Book pending;
     static uint8_t opening;
     if(ls_open_pending||fm1_ms-last<(opening?48u:95u))return;
@@ -131,16 +133,16 @@ static void ls_frame(void){
     view=ls.v;
     choice=*ls_choice();
     int brushing=ls.cascade;
-    if(view.revision!=handled&&view.revision!=reported)ls_copy_book(&pending);
+    if(view.revision!=ls_handled&&view.revision!=reported)ls_copy_book(&pending);
     fm1__unlock(irq);
     opening=!!view.opening;
     if(!ui.uboot&&!ls_updating&&!usb.ota_req){
         uint32_t mode=ls_mode(view.now.id,view.now.palette,view.playback,view.english);
         int quiet=!opening&&!brushing&&!view.play&&!view.whites&&!view.saveTime&&fm1_ms-ls_activity>1000u;
-        if(view.revision!=handled&&(view.revision!=reported||quiet)){
+        if(view.revision!=ls_handled&&(view.revision!=reported||quiet)){
             int ok=ls_append(mode,view.now.seed,&pending);
             // A full journal can be reclaimed only on a quiet frame.
-            if(ok||!ls_store.enabled)handled=view.revision;
+            if(ok||!ls_store.enabled)ls_handled=view.revision;
             if(ok||reported!=view.revision){
                 reported=view.revision;
                 irq=fm1__lock();

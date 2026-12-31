@@ -21,7 +21,9 @@ LiuShang is improvisation firmware for the M-VAVE FM-1. It shares the [SiZhu Sou
 - 按 **SAVE** 打开八个槽位，用 **OCT − / +** 选择，再短按存入，长按读取。关机后保留。
 - 按 **ARP** 显示当前演绎或所选收藏的二维码，再按返回。扫码后点播放，从引子听起。
 
-[下载 FM-1 安装页 · LS09](https://github.com/du-song/liushang/raw/refs/heads/main/dist/Liushang-Install.html)　用桌面 Chrome 或 Edge 打开，先备份再安装。已有 LS09 可选「重新安装」。重装前请先备份重要演绎。**开发版，尚未实机验证。**
+[下载 FM-1 安装页 · LS10](https://github.com/du-song/liushang/raw/refs/heads/main/dist/Liushang-Install.html)　用桌面 Chrome 或 Edge 打开，先备份再安装。已有 LS10 可选「重新安装」。重装前请先备份重要演绎。**开发版，尚未实机验证。**
+
+在[网站安装页](https://sizhu.org/#install-l)连接运行 LS10 的 FM-1，可将 8 个收藏位一起备份成一个文件。恢复时先停止播放，再选择备份文件。网站会列出将被覆盖的位置，备份中的空位不会清除设备上的收藏。播放方式和语言保持不变。首次从不支持批量备份的固件升级前，请按 ARP 逐一保存重要演绎的二维码。
 
 安装页支持中文和英文。扫码后可直接播放这版演绎。点「打开完整播放器」进入「即兴」，可调整配器、跟弹、收藏或导出音频。
 

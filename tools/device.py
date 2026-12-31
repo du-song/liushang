@@ -29,9 +29,9 @@ change('main.c','    uint32_t ms;','')
 # edits, service the project editor or auto-save a Liushang performance.
 change('main.c','        settings_save();','')
 change('main.c','        if (ed_service())                               /* OTA only for a held non-editor frame */\n            ota_service();',
-       '        ota_service();')
+       '        ls_usb_service();')
 change('main.c','            ed_service();                       /* editor replies without waiting for the next frame */',
-       '            ota_service();')
+       '            ls_usb_service();')
 # The update progress dialog uses cv_px too. Redraw the painting if the user cancels.
 change('main.c','            panic_req = (1u << NTRK) - 1u;',
        '            ls_updating = 1;\n            panic_req = (1u << NTRK) - 1u;')
@@ -71,8 +71,8 @@ os.chdir(stage)
 sys.path.insert(0,str(stage/'tools'))
 import build
 build.CFLAGS.append('-DSIZHU_RELEASE')
-build.PRODUCT='FM-1_6489009'   # LiuShang product 6489, build 009
-build.VERSION='Liushang LS09'
+build.PRODUCT='FM-1_6489010'   # LiuShang product 6489, build 010
+build.VERSION='Liushang LS10'
 img,syms,dis,rt=build.build_app()
 errors,notes=build.check(img,syms,dis,rt)
 errors.extend(build.mmio_check())
