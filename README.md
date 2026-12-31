@@ -6,7 +6,7 @@
 
 LiuShang is improvisation firmware for the M-VAVE FM-1. It shares the [SiZhu Sound Synthesis Engine](https://github.com/du-song/sizhu) with [SiZhu firmware](https://github.com/du-song/fm1-sizhu). Choose one of 16 themes and let up to four instruments improvise. The current version offers 22 instrument sounds to choose from across the four parts. Play a phrase and listen for an answer. Press **ARP** and scan the QR code to replay that take on your phone.
 
-[在线即兴](https://sizhu.org/l) · [在线模拟器](https://sizhu.org/#sim-l) · [下载离线包](https://sizhu.org/LiuShang-offline.zip) · [源码包](https://sizhu.org/Liushang-source.zip)
+[在线即兴](https://sizhu.org/l) · [在线模拟器](https://sizhu.org/#sim-l) · [RG35XX OG · MiaUI](https://sizhu.org/miaui/) · [掌机按键与构建](miaui/README.md) · [源码包](https://sizhu.org/Liushang-source.zip)
 
 ![《曲水流觞》面板与《梅花三弄》《平沙落雁》《广陵散》的全屏画面](docs/screens.png)
 

@@ -410,9 +410,14 @@ static void ls_draw(const LS_View *v,const LS_Take *choice,int top,uint16_t *buf
             ls_caption(16,164,en,"其他按键取消","Other keys cancel",dim);
             return;
         }
+#ifdef LS_MIAUI
+        ls_text(16,57,"A SAVE",0,light);
+        ls_text(155,57,"B 退出",0,dim);
+#else
         ls_caption(16,57,en,"SAVE","SAVE",light);
         if(!v->play)ls_caption(71,57,en,"REC 清空","REC Reset",dim);
         ls_caption(155,57,en,"OCT 选位","OCT Select",dim);
+#endif
         for(int i=0;i<LS_PLACES;i++){
             int x=15+27*i,active=v->pick==i+1,used=v->slots>>i&1;
             uint16_t col=active?ink:used?light:dim;
@@ -434,7 +439,11 @@ static void ls_draw(const LS_View *v,const LS_Take *choice,int top,uint16_t *buf
         ls_box(16,160,208,1,p[3]);
         ls_caption(16,166,en,v->confirm?"再按覆盖":filled?"短按覆盖":"短按存入",
                    v->confirm?"Tap to confirm":filled?"Tap to replace":"Tap to save",orange);
+#ifdef LS_MIAUI
+        if(filled)ls_text(132,166,"长按读取",0,light);
+#else
         ls_caption(132,166,en,filled?"长按读取":"HOME 退出",filled?"Hold to load":"HOME  Exit",light);
+#endif
         if(v->saveTime&&filled)
             ls_box(132,184,60*v->saveTime/LS_MS(700),2,orange);
     }else if(uboot||v->queuedId>=0||v->queuedBar>=0||v->listening||v->reply||

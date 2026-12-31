@@ -35,11 +35,23 @@ jobs:
       - name: Install build dependencies and LCD fonts
         run: |
           sudo apt-get update
-          sudo apt-get install -y --no-install-recommends fonts-noto-cjk libfribidi0
+          sudo apt-get install -y --no-install-recommends fonts-noto-cjk libfribidi0 qemu-user zip
           python -m pip install --only-binary=:all: -r fm1-host/src/requirements.txt ziglang==0.13.0
           python -c 'import pathlib, ziglang; print(pathlib.Path(ziglang.__file__).parent)' >> "$GITHUB_PATH"
       - name: Build and test the headless WebAssembly simulator
         run: make test
+      - name: Build and exercise the original RG35XX MiaUI pak on ARM
+        if: github.event_name != 'release'
+        run: |
+          bash miaui/sdk.sh
+          bash miaui/build.sh
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        if: github.event_name != 'release'
+        with:
+          name: LiuShang-MiaUI
+          path: dist/LiuShang-MiaUI.*
+          if-no-files-found: error
+          overwrite: true
       - name: Build and exercise the RemoteFM1 package with wasm3
         run: python3 rfm1/build.py
       - name: Compile the FM-1 firmware and verify the update package
@@ -64,6 +76,9 @@ jobs:
           cp .build/panel.wasm simulator.wasm
           mkdir web-inputs
           cp .build/score.h .build/host-files web-inputs/
+          if [[ "$GITHUB_EVENT_NAME" != release ]]; then
+            cp dist/LiuShang-MiaUI.{zip,png} web-inputs/
+          fi
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
         if: github.event_name != 'pull_request'
         with:

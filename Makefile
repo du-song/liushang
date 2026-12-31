@@ -53,3 +53,8 @@ test-install: dist
 	$(CC) -std=c11 -O2 -Wall -Wextra -Werror -Iupstream/src/firmware tools/update_test.c -o .build/update-test
 	.build/update-test
 	node tools/lcd.cjs --update
+
+.PHONY: miaui
+miaui: sim
+	bash miaui/sdk.sh
+	bash miaui/build.sh

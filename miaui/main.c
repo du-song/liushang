@@ -1,0 +1,125 @@
+// SPDX-License-Identifier: AGPL-3.0-only
+#include <SDL2/SDL.h>
+#include <errno.h>
+#include <assert.h>
+#define LS_MIAUI
+#include "../sim/entry.c"
+#include "pad.h"
+
+typedef struct { uint32_t mode, seed; LS_Book book; } Profile;
+static int storage_error;
+static uint32_t saved_revision;
+static void resume_profile(void){
+    Profile p={0};
+    FILE *f=fopen("profile.bin","rb");
+    if(f){
+        storage_error=fread(&p,1,sizeof p,f)!=sizeof p||fgetc(f)!=EOF||ferror(f)||
+            !ls_valid_mode(p.mode)||!ls_has_title(ls_mode_title(p.mode));
+        fclose(f);
+    }else storage_error=errno!=ENOENT;
+    if(!f||storage_error){
+        p.mode=ls_mode(0,ls_default[0],LS_ROAM,0);
+        p.seed=(uint32_t)time(NULL);
+    }
+    boot(p.seed,p.mode&~LS_ENGLISH);
+    if(f&&!storage_error&&!ls_restore_book(&p.book))storage_error=1;
+    saved_revision=ls.v.revision;
+}
+static void save_profile(void){
+    if(storage_error)return; // Never replace a damaged or newer profile.
+    Profile p={.mode=status(20),.seed=ls.v.now.seed};
+    ls_copy_book(&p.book);
+    FILE *f=fopen("profile.tmp","wb");
+    if(!f){storage_error=1;return;}
+    int ok=fwrite(&p,1,sizeof p,f)==sizeof p&&!fflush(f)&&!fsync(fileno(f));
+    if(fclose(f)||!ok||rename("profile.tmp","profile.bin"))storage_error=1;
+    saved_revision=ls.v.revision;
+}
+#include "panel.h"
+
+static void event(const SDL_Event *e,uint32_t now){
+    static const SDL_Keycode bindings[BUTTONS]={
+        SDLK_SPACE,SDLK_ESCAPE,SDLK_x,SDLK_y,SDLK_q,SDLK_e,SDLK_z,SDLK_c,
+        SDLK_TAB,SDLK_RETURN,SDLK_m,0,0,SDLK_UP,SDLK_DOWN,SDLK_LEFT,SDLK_RIGHT};
+    switch(e->type){
+    case SDL_QUIT: quitting=1;break;
+    case SDL_JOYBUTTONDOWN:case SDL_JOYBUTTONUP:
+        button(e->jbutton.button,e->type==SDL_JOYBUTTONDOWN,now);break;
+    case SDL_KEYDOWN:case SDL_KEYUP:
+        if(e->key.repeat)break;
+        for(int i=0;i<BUTTONS;i++)if(bindings[i]&&bindings[i]==e->key.keysym.sym)
+            button(i,e->type==SDL_KEYDOWN,now);
+        break;
+    case SDL_WINDOWEVENT:
+        if(e->window.event!=SDL_WINDOWEVENT_FOCUS_LOST)break;
+        // Drop unfinished holds without triggering save or regenerate.
+        release_keys();menu_tap=0;memset(held,0,sizeof held);
+        if(view==SHARE){tap(L_ARP);view=previous_view;}
+        if(ls.v.play)tap(L_PLAY);
+        break;
+    }
+}
+// Only completed stereo blocks cross to SDL. All player state has one owner.
+static int refill(SDL_AudioDeviceID device){
+    int16_t samples[256];
+    for(unsigned n=SDL_GetQueuedAudioSize(device);n<1536*4;n+=sizeof samples){
+        int32_t *block=process_audio();
+        for(int i=0;i<256;i++)samples[i]=ls_bound(block[i]*2/3,-32768,32767);
+        if(SDL_QueueAudio(device,samples,sizeof samples)<0)return -1;
+    }
+    return 0;
+}
+#ifdef MIAUI_TEST
+#include "test.h"
+#else
+int main(void){
+    int result=1;
+    SDL_Window *window=NULL;
+    SDL_Renderer *renderer=NULL;
+    SDL_Texture *texture=NULL;
+    SDL_Joystick *pad=NULL;
+    SDL_AudioDeviceID audio=0;
+    SDL_AudioSpec spec={.freq=FS,.format=AUDIO_S16SYS,.channels=2,.samples=512};
+    if(SDL_Init(SDL_INIT_VIDEO|SDL_INIT_AUDIO|SDL_INIT_JOYSTICK)<0)goto done;
+    SDL_ShowCursor(SDL_DISABLE);
+    window=SDL_CreateWindow("LiuShang",SDL_WINDOWPOS_CENTERED,SDL_WINDOWPOS_CENTERED,640,480,0);
+    if(!window)goto done;
+    renderer=SDL_CreateRenderer(window,-1,0);
+    if(!renderer)goto done;
+    texture=SDL_CreateTexture(renderer,SDL_PIXELFORMAT_RGB565,SDL_TEXTUREACCESS_STREAMING,640,480);
+    if(!texture)goto done;
+    for(int i=0;i<SDL_NumJoysticks()&&!pad;i++){
+        const char *name=SDL_JoystickNameForIndex(i);
+        if(name&&strstr(name,"RG35XX"))pad=SDL_JoystickOpen(i);
+    }
+    if(!pad&&SDL_NumJoysticks())pad=SDL_JoystickOpen(0);
+    audio=SDL_OpenAudioDevice(NULL,0,&spec,NULL,0);
+    if(!audio)goto done;
+    resume_profile();
+    SDL_PauseAudioDevice(audio,0);
+    uint32_t last=SDL_GetTicks()-50;
+    while(!quitting){
+        uint32_t now=SDL_GetTicks();
+        SDL_Event e;
+        while(SDL_PollEvent(&e))event(&e,now);
+        if(refill(audio)<0)goto done;
+        update_controls(now);
+        if(saved_revision!=ls.v.revision)save_profile();
+        if(now-last>=50){
+            last=now;panel();
+            if(SDL_UpdateTexture(texture,NULL,frame,sizeof frame[0])<0||
+               SDL_RenderCopy(renderer,texture,NULL,NULL)<0)goto done;
+            SDL_RenderPresent(renderer);
+        }
+        SDL_Delay(3);
+    }
+    save_profile();result=0;
+done:
+    if(result)fprintf(stderr,"LiuShang: %s\n",SDL_GetError());
+    if(audio)SDL_CloseAudioDevice(audio);
+    if(pad)SDL_JoystickClose(pad);
+    SDL_DestroyTexture(texture);SDL_DestroyRenderer(renderer);SDL_DestroyWindow(window);
+    SDL_Quit();
+    return result;
+}
+#endif
