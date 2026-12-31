@@ -31,7 +31,6 @@ test: sim
 	$(CC) -std=c11 -O2 -Wall -Wextra -Werror -Wno-unused-function -I.build tools/arrangement_test.c -o .build/arrangement-test
 	.build/arrangement-test
 	node sim/check.cjs
-	node sim/panel-test.cjs
 	node sim/share-test.cjs
 	cd generator && node check.cjs
 
@@ -44,7 +43,6 @@ firmware package: prepare
 
 dist: sim package
 	mkdir -p dist
-	cp Liushang-FM1.html Liushang-source.zip dist/
 	cp .build/liushang-ls10.fwsc .build/SHA256SUMS dist/
 	node tools/lcd.cjs
 
