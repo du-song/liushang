@@ -46,7 +46,7 @@ int main(void){
     assert(!ls_valid_mode(next^0x100u));
     assert(LS_BOOK_TAG==0x4c534201u);
     for(int p=0;p<LS_PLAYBACK_COUNT;p++)for(int en=0;en<2;en++){
-        uint32_t mode=ls_mode(13,2,p,en);
+        uint32_t mode=ls_mode(15,2,p,en);
         assert(ls_valid_mode(mode)&&ls_playback(mode)==(unsigned)p&&!!(mode&LS_ENGLISH)==en);
     }
     assert(!ls_valid_mode(ls_mode(0,0,LS_PLAYBACK_COUNT,0)));

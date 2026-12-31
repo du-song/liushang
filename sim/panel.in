@@ -27,7 +27,7 @@
 <p>首次打开选中《曲水流觞》，默认主题漫游。下次恢复选曲、织体、播放方式和种子，按 PLAY 从引子开始。按 HOME 回到全画，再按打开一屏速查。长按 HOME 或 Esc 0.7 秒切换中英文，下次自动恢复。速查中按 HOME 关闭。播放时静置五秒也会回到全画。碰一下旋钮或按键即可唤回面板。左边五颗黑键可以选段，试试切到「高潮」，再按住 LFO，让乐队只留主奏。松手，伴奏会跟着原来的拍子回来。</p>
 <h3>选曲与配器</h3>
 <dl>
-<dt>PRESETS</dt><dd>《曲水流觞》与十三首借古。演奏中预选，下一句换曲并恢复推荐设置。HOME 取消预选。</dd>
+<dt>PRESETS</dt><dd>《曲水流觞》与十五首借古。演奏中预选，下一句换曲并恢复推荐设置。HOME 取消预选。</dd>
 <dt>ALGORITHM</dt><dd>弦歌、长吟、击节。切换后从当前句重奏，保留速度和四项编曲设置。</dd>
 <dt>MASTER / SELECT</dt><dd>音量 / 速度。上下拖动或滚轮，聚焦后也能用方向键。</dd>
 <dt>K1 – K4</dt><dd>守意、疏密、变化、技法。技法调到零即可关闭。</dd>
@@ -53,7 +53,7 @@
 <p>Tap HOME or Esc for the full artwork. Tap again for a quick guide. Hold for 0.7 seconds to switch languages. During playback the controls fade after five seconds.</p>
 <h3>Arrange</h3>
 <dl>
-<dt>PRESETS</dt><dd>Choose Drifting Cups or one of thirteen traditional pieces. During playback, a new piece starts with its recommended settings at the next phrase. Tap HOME to cancel.</dd>
+<dt>PRESETS</dt><dd>Choose Drifting Cups or one of fifteen traditional pieces. During playback, a new piece starts with its recommended settings at the next phrase. Tap HOME to cancel.</dd>
 <dt>ALGORITHM</dt><dd>Choose Cantabile, Drone or Pulse. The current phrase restarts with the new ensemble.</dd>
 <dt>MASTER / SELECT</dt><dd>Adjust volume or tempo. Drag vertically, scroll, or focus a knob and use the arrow keys.</dd>
 <dt>K1 – K4</dt><dd>Control fidelity to the theme, density, variation and ornament. Turn ornament down to zero to disable it.</dd>

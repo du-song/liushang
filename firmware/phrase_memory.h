@@ -7,7 +7,7 @@ typedef struct {uint8_t call,reply,first,second,weight;} LS_Rule;
 #define PAIR(a,b,x,y,w) {a,b,LS_##x,LS_##y,w}
 // Zero-based phrase numbers. Weights are percentages for the first option.
 // The alternate is decided once per pair, never once per note.
-static const LS_Rule ls_rules[14][5]={
+static const LS_Rule ls_rules[LS_TITLES][5]={
     // Free flow: let the direction wander, then answer more quietly.
     {PAIR(2,6,TURN,CLIMB,50),PAIR(7,10,MIRROR,SWAY,60),PAIR(11,16,DWELL,RUSH,50),
      PAIR(18,21,CLIMB,TURN,50),PAIR(23,27,FAINT,SETTLE,65)},
@@ -49,7 +49,13 @@ static const LS_Rule ls_rules[14][5]={
      PAIR(16,21,SETTLE,MIRROR,75),PAIR(24,26,FAINT,SETTLE,85)},
     // Spring snow: spring upward, turn, then displace the accent.
     {PAIR(2,4,CLIMB,SWAY,75),PAIR(5,9,SWAY,TURN,75),PAIR(10,14,TURN,CLIMB,65),
-     PAIR(16,19,RUSH,SWAY,80),PAIR(22,26,SWAY,FAINT,65)}
+     PAIR(16,19,RUSH,SWAY,80),PAIR(22,26,SWAY,FAINT,65)},
+    // Sunset: pass the upper turn to the next soloist, leaving landings alone.
+    {PAIR(2,5,DWELL,TURN,68),PAIR(6,10,MIRROR,FAINT,60),PAIR(11,14,CLIMB,SWAY,65),
+     PAIR(16,20,RUSH,TURN,66),PAIR(23,26,SETTLE,DWELL,80)},
+    // Sacred Dance: move the weight of a stroke before the drum replies.
+    {PAIR(1,4,SWAY,FAINT,60),PAIR(5,9,TURN,SETTLE,75),PAIR(10,13,SWAY,CLIMB,65),
+     PAIR(15,19,RUSH,SWAY,72),PAIR(21,25,DWELL,FAINT,78)}
 };
 #undef PAIR
 

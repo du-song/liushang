@@ -13,7 +13,10 @@ const qin=Object.freeze([null,
  Object.freeze([1,2,4,3,2,1,5,4]),
  Object.freeze([3,4,3,2,1,3]),
  Object.freeze([3,4,5,6,5,4,2,3]),
- Object.freeze([3,5,6,7,5,6,4,3])
+ Object.freeze([3,5,6,7,5,6,4,3]),
+ // Original sketches for the river cadence and a low ceremonial call.
+ Object.freeze([3,5,6,5,7,6,4,3]),
+ Object.freeze([3,1,3,4,6,5,2,3])
 ])
 const openString=Object.freeze([null,36,38,41,43,45,48,50])
 // Tension at consecutive phrase boundaries. The dip before the climb
@@ -46,21 +49,23 @@ class River extends AudioWorkletProcessor {
    [[4,15,18,11],3,76,2,59,57,32,31],
    [[4,18,20,12],3,60,1,36,34,22,67],
    [[4,18,2,22],2,64,3,43,45,26,48],
-   [[5,2,18,11],3,102,2,55,57,43,34]
+   [[5,2,18,11],3,102,2,55,57,43,34],
+   [[5,18,0,11],4,72,3,45,43,30,54],
+   [[4,15,20,12],3,66,1,47,41,18,56]
   ][id]
-  palette??=[8,10,13].includes(id)?2:[5,9,11].includes(id)?1:0
+  palette??=[8,10,13,15].includes(id)?2:[5,9,11].includes(id)?1:0
   const p={palette,size:size??parts,voices:silk,vol:[74,70,62,54],bpm,
    first:id===6?1:0,weave,density,variation,ornament,space}
   if(palette===1){
    const [low,wind,tempo,count]=[null,[35,18,60,3],[33,2,68,3],[20,18,56,3],
     [35,18,58,2],[20,18,54,2],[39,20,56,3],[41,2,70,3],[33,2,76,2],[35,18,56,3],[39,18,60,2],
-    [53,18,52,4],[20,18,58,3],[35,2,78,3]][id]
+    [53,18,52,4],[20,18,58,3],[35,2,78,3],[35,18,60,3],[53,20,54,3]][id]
    Object.assign(p,{voices:[silk[0],low,wind,12],vol:[74,61,62,49],bpm:tempo,
     first:0,size:size??count,space:Math.max(space,62),weave:id===2?3:1})
   }else if(palette===2){
    const [offbeat,low,drum,tempo]=[null,[10,35,29,100],[6,41,42,108],[10,20,29,96],
     [6,35,29,92],[10,20,29,88],[52,53,27,112],[52,41,42,116],[52,53,27,108],[10,35,29,94],[33,39,42,92],
-    [10,53,29,80],[6,35,29,88],[6,35,29,118]][id]
+    [10,53,29,80],[6,35,29,88],[6,35,29,118],[10,35,29,98],[6,35,27,84]][id]
    Object.assign(p,{voices:[silk[0],offbeat,low,drum],vol:[74,76,59,68],bpm:tempo,
     first:0,size:size??4,weave:id===8?3:2,space:Math.min(space,58)})
   }
@@ -72,6 +77,8 @@ class River extends AudioWorkletProcessor {
   if(id===11&&palette===1)p.vol=[72,61,61,47]
   if(id===12&&!palette)p.vol=[75,65,56,50]
   if(id===13&&palette===2)p.vol=[73,65,55,63]
+  if(id===14&&!palette)p.vol=[74,70,62,53]
+  if(id===15&&palette===2)p.vol=[75,60,61,72]
   if(p.size===1){p.voices[0]=p.voices[p.first];p.first=0}
   return p
  }
@@ -83,12 +90,13 @@ class River extends AudioWorkletProcessor {
  }
  static reading(id){
   // Standard relative tuning. The open-string extract is raised one octave.
-  return qin[id].map(string=>openString[id===10&&string===2?1:string]+([1,4,12,13].includes(id)?24:12))
+  return qin[id].map(string=>openString[id===10&&string===2?1:string]+([1,4,12,13,14].includes(id)?24:12))
  }
  static meter(id){
   return ({4:[2,2,4,2,2,2,2,4],5:[2,4,2,2,2,2,2,4],6:[4,2,2,4,2,4],
    7:[4,2,2,2,2,2,2,4],8:[2,2,4,2,2,4],9:[4,2,2,4,4,2,2,4],10:[2,2,4,2,4,2,4,4],
-   11:[6,2,4,2,4,6],12:[2,4,2,4,2,2,1,5],13:[2,1,1,4,2,2,2,6]})[id]??qin[id].map(()=>id===3?3:2)
+   11:[6,2,4,2,4,6],12:[2,4,2,4,2,2,1,5],13:[2,1,1,4,2,2,2,6],
+   14:[3,1,4,2,2,3,2,5],15:[4,2,3,2,4,2,2,5]})[id]??qin[id].map(()=>id===3?3:2)
  }
  // Interpret the same subject for both transports. Work in five-note
  // scale steps so a change of contour never introduces a chromatic note.
@@ -724,12 +732,69 @@ class River extends AudioWorkletProcessor {
      notes=Array.from({length:cells},(_,j)=>figure(at+j*side,quick,!!(j%2))).flat()
      notes.push([at+1,2],[at,2]);air=0
     }
+   }else if(id===14){
+    // Change the head, preserve just the three landing tones. The players
+    // pass the line over the water in long breaths, not at every bar.
+    const b=serial
+    voice=[0,1,0,0,0,1,1,2,0,1,1,0,2,2,1,0,0,1,2,2,0,1,0,1,0,1,1,2,0,0][b]
+    if([8,17,23,28].includes(b)){
+     const n=[8,17,23,28].indexOf(b)
+     const entry=[...figure([6,8,10,5][n],[[3,2,3],[5,2,2],[2,1,2],[4,3,4]][n],n===1||n===3)]
+     if(n===1)entry.push([7,2],[9,3])
+     if(n===2)entry.push([11,1],[10,2],[9,2])
+     if(entry.at(-1)[0]===8)entry.at(-1)[0]=7
+     notes=entry.concat([8,6,5].map((k,j)=>[k,[[3,2,5],[2,3,6],[2,2,4],[4,3,8]][n][j]]))
+     title='归舟';air=n===3?2:1
+    }else if([1,5,9,11,14,16,19,21,22,25,27].includes(b)){
+     const high=b>=18&&b<=22
+     const at=({1:4,5:6,9:5,11:7,14:6,16:8,19:9,21:10,22:8,25:6,27:4})[b]
+     const shift=b>=9&&b<=16?((c.seed>>>(b-8))&1?1:-1):0
+     const a=figure(at+shift,high?[2,1,2]:[4,2,3],b%3===1)
+     const reach=b===21?12:at+(b%2?2:-1)
+     notes=[...a,[reach,high?3:4],...figure(reach-1,high?[1,2,3]:[2,2,5],b%2===0)]
+     if(high)notes.push([at-2,2],[at-1,3])
+     title=high?'急桨':'远浦';air=1
+    }
+    if(b===29){notes=[[6,4],[3,5],[5,12]];air=3}
+   }else if(id===15){
+    // Uneven spans between open strings give the drum a moving address.
+    // The return widens through the last five lines instead of looping.
+    const b=serial
+    voice=b===6||b===12||b===21||b===26?1:0
+    if(!exact){
+     const at=[-2,0,1,0,0,1,3,2,0,-1,1,0,2,3,1,2,3,0,2,3,4,5,3,1,0,2,0,-1,0,-2][b]
+     const group=[0,1,2,1,3,2,0,3,1,2,0,1,3,0,2,1,3,0,1,3,0,2,3,1,0,2,1,3,2,0][b]
+     // A different chain of accents for the development, replayable
+     // from the score seed even when the player starts in the middle.
+     const phase=b>=9&&b<=16?(c.seed>>>(3*(b-9)))&3:0
+     const beat=[[4,3,2],[3,2,4],[5,2,3],[2,4,2]][(group+phase)%4]
+     const up=b>=18&&b<23,late=b>24
+     const stride=up?[[2,1,2],[1,2,3],[3,1,2],[2,2,1]][group]:beat
+     // Stretch the string call into a rising answer, then fold it
+     // back on itself. Only the ritual entrances repeat the original bow.
+     const contour=b<4||b===17||b===24||b===28?[0,-2,0]:
+      up?[[0,1,3],[0,2,1],[0,-1,1],[0,1,2]][group]:
+      late?[0,2,1]:[[0,-1,1],[0,1,2],[0,-2,-1],[0,2,0]][(group+phase)%4]
+     notes=contour.map((x,j)=>[at+x,stride[j]])
+     if(b===0||b===17||b===23||b===28){
+      notes.push([b===17?3:at+1,b===0?4:6],[b===23?-2:0,6]);air=2
+     }else if(b===29){notes=[[-2,5],[0,14]];air=4}
+     else{
+      const summit=at+([1,3,2,4][group])
+      notes.push(...figure(summit,up?[2,1,2]:late?[4,3,4]:[3,2,3],!!(b%2)))
+      if(up)notes.push([at+1,1],[at+3,2],[at+2,1])
+      notes.push([b===21?5:late?0:at+(b%2?1:-1),up?4:5])
+      air=late?2:1
+     }
+     title=up?'合舞':late?'息鼓':'叩弦'
+    }
+    lift=-4
    }
    // Lead the holds on either side of the cascade with the plucked seat.
    if(id===7&&(serial===17||serial===23))voice=opening
    // With increasing Variation, subdivide one sustained interval on
    // the way to its destination. Never move a phrase boundary or a quote.
-   if(!exact&&id!==8&&!(id===7&&['涟漪','汇流','奔流','飞瀑'].includes(title))&&serial>=4&&serial<=20&&serial!==17&&
+   if(!exact&&id!==8&&id!==15&&!(id===7&&['涟漪','汇流','奔流','飞瀑'].includes(title))&&serial>=4&&serial<=20&&serial!==17&&
       ((c.seed>>>4)+serial*37)%100<variety*100){
     const j=notes.findIndex(([d,t],i)=>t>=3&&Math.abs(notes[i+1]?.[0]-d)>=2)
     if(j>=0){
@@ -901,7 +966,7 @@ class River extends AudioWorkletProcessor {
     t=melodic.find(n=>n!==choose(prev.voice))
    const z=c.voices[t],[,hi,centre]=River.range(z)
    const ks=s.line.map(e=>e.k)
-   const rise=([0,5,8,6,3,3,9,10,7,5,6,3,6,9][id]||9)*arcPiece[i]
+   const rise=([0,5,8,6,3,3,9,10,7,5,6,3,6,9,5,4][id]||9)*arcPiece[i]
    const target=centre+rise+s.lift
    const options=[]
    // Keep literal statements stable on seek and regeneration. Prefer

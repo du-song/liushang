@@ -95,9 +95,9 @@ async function main(){
  assert.equal(Buffer.from(url(c).split('#')[1],'base64url').readUInt32LE(3),seed>>>0)
  assert.equal(c.status(4),seed);assert.equal(c.status(42),1)
  let good
- for(let i=0;i<42;i++){
-  const seed=i===0?0:i===41?0xffffffff:i*15793
-  const p=panel(seed,0x4c530100|i%14|(i/14|0)<<4|(i%3)<<6)
+ for(let i=0;i<48;i++){
+  const seed=i===0?0:i===47?0xffffffff:i*15793
+  const p=panel(seed,0x4c530100|i%16|(i/16|0)<<4|(i%3)<<6)
   p.input(0,0,4);p.input(0,5,-3)
   if(i%2)tap(p,0)
   if(i%3)tap(p,1)
@@ -167,6 +167,6 @@ async function main(){
   const {controls}=listener(bad)
   assert(controls.music.hidden&&!controls.error.hidden&&controls.error.textContent)
  }
- console.log('ARP and saved slots, no audio interruption, stable through roam, 42 browser renders, CRC and invalid links OK')
+ console.log('ARP and saved slots, no audio interruption, stable through roam, 48 browser renders, CRC and invalid links OK')
 }
 main().catch(e=>{console.error(e);process.exitCode=1})

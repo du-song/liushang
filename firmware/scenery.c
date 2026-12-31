@@ -41,7 +41,7 @@ static void wash(int a,int b,uint32_t lo,uint32_t hi){
 }
 // Eight pigments per score: ink, half ink, vapour, ground, paper, cinnabar,
 // light and a mineral accent. 0..191 watercolour, 192..220 warm, 221..223 seal, 224..255 mineral.
-static const uint32_t pigments[14][8]={
+static const uint32_t pigments[16][8]={
  {0x092629,0x29544d,0x7a9b81,0xd5cf9f,0xfff5d7,0xb23620,0xffc56c,0x4d9982},
  {0x241920,0x574047,0x888387,0xc6c2bc,0xf4e7d9,0x9b1b21,0xffb69a,0xfbebe0},
  {0x0e2425,0x2b5451,0x759888,0xd8ce9e,0xffedc7,0xaa321b,0xffba59,0x367e86},
@@ -55,7 +55,9 @@ static const uint32_t pigments[14][8]={
  {0x090f18,0x293646,0x60798a,0xb9bab0,0xffefd0,0x91201a,0xff6623,0x4c4d56},
  {0x111a2a,0x354559,0x728998,0xc7cfc8,0xffeed3,0xb64618,0xffc06e,0x486475},
  {0x301d1e,0x684332,0xb5794a,0xe5b97f,0xffeac1,0x8e311f,0xffb35c,0x778246},
- {0x122d31,0x406b58,0x8caf83,0xe3dfc6,0xfffcf2,0xb14140,0xffb9ad,0xabbd57}
+ {0x122d31,0x406b58,0x8caf83,0xe3dfc6,0xfffcf2,0xb14140,0xffb9ad,0xabbd57},
+ {0x191928,0x54405b,0xaf665c,0xf2b375,0xffebbb,0xba4725,0xffd78f,0x729697},
+ {0x07191e,0x244142,0x526b63,0xa19a76,0xe1cd91,0xbf3519,0xffab3d,0x967837}
 };
 static void palette(int id){
     const uint32_t *p=pigments[id];
@@ -1499,6 +1501,115 @@ static void running_water(int t){
         if(d>6&&d<64)span(a,a+3+i%5,level+5+d,182-d/2);
     }
 }
+// A low pavilion, the last colour in the sky and a lit cabin drifting
+// through its reflection. Keep both banks outside the moving channel.
+static void evening_reach(int s){
+    level=146+s;
+    int x=54+wind/2;
+    sky(42+season*5,177);
+    for(int j=0;j<31;j++){
+        int a=roll(250)-25,y=38+roll(63);
+        span(a,a+9+roll(52),y,bound(60+y+trem(8),80,178));
+    }
+    ridge(130,65,113,166,205,119,2);
+    ridge(140,50,101,160,41,100,1);
+    ridge(147,63,68,125,253,90,2);
+    veil(129,110,81,15,30);
+    lake(165,53,diffuse_water,0);
+    bank(0,108,level+3,19,55);
+    bank(1,61,level+7,31,38);
+    for(int j=0;j<10;j++){
+        int a=roll(93);
+        pine(a,level-3,11+roll(21),trem(7),22+roll(27));
+    }
+    ibox(x-24,level-8,48,8,27);
+    hall(x,level-9,24,14,1);
+    hall(x,level-23,17,10,1);
+    for(int j=0;j<16;j++){
+        int a=x+trem(18),y=level+5+roll(16);
+        span(a,a+roll(9),y,roll(3)?70:200);
+    }
+    bank(1,62,239,46,14);
+    pine(232,212,82,-29,12);
+    reeds(0,15);
+    flock(118+wind,68-s*4,4,1,21);
+}
+static void evening_oars(int t){
+    int x=114+wave(t/3+air)/2+season*5,y=level+32+wave(t*3)/52;
+    for(int j=0;j<13;j++){
+        int u=j*33+t*3+air;
+        int a=136+wave(u)/3+j%4*3;
+        span(a,a+5+wave(u+48)/16,level+7+3*j,201+wave(u+64)/7);
+    }
+    for(int j=0;j<4;j++)span(x-20+j*3,x+20-j*3,y+j,9+j*4);
+    line(x-22,y-3,x-20,y,6);line(x+21,y-3,x+19,y,6);
+    ibox(x-11,y-7,18,7,28);ibox(x-7,y-6,6,6,207);
+    span(x-12,x+8,y-8,14);span(x-9,x+6,y-9,20);
+    line(x+4,y-7,x+4,y,11);
+    int oar=x+20+wave(t*5)/12;
+    line(x+9,y-7,oar,y+6,6);
+    for(int j=0;j<6;j++){
+        int a=x-5+wave(11*j+t*7)/14;
+        span(a-j/2,a+2+j/2,y+5+2*j,206-j);
+    }
+    span(oar-3,oar+4,y+7,177);
+}
+// Three worn courses of stone. The bronze bowl is anchored in the
+// top course, sparks and flame share the same wind.
+static int altar_x(void){return 128+wind-season*3;}
+static void sanctuary(int s){
+    int x=altar_x();
+    level=211;
+    sky(11,130);
+    ridge(137,77,75,129,61,86,2);
+    ridge(148,96,42,122,207,76,2);
+    ridge(168,56,30,102,33,114,2);
+    for(int j=0;j<29;j++){
+        int a=roll(240);
+        pine(a,183+roll(21),16+roll(32),trem(9),24+roll(30));
+    }
+    for(int j=0;j<11;j++)veil(roll(240),151+trem(9),47+roll(72),9+roll(15),31);
+    bank(0,152,239,72,12);bank(1,161,239,67,18);
+    pine(13,201,133,30,6);pine(231,211,98,-17,8);
+    veil(x,124,51,60,42);
+    for(int j=0;j<4;j++){
+        int y=171+j*13,r=34+14*j;
+        for(int i=0;i<7;i++)span(x-r-i,x+r+i,y+i,89-6*i);
+        for(int i=7;i<13;i++)span(x-r-6,x+r+6,y+i,i==7?6:30+trem(3));
+        for(int i=-r+6;i<r;i+=24){
+            int a=x+i+trem(5);
+            line(a,y+6,a+1,y+12,10);line(a,y+6,a+3,y,39);
+        }
+    }
+    for(int side=-1;side<=1;side+=2){
+        stroke(x+side*8,154,x+side*11,173,2,1,7);
+        ibox(x+side*11-3,172,7,2,6);
+        line(x+side*14,149,x+side*19,141,9);
+        line(x+side*19,141,x+side*12,144,12);
+    }
+    for(int i=0;i<12;i++)span(x-16+i*2/3,x+16-i*2/3,147+i,i==1||i==8?66:9);
+    for(int j=-10;j<=10;j+=5)dot(x+j,152,1,232);
+    for(int i=0;i<8;i++)stream_stone(roll(240),227+roll(19),11+roll(21),6+roll(8),10+roll(16));
+    (void)s;
+}
+static void altar_fire(int t){
+    int x=altar_x(),phase=t*9+air;
+    for(int i=0;i<5;i++){
+        int h=(i==2?31+season*3:16)+wave(phase+i*42)/9;
+        for(int k=0;k<h;k++){
+            int a=x+(i-2)*4+(wave(phase-k*6)+wind)*k/(h*7)+k/6;
+            int r=(h-k)*5/h;
+            span(a-r,a+r,146-k,bound(215-k*20/h+i%3,194,219));
+        }
+    }
+    span(x-16,x+16,147,198);
+    for(int j=0;j<16;j++){
+        int k=(t*2+j*19+air)%68;
+        int a=x+(j*13%21)-10+k/4+wave(j*53+k*4)/9;
+        speck(a,133-k,210-k/4);
+        if(k<34)speck(a,134-k,203);
+    }
+}
 static void landscape(int id,int k,int s){
     int x=wind;
     switch(id){
@@ -1568,6 +1679,8 @@ static void landscape(int id,int k,int s){
     case 11:temple(s);break;
     case 12:westward(s);break;
     case 13:spring(s);break;
+    case 14:evening_reach(s);break;
+    case 15:sanctuary(s);break;
     default:cliffs(s);break;
     }
 }
@@ -1591,12 +1704,14 @@ uint8_t *ink_motion(uint32_t tick){
     case 8:breeze(t);break;
     case 10:storm(t);break;
     case 11:case 12:case 13:drifting(t);break;
+    case 14:evening_oars(t);break;
+    case 15:altar_fire(t);break;
     }
     moving=0;
     return paper;
 }
 uint8_t *ink_draw(int id,int stage,uint32_t seed){
-    id=bound(id,0,13);season=bound(stage,0,4);
+    id=bound(id,0,15);season=bound(stage,0,4);
     clear_motion();subject=id;flight.n=0;
     flipped=(seed&1u)==0;
     uint32_t key=seed^(0x9e3779b9u*(unsigned)(id+1));

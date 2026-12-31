@@ -18,7 +18,7 @@ static void ls_gesture(int t,int n,int v){
 }
 static int levels[4];
 static void ls_volume(int t,int v){assert(t>=0&&t<4&&v>=0&&v<=127);levels[t]=v;}
-static void ls_patch(int t,int z,int pan){(void)z;(void)pan;ls_stop(t);}
+static void ls_patch(int t,int z,int pan){(void)z;(void)pan;ls_stop(t);memset(control[t],0,sizeof control[t]);}
 static void ls_space(int amount,int scene,int level){(void)amount;(void)scene;(void)level;}
 #include "../firmware/river.c"
 
@@ -180,7 +180,7 @@ static void live_edits(void){
         if(!(j%8))beats+=!!attack[1];
     }
     assert(beats>=6);
-    for(int title=0;title<14;title++)for(int mode=0;mode<LS_PLAYBACK_COUNT;mode++){
+    for(int title=0;title<LS_TITLES;title++)for(int mode=0;mode<LS_PLAYBACK_COUNT;mode++){
         begin(title,0,91);ls.renderOnce=0;
         LS_Slot first,now;
         ls_pack(&first,&ls.v.now);
@@ -189,7 +189,7 @@ static void live_edits(void){
         ls_pack(&now,&ls.v.now);assert(!memcmp(&first,&now,sizeof now));
         for(int step=0;step<5000&&ls.passes<2;step++)advance();
         assert(ls.passes==2&&ls.v.play&&!ls.v.done&&!ls.v.bar&&!ls.v.step);
-        assert(ls.v.now.id==(mode==LS_NEXT_TITLE?(title+2)%14:title));
+        assert(ls.v.now.id==(mode==LS_NEXT_TITLE?(title+2)%LS_TITLES:title));
         assert((ls.v.now.seed==91)==(mode==LS_REPEAT));
         if(mode==LS_REPEAT){ls_pack(&now,&ls.v.now);assert(!memcmp(&first,&now,sizeof now));}
     }
@@ -226,7 +226,7 @@ static void readable_voices(void){
 // Sample the real REC sequence and verify contour, group and timing invariants.
 static void readings(void){
     unsigned arcs=0,moods=0,spans=0;
-    for(int id=0;id<14;id++)for(int palette=0;palette<3;palette++){
+    for(int id=0;id<LS_TITLES;id++)for(int palette=0;palette<3;palette++){
         unsigned seed=0x534f4e47u;
         int altered=0;
         for(int pass=0;pass<32;pass++){
@@ -285,7 +285,7 @@ static void readings(void){
 }
 
 static void current_slots(void){
-    for(int id=0;id<14;id++)for(int palette=0;palette<3;palette++){
+    for(int id=0;id<LS_TITLES;id++)for(int palette=0;palette<3;palette++){
         begin(id,palette,0);
         LS_Slot slot;
         LS_Take take;
@@ -314,7 +314,7 @@ static Played collect(void){
 static void phrase_memory(void){
     int varied=0,recalls=0;
     unsigned ops=0;
-    for(int id=0;id<14;id++){
+    for(int id=0;id<LS_TITLES;id++){
         for(int i=0;i<5;i++){
             const LS_Rule *r=ls_rules[id]+i;
             assert(r->reply-r->call>=2&&r->reply-r->call<=6);
@@ -436,7 +436,7 @@ static void performance(void){
 }
 static void directions(void){
     int shapes=0,horizons=0;
-    for(int id=0;id<14;id++)for(int pal=0;pal<3;pal++)for(int pass=0;pass<12;pass++){
+    for(int id=0;id<LS_TITLES;id++)for(int pal=0;pal<3;pal++)for(int pass=0;pass<12;pass++){
         unsigned seed=0x534f4e47u+pass*1237u;
         LS_Direction linear[30];
         begin(id,pal,seed);
@@ -466,14 +466,58 @@ static void directions(void){
         }
     }
     assert(shapes==15&&horizons==12);
-    puts("Lookahead: 15120 direct seeks, both horizons and all four approaches OK");
+    puts("Lookahead: 17280 direct seeks, both horizons and all four approaches OK");
+}
+// Listen to sounded attacks, including seed-dependent rhythm and replies.
+static void new_pieces(void){
+    static const unsigned char chairs[2][4]={{5,18,0,11},{4,6,35,27}};
+    unsigned seed=0x534e4f47u;
+    for(int trial=0;trial<256;trial++,seed=seed*1664525u+1013904223u){
+        for(int piece=0;piece<2;piece++){
+            begin(14+piece,2*piece,seed);
+            LS_View *v=&ls.v;
+            assert(v->now.bpm==(piece?84:72)&&v->now.parts==4);
+            for(int i=0;i<4;i++)assert(v->now.patch[i]==chairs[piece][i]);
+            int tail[3]={0},returns=0,hits=0,peak=0;
+            unsigned patterns[30]={0};
+            while(v->play){
+                advance();
+                if(!v->play)break;
+                int b=v->bar,t=v->lead;
+                if(!piece&&attack[t]&&ls_sunset_landing(b)){
+                    tail[0]=tail[1];tail[1]=tail[2];tail[2]=key[t]%12;
+                    if(ls.idx==ls.line.count){
+                        assert(tail[0]==0&&tail[1]==7&&tail[2]==5);
+                        returns++;
+                    }
+                }
+                if(piece&&attack[3]){
+                    assert(b>=3&&b!=6&&b!=13&&b!=17&&b!=23&&b!=24&&b<27);
+                    assert(v->step<32);
+                    patterns[b]|=1u<<v->step;hits++;
+                    if(b>=18&&b<=22)peak++;
+                }
+            }
+            if(piece){
+                assert((patterns[3]&patterns[18]&1)&&peak>=10&&hits<60);
+                int different=0;
+                for(int b=0;b<30;b++)if(patterns[b]){
+                    int i=0;while(i<b&&patterns[i]!=patterns[b])i++;
+                    different+=i==b;
+                }
+                assert(different>=8);
+            }else assert(returns==4);
+        }
+    }
+    puts("River at Dusk and Sacred Dance: 512 takes, shared landings and moving drum answers OK");
 }
 int main(void){
+    new_pieces();
     performance();directions();
     phrase_memory();
     readings();current_slots();
     readable_voices();
-    for(int id=0;id<14;id++)for(int p=0;p<3;p++)for(unsigned i=0;i<8;i++){
+    for(int id=0;id<LS_TITLES;id++)for(int p=0;p<3;p++)for(unsigned i=0;i<8;i++){
         uint32_t seed=0x534f4e47u+i*8831u;
         uint32_t first=check(id,p,seed,-1);
         assert(first==check(id,p,seed,-1));
@@ -483,5 +527,5 @@ int main(void){
             roles(id,p,seed);
     }
     pedal_controls();live_edits();
-    puts("Arrangement OK: 336 takes, repeats, phrase roles, control extremes, drone releases, live edits, three roam transitions");
+    puts("Arrangement OK: 384 takes, repeats, phrase roles, control extremes, drone releases, live edits, three roam transitions");
 }

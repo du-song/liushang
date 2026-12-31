@@ -14,7 +14,7 @@ static int ls_chair(int score,int bank,int lead){
         int antiphon=c->id==2&&c->knob[0]&&v->chapter==2;
         int surge=v->chapter==3&&ls_roll(0,71)<c->knob[2];
         int verse=score==12&&((b>=3&&b<=5)||(b>=13&&b<=15)||(b>=24&&b<=26));
-        if(!antiphon&&!surge&&!verse&&pair+1<end&&b!=29&&!(c->id==1&&b==13)){
+        if(score!=14&&!antiphon&&!surge&&!verse&&pair+1<end&&b!=29&&!(c->id==1&&b==13)){
             // Alternating which half supplies the chair avoids skipping the
             // winds when the underlying score alternates on every line.
             int source=pair+(((pair-start)/2)&1);
@@ -132,6 +132,15 @@ static void ls_plan(void){
         }else if(id==4||id==5){
             if(b==3||b==11||b==23)role=LS_ALONE;
             if(b==24)role=LS_ENDING;
+        }else if(id==14){
+            // Let the pipa or xiao finish the landing. The zheng moves
+            // underneath, with the dulcimer reserved for glints of light.
+            if(b==3||b==9||b==23||b==28)role=LS_ALONE;
+            else if(ls_sunset_landing(b)||b==24){
+                t=v->lead?0:1;role=LS_ENDING;
+            }else if(n>=2&&v->lead!=2){
+                t=2;role=b>=15&&b<=22?LS_WALK:LS_BOW;
+            }else {t=v->lead?0:1;role=v->lead?LS_WALK:LS_BOW;}
         }else if(id==7){
             if(b>=9&&b<=12&&v->lead){t=0;role=LS_WALK;}
             if(b==13||b==21)role=LS_ALONE;
@@ -139,6 +148,11 @@ static void ls_plan(void){
         }
     }
     if(t==v->lead||t>=c->parts)return;
+    if(!air&&id==14){
+        ls.style=role;ls.partner=t;
+        if(n==3&&role!=LS_ALONE&&(b==6||b==12||b==18||b==21||b==25))ls.extra=3;
+        return;
+    }
     if(role==LS_WALK&&!ls_string(c->patch[t]))role=LS_BOW;
     ls.style=role;ls.partner=t;
     if(ls_reading.role==LS_EASE&&role!=LS_JOIN&&b!=12)return;
@@ -283,6 +297,53 @@ static void ls_drum(int hit,int rim,int left){
 
 // Keep the underlying metre running even when one player drops out.
 // A cadence can suspend the cycle for one short, phrase-relative response.
+// Read the actual attacks after phrase timing and recall. A stroke can
+// shadow the qin, answer during its sustain or wait until the next group.
+// Nothing runs on a repeating drum clock, even at full density.
+static void ls_rite(int energy,int density,int root,int drums){
+    LS_View *v=&ls.v;
+    const LS_Note *notes=ls_phrase_notes();
+    int b=v->bar,i=v->step,left=v->length-i,n=ls.line.count;
+    if(n<3||!b||b==17||b==23||b>=28)return;
+    int summit=b>=18&&b<=22;
+    int call=notes[2].a;
+    int late=notes[n-1].a;
+    int group=ls_roll(0,132),answer=ls_roll(0,133);
+    int delay=group<34?0:group<77?1:2;
+    int silent=b<3||b==6||b==13||b==24||b==27||
+        (!summit&&b!=3&&ls_reading.role==LS_BARE&&b==ls_reading.group);
+    int first=b==3||b==18?0:call+delay;
+    int last=late+(answer<42?0:answer<72?1:2);
+    int middle=notes[n/2].a+(answer%2);
+    int hit=0,rim=0;
+    if(drums&&!silent){
+        if(i==first)hit=82+energy/6;
+        else if(i==last&&last>first+3&&density>=23&&(summit||answer<66)){
+            hit=69+energy/8;rim=52;
+        }else if(summit&&density>=36&&i==middle&&i>first+2&&i<last-2){
+            hit=75;rim=32;
+        }else if((b==10||b==16||b==20||b==22)&&density>=30&&left==2){
+            hit=56;rim=91;
+        }
+        if(hit)ls_drum(hit,rim,left);
+    }
+    // Low reeds support a whole gesture. The ruan answers in the open
+    // space between attacks, and can mark the pulse on its own in a duo.
+    int breath=b==2||b==5||b==8||b==12||b==16||summit||b==25;
+    if(breath&&i==(summit?0:call)&&density>=16)
+        ls_sound(2,root,53+energy/9,ls_bound(left-2,3,18),0);
+    if(hit||left<2||b==3||b==24||!ls.idx)return;
+    int stroke=ls.idx-1;
+    const LS_Note *q=notes+stroke;
+    if(i==q->a)return;
+    int next=stroke+1<n?q[1].a:v->length;
+    int reply=stroke==(group<50?0:1)||stroke==n-1||
+        (stroke==n/2&&density>=31)||(!drums&&stroke==2);
+    if(reply&&next-q->a>=2&&i==q->a+(next-q->a)/2){
+        int k=ls_fit(stroke==n-1?root+12:ls_move(ls.last,-2),v->now.patch[1]);
+        ls_sound(1,k,54+energy/8,ls_bound(next-i,1,4),0);
+    }
+}
 static void ls_pulse(int energy,int density){
     LS_View *v=&ls.v;
     const LS_Take *c=&v->now;
@@ -297,6 +358,9 @@ static void ls_pulse(int energy,int density){
     int soloTurn=(wine&&b==11)||(blade&&b==12);
     int exposed=drums&&!soloTurn&&b>3&&b<27&&b!=18&&b!=21&&
         group==LS_BARE&&b-ls_reading.group<2;
+    if(c->id==15&&theme){
+        ls_rite(energy,density,root,drums);return;
+    }
     if(c->id==13&&theme){
         // Alternating half-bars. The block yields its downbeat to the
         // pluck, then anticipates the next. Give the cadence to the pipa.
