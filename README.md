@@ -40,3 +40,7 @@ make test
 ```
 
 For `make test-install`, also set `JIELI_TOOLCHAIN` and `AC79_SDK` as described in the [firmware build guide](https://github.com/du-song/fm1-sizhu/blob/main/src/BUILDING.md#prerequisites). To refresh the host, run `python3 tools/vendor_sizhu.py ../fm1-sizhu` from a clean build, update the archive name and checksum in `tools/prepare.py`, and use the same engine commit as the host.
+
+### Website builds
+
+The website and Pages deployment live in [sizhu-web](https://github.com/du-song/sizhu-web). After the main or stable release build passes the player and installer checks, CI triggers a site rebuild using the Actions-only secret `SIZHU_WEB_DISPATCH_TOKEN`. Stable releases include the verified firmware and matching installer. Cloudflare credentials stay in the website repository.
