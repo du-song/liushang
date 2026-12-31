@@ -4,9 +4,10 @@
 #pragma once
 #include "startup.h"
 #ifndef LS_SHARE_BASE
-#define LS_SHARE_BASE "https://sizhu.org/l?t="
+#define LS_SHARE_BASE "https://sizhu.org/l?"
 #endif
-enum { LS_TOKEN_LEN=32, LS_URL_MAX=sizeof LS_SHARE_BASE-1+4+LS_TOKEN_LEN };
+// One or two hex digits for the title byte, followed by # and the token.
+enum { LS_TOKEN_LEN=32, LS_URL_MAX=sizeof LS_SHARE_BASE-1+2+1+LS_TOKEN_LEN };
 _Static_assert(LS_CORE_BYTES+2==24 && LS_CORE_BYTES<=LS_SLOT_BYTES && LS_URL_MAX<=60,"share URL exceeds QR version 5-Q");
 static uint16_t ls_share_crc(const uint8_t *p){
     uint16_t crc=0xffff;
@@ -24,11 +25,10 @@ static int ls_share_url(const LS_Slot *s,char *out){
     uint16_t crc=ls_share_crc(bytes);
     bytes[22]=crc>>8;bytes[23]=crc;
     for(unsigned i=0;i<sizeof LS_SHARE_BASE-1;i++)*out++=LS_SHARE_BASE[i];
-    // Keep the original 00..99 URLs, then use three digits. Only the theme reaches the server.
+    static const char hex[]="0123456789abcdef";
     const unsigned theme=bytes[LS_TITLE_OFFSET];
-    if(theme>=100)*out++='0'+theme/100;
-    *out++='0'+theme/10%10;
-    *out++='0'+theme%10;
+    if(theme>=16)*out++=hex[theme>>4];
+    *out++=hex[theme&15];
     *out++='#';
     for(int i=0;i<24;i+=3){
         uint32_t bits=((uint32_t)bytes[i]<<16)|(bytes[i+1]<<8)|bytes[i+2];

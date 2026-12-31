@@ -13,10 +13,10 @@ int main(void){
         for(int j=0;j<4;j++)t.patch[j]=(i+67*j)&255;
         ls_pack(&s,&t);
         char prefix[LS_URL_MAX+1];
-        int n=snprintf(prefix,sizeof prefix,"%s%02d#",LS_SHARE_BASE,i);
+        int n=snprintf(prefix,sizeof prefix,"%s%x#",LS_SHARE_BASE,(unsigned)i);
         qr_prepare(&s);
         assert(!strncmp(qr_url,prefix,n)&&strlen(qr_url)==(size_t)n+LS_TOKEN_LEN);
-        assert(strlen(qr_url)<=60&&QR_Q);
+        assert(strlen(qr_url)==(i<16?54u:55u)&&LS_URL_MAX==55&&QR_Q);
         if(i==0x45){
             static const uint8_t expected[]={0x02,0x45,0xa0,0x32,0x12,0x34,0x56,0x78,
                 0x45,0x88,0xcb,0x0e,0xff,0xc9,0x84,0x80,0x64,0x40,0x6a,0x1c,0x00,0xb0};
