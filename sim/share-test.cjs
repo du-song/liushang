@@ -74,6 +74,17 @@ async function main(){
  for(const {token,pcm} of fixtures){
    assert.equal(fingerprint(token),pcm,'L1/R1 playback changed for '+token)
  }
+ // Each edition must reopen with its own renderer. A new REC after
+ // recalling an R1 take starts current playback without altering the old slot.
+ const imported=panel(1)
+ new Uint8Array(imported.memory.buffer,imported.slot_data(),22).set(Buffer.from(fixtures[1].token,'base64url').subarray(0,22))
+ assert.equal(imported.open_take(),1)
+ tap(imported,11);tap(imported,8);frame(imported)
+ assert.equal(Buffer.from(url(imported).split('#')[1],'base64url').readUInt16LE(1),2)
+ tap(imported,8)
+ imported.input(1,11,1);imported.advance(31000);imported.input(1,11,0)
+ tap(imported,8);frame(imported)
+ assert.equal(url(imported),'https://sizhu.org/l#'+fixtures[1].token)
  const testHash='#'+fixtures[0].token
  const pref={value:null,getItem(){return this.value},setItem(k,v){this.value=v},removeItem(){this.value=null}}
  const auto=listener(testHash,['ja','en-CA','zh'],pref)
@@ -132,6 +143,7 @@ async function main(){
   assert(link.length<=84)
   const token=link.split('#')[1]
   good=Buffer.from(new Uint8Array(p.memory.buffer,p.slot_data(),22))
+  assert.equal(good.readUInt16LE(1),2)
   assert.equal(token,protect(good))
   for(let j=0;j<240*240;j++){
    const x=j%240,y=j/240|0
@@ -163,7 +175,7 @@ async function main(){
   await controls.restart.onclick();assert.equal(controls.label.textContent,'暂停')
  }
  const futureLayout=Buffer.concat([Buffer.from(good),Buffer.from([1,2,3,4])])
- futureLayout[0]=2
+ futureLayout[0]=2;futureLayout[1]=1
  const futureRenderer=Buffer.from(good);futureRenderer.writeUInt16LE(513,1)
  for(const [data,id] of [[futureLayout,'L2 / R1'],[futureRenderer,'L1 / R513']]){
   const link='#'+protect(data),{controls}=listener(link,['en'])

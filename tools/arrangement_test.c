@@ -107,14 +107,14 @@ static void roles(int id,int palette,uint32_t seed){
             if(!v->step&&attack[v->lead])first[b]++;
             if(id==10&&b==9&&t==3)assert(v->length-v->step<=7);
             if(id==1&&b==24)
-                assert(v->step>ls_head[ls.line.index+ls.line.count-1].a);
+                assert(v->step>ls_phrase_notes()[ls.line.count-1].a);
         }
         if(id==12&&(b==3||b==4||b==13||b==24||b==25))
             assert(v->lead==(b==4||b==13||b==25));
         if(v->chapter==3&&id==7&&!v->step){
             int turn=ls.turn;
             assert(turn<ls.line.count);
-            const LS_Note *e=ls_head+ls.line.index+turn;
+            const LS_Note *e=ls_phrase_notes()+turn;
             if(ls.brush){assert(turn+2<ls.line.count&&e[2].a-e[0].a<=3);brushes++;}
             else {assert(e->b-e->a>=2);turns++;}
         }
@@ -206,7 +206,85 @@ static void readable_voices(void){
         }
     }
 }
+// Check what is actually played, including the link into a wave after a seek.
+// Sample the real REC sequence and verify contour, group and timing invariants.
+static void readings(void){
+    unsigned arcs=0,moods=0,spans=0;
+    for(int id=0;id<14;id++)for(int palette=0;palette<3;palette++){
+        unsigned seed=0x534f4e47u;
+        int altered=0;
+        for(int pass=0;pass<32;pass++){
+            begin(id,palette,seed);
+            int last=0,arc=-1,mood=-1,group=-1,role=-1,offset=0;
+            int first[30]={0},land[30]={0};
+            while(ls.v.play){
+                advance();
+                if(!ls.v.play)break;
+                int b=ls.v.bar,l=ls.v.lead;
+                if(!ls.v.step){
+                    const LS_Note *line=ls_phrase_notes();
+                    const LS_Note *base=ls_head+ls.line.index;
+                    int n=ls.line.count;
+                    if(!b){arc=ls_reading.arc;mood=ls_reading.mood;}
+                    assert(arc==ls_reading.arc&&mood==ls_reading.mood);
+                    arcs|=1u<<arc;moods|=1u<<mood;spans|=1u<<ls_reading.span;
+                    if(group==ls_reading.group&&b<27)assert(role==ls_reading.role);
+                    group=ls_reading.group;role=ls_reading.role;
+                    if(b==3||b==24||((id==1||id==12)&&b==13))
+                        assert(!memcmp(base,line,n*sizeof *line));
+                    for(int j=0;j<n;j++){
+                        assert(line[j].b>line[j].a&&line[j].b<=ls.v.length);
+                        if(j)assert(line[j-1].b<=line[j].a);
+                        altered+=line[j].a!=base[j].a;
+                    }
+                    if(palette==2){
+                        offset+=ls.v.length-ls_lines[ls_source(b)*30+b].length;
+                        if(b!=5&&b!=15&&b!=19&&b!=25)assert(!offset);
+                    }
+                }
+                if(attack[l]){
+                    if(!first[b]){
+                        first[b]=key[l];
+                        if((id==2&&ls_answer_line(b))||(id==7&&ls_wave_line(b)))
+                            assert(last&&last%12==key[l]%12);
+                    }
+                    if(id==10&&ls_double_strike(b)&&ls.idx==2)assert(key[l]==first[b]);
+                    last=land[b]=key[l];
+                }
+            }
+            assert(first[3]%12==first[24]%12&&land[3]%12==land[24]%12);
+            if(id==7||id==2){
+                for(int b=1;b<30;b++)if(id==2?ls_answer_line(b):ls_wave_line(b)){
+                    begin(id,palette,seed);
+                    ls_locate(b);
+                    do {advance();} while(!attack[ls.v.lead]&&ls.v.bar==b&&ls.v.play);
+                    assert(ls.v.bar==b&&key[ls.v.lead]==first[b]);
+                }
+            }
+            seed=ls_next();
+        }
+        assert(altered>0);
+    }
+    assert(arcs==15&&moods==31&&(spans&20)==20);
+}
+
+static void saved_renderers(void){
+    begin(7,0,0);
+    LS_Slot old,now;
+    ls_pack(&old,&ls.v.now);
+    assert(old.bytes[1]==2);
+    old.bytes[1]=1;
+    LS_Take take;
+    assert(ls_read_slot(&take,&old)&&take.original);
+    ls_change(take);
+    ls_pack(&now,&ls.v.now);assert(!memcmp(&now,&old,sizeof old));
+    ls_regen();
+    ls_pack(&now,&ls.v.now);assert(now.bytes[1]==2);
+    assert(ls.previous.original);
+}
+
 int main(void){
+    readings();saved_renderers();
     readable_voices();
     for(int id=0;id<14;id++)for(int p=0;p<3;p++)for(unsigned i=0;i<8;i++){
         uint32_t seed=0x534f4e47u+i*8831u;

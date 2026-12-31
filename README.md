@@ -17,7 +17,7 @@
 - 按 **SAVE** 打开八个槽位，用 **OCT − / +** 选择，再短按存入，长按读取。关机后保留。
 - 按 **ARP** 显示当前演绎或所选收藏的二维码，再按返回。扫码后点播放，从引子听起。
 
-[下载 FM-1 安装页 · LS09](https://github.com/du-song/fm1-liushang/raw/refs/heads/main/dist/Liushang-Install.html)　用桌面 Chrome 或 Edge 打开，先备份再安装。已有 LS09 可选「重新安装」。新格式无法读取旧收藏，请先记下要保留的设置。**开发版，尚未实机验证。**
+[下载 FM-1 安装页 · LS09](https://github.com/du-song/fm1-liushang/raw/refs/heads/main/dist/Liushang-Install.html)　用桌面 Chrome 或 Edge 打开，先备份再安装。已有 LS09 可选「重新安装」。支持此前扫码版 LS09 的二维码和收藏。重装前请先备份重要演绎。**开发版，尚未实机验证。**
 
 安装页和扫码播放页自动选择中文或英文，右上角可手动切换。
 

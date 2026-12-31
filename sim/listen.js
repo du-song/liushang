@@ -2,11 +2,9 @@
 // The common envelope survives layout changes. Each entry owns its decoder,
 // music engine, names and section boundaries. Never guess a newer renderer.
 const $=id=>document.getElementById(id)
-const editions=new Map([
- [1,{size:22,renderers:new Map([
-   [1,{wasm:bytes,titles:TAKE_TITLES,english:TAKE_ENGLISH,parts:TAKE_PARTS,cut:TAKE_CUTS}]
- ])}]
-])
+// The same FM-1 module dispatches both scores from the slot header.
+const player={wasm:bytes,titles:TAKE_TITLES,english:TAKE_ENGLISH,parts:TAKE_PARTS,cut:TAKE_CUTS}
+const editions=new Map([[1,{size:22,renderers:new Map([[1,player],[2,player]])}]])
 const context=$('art').getContext('2d'),image=context.createImageData(240,240)
 const panels=Array.from(document.querySelectorAll('.titles span')),bars=Array.from(document.querySelectorAll('#bars i'))
 let moduleData,take,edition,info,ac,node,busy=false,playing=false,ended=false,session=0

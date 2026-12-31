@@ -151,7 +151,7 @@ static void ls_arrange(void){
 }
 static void ls_defaults(int id,int pal){
     LS_Take *c=&ls.v.now;
-    c->id=id; c->palette=pal<0?ls_default[id]:pal;
+    c->original=0;c->id=id; c->palette=pal<0?ls_default[id]:pal;
     const LS_Preset *p=ls_preset();
     c->bpm=p->bpm;ls_arrange();
     c->knob[0]=id?70:25; c->knob[1]=p->density; c->knob[2]=p->variation; c->knob[3]=p->ornament;
@@ -189,27 +189,24 @@ static void ls_title(int id){
     ls.v.now=old; ls_change(next);
 }
 static void ls_regen(void){
-    LS_Take next=ls.v.now; next.seed=ls_next();
+    LS_Take next=ls.v.now; next.seed=ls_next();next.original=0;
     ls_change(next); ls_tip(L_NEW,0);
 }
+#include "form.h"
 #include "arrangement.h"
 static void ls_start_line(void){
     LS_View *v=&ls.v;
     LS_Take *c=&v->now;
-    int f=c->knob[0],id=c->id;
-    // Anchor the recap to the exact same subject used for the exposition.
-    int quote=v->bar==24 || ((id==1||id==12)&&v->bar==13);
-    int ticket=(int)(ls_hash(c->seed+(quote?3:v->bar))%100);
-    int bank=f>=75?(ticket<(f-75)*4?0:1):(ticket<f*4-200?1:2);
-    if(!id){
-        // In Drifting Cups, fidelity is the tendency to keep returning to one flute cell.
-        bank=ticket<f?(int)(c->seed%3):ticket%3;
-    }else if(!f){id=0;bank=ticket%3;}
-    else if(f<50 && ticket>2*f)id=0;
-    ls.line=ls_lines[(id*3+bank)*30+v->bar];
-    int lead=ls_chair(id,bank,ls.line.lead);
-    v->lead=lead; v->step=0; v->length=ls.line.length;
-    ls.idx=0; ls.last=ls_head[ls.line.index].key; ls.loaded=1;
+    int source=ls_source(v->bar),id=source/3,bank=source%3;
+    ls.line=ls_lines[source*30+v->bar];
+    if(!c->original){
+        ls_contour();
+        ls_phrase_rhythm();
+        ls_link(id);
+    }
+    v->lead=ls_chair(id,bank,ls.line.lead);
+    v->step=0; v->length=ls.line.length;
+    ls.idx=0; ls.last=ls_phrase_notes()[0].key; ls.loaded=1;
     ls_articulation();
     ls_plan();
 }
@@ -218,21 +215,33 @@ static void ls_phrase_step(void){
     LS_Take *c=&v->now;
     int i=v->step,b=v->bar,lead=v->lead;
     int energy=b<3?24+12*b:b<9?58:b<18?65+(b-9)*2:b<23?105:ls_bound(82-(b-23)*13,0,82);
+    LS_Reading *d=&ls_reading;
+    if(!c->original)energy=ls_bound(energy+d->shade*2/3,4,115);
     int density=(c->knob[1]*energy)/68;
-    int isQuote=(b==3||b==24||((c->id==1||c->id==12)&&b==13));
+    int isQuote=ls_subject(c->id,b);
     if(ls.idx<ls.line.count){
-        const LS_Note *e=&ls_head[ls.line.index+ls.idx];
+        const LS_Note *e=ls_phrase_notes()+ls.idx;
         if(e->a==i){
             int k=e->key,len=e->b-i;
             int role=ls_roll(i,7);
-            if(!isQuote && b<29 && ls.idx && ls.idx+1<ls.line.count &&
+            int strike=!c->original&&c->knob[0]&&c->id==10&&ls_double_strike(b)&&ls.idx<2;
+            if(!strike && !isQuote && b<29 && ls.idx && ls.idx+1<ls.line.count &&
                role<c->knob[2]*(120-c->knob[0])/100)
                 k=ls_move(k,(ls_roll(i,8)>49?1:-1)*(b==21?2:1));
             if(!isQuote && b>8 && b<23 && ls_roll(0,59)<c->knob[2]/2)
                 k=ls_move(k,(ls_roll(0,35)%3)-1);
+            if(!c->original){
+                if(!ls.idx&&d->linked)k=d->previous;
+                if(!isQuote&&!strike&&ls.idx&&ls.idx+1<ls.line.count&&d->lift&&
+                   (b>=18&&b<23)&&role>=65)k=ls_move(k,d->lift);
+            }
             ls.last=k=ls_fit(k,c->patch[lead]);
             int velocity=e->velocity+ls_roll(i,9)%9-4;
-            int gesture=c->knob[3]&&ls_roll(1,4)<c->knob[3]+15;
+            int gesture=c->knob[3]&&ls_roll(1,4)<c->knob[3]+15+(c->original?0:d->ornament);
+            if(!c->original){
+                int lean=ls.idx+1==ls.line.count?-5:ls.idx==0?4:0;
+                velocity=velocity*(100+d->shade+lean)/100;
+            }
             int offset=(int)ls.idx-ls.turn;
             if(gesture&&ls.brush&&offset>=0&&offset<3)
                 velocity+=(offset==0?9:offset==1?-6:-3);

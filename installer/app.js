@@ -91,8 +91,8 @@ async function connect(){
   // The identity names the release, not the exact build. Reinstall only
   // after the same package, device and explicit confirmation checks.
   if(identity===lsTarget.product&&target===lsTarget){
-    say(['设备已是 LS09。可重新安装本页的同版本固件，更新面板操作。', 'LS09 is already installed. Reinstall this build to update the controls.'])
-    ready(['新收藏格式不读取旧版收藏。我已记录需要保留的演绎，确认重新安装。', 'Older saved takes may be unreadable. I have recorded the takes I need and want to reinstall.'])
+    say(['设备已是 LS09。可重新安装本页的同版本固件，更新再演绎和编曲。', 'LS09 is already installed. Reinstall this build to update the arrangements.'])
+    ready(['本次保留扫码版 LS09 的收藏格式。我已备份重要演绎，确认重新安装。', 'This update supports saved takes from QR-enabled LS09. I have backed up important takes and want to reinstall.'])
     return
   }
   if(identity===target.product){

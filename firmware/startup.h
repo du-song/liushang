@@ -18,7 +18,7 @@ enum { LS_PLACES=8 };
 typedef struct {
     uint32_t seed;
     uint8_t id,palette,bpm,parts,knob[4],level[4],muted,patch[4];
-    uint8_t ambient,flow,answer;
+    uint8_t ambient,flow,answer,original; // R1 playback, retained only on imported takes
 } LS_Take;
 typedef struct { uint8_t bytes[22]; } LS_Slot;
 typedef struct { LS_Slot slot[LS_PLACES]; uint32_t mask; } LS_Book;

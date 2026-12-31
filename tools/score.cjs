@@ -30,7 +30,7 @@ for(let id=0;id<14;id++){
   for(let i=0;i<30;i++){
    const q=r.compose(i)
    const head=q.events.filter(e=>!e.role&&e.t===q.lead)
-   assert(head.length&&head.length===r.score[i].line.length)
+   assert(head.length&&head.length<=18&&head.length===r.score[i].line.length)
    rows.push([notes.length,q.length,head.length,q.lead])
    for(const {a,b,k,v} of head){
     assert(a>=0&&a<b&&b<=q.length&&q.length<128&&k>0&&k<128)

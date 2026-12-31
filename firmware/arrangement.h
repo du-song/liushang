@@ -21,6 +21,10 @@ static int ls_chair(int score,int bank,int lead){
             lead=ls_lines[(score*3+bank)*30+source].lead;
         }
     }
+    if(!c->original&&c->palette==0&&score==2&&c->knob[0]&&b>=11){
+        if(ls_answer_line(b))lead=1;
+        else if(ls_answer_line(b+1))lead=0;
+    }
     if(lead>=c->parts||(c->palette==1&&lead==1))return 0;
     return lead;
 }
@@ -29,7 +33,7 @@ static int ls_chair(int score,int bank,int lead){
 // the end of an arc. A fast passage can get one three-stroke dynamic gesture
 // instead. Both decisions are reproducible when looping or seeking.
 static void ls_articulation(void){
-    const LS_Note *line=ls_head+ls.line.index;
+    const LS_Note *line=ls_phrase_notes();
     int n=ls.line.count,best=-1,run=-1,weight=-1;
     ls.turn=255;ls.brush=0;
     for(int j=0;j<n;j++){
@@ -52,6 +56,10 @@ enum { LS_ALONE, LS_ENDING, LS_BOW, LS_WALK, LS_JOIN };
 static int ls_string(int z){return z==0||z==4||z==5||z==6||z==11||z==12;}
 static int ls_preview(void){
     const LS_Take *c=&ls.v.now;
+    if(!c->original&&c->knob[2]){
+        if(ls_reading.arc==LS_TWO_WAVES)return 1;
+        if(ls_reading.arc==LS_SUSPENDED)return 0;
+    }
     return (int)(ls_hash(c->seed+c->id*37u)%100u)<c->knob[2];
 }
 
@@ -62,7 +70,8 @@ static void ls_plan(void){
     const LS_Take *c=&v->now;
     int b=v->bar,start=ls_cut[v->chapter],pair=b-((b-start)&1);
     int air=c->palette==1,id=c->knob[0]?c->id:0;
-    unsigned draw=ls_hash(c->seed+pair*127u+c->id*373u);
+    int group=c->original?pair:ls_reading.group;
+    unsigned draw=ls_hash(c->seed+group*127u+c->id*373u);
     int seats[3],n=0;
     ls.style=LS_ALONE;ls.partner=ls.extra=255;
     if(c->palette==2||!b||b==29)return;
@@ -84,6 +93,20 @@ static void ls_plan(void){
     }else if(b==18||(b==16&&ls_preview()))role=LS_JOIN;
     else if(v->lead&&(change||crest||b==5||b==6)){t=0;role=LS_WALK;}
     else if(b==3||(!change&&b!=pair&&!crest))role=LS_ENDING;
+    // A group can keep the same accompanist, thin to a late response
+    // or sustain a walking figure. Preserve each title's named entrances.
+    if(!c->original&&b>=4&&b<27&&b!=8&&b!=17&&b!=18&&b!=23&&b!=24&&
+       role!=LS_JOIN&&!(air&&(b==14||b==21))){
+        switch(ls_reading.role){
+        case LS_WEAVE: if(v->lead){t=0;role=LS_WALK;}else role=LS_BOW;break;
+        case LS_EASE: role=LS_ENDING;break;
+        case LS_BARE:
+            if(!air&&c->id!=2&&c->id!=3&&b-ls_reading.group<2)role=LS_ALONE;
+            else if(role!=LS_ALONE)role=LS_ENDING;
+            break;
+        case LS_BEAT: if(role!=LS_ALONE)role=ls_string(c->patch[t])?LS_WALK:LS_BOW;break;
+        }
+    }
     if(!air){
         // The same statement is framed three ways: exposed, carried from
         // below, then answered after its final attack.
@@ -115,6 +138,7 @@ static void ls_plan(void){
     if(t==v->lead||t>=c->parts)return;
     if(role==LS_WALK&&!ls_string(c->patch[t]))role=LS_BOW;
     ls.style=role;ls.partner=t;
+    if(!c->original&&ls_reading.role==LS_EASE&&role!=LS_JOIN&&b!=12)return;
     if(n>1&&!air&&role!=LS_ALONE&&
        (role==LS_JOIN||(crest&&(change||id==7))||(id==7&&b==12))){
         for(int j=0;j<n;j++)if(seats[j]!=t){ls.extra=seats[j];break;}
@@ -128,15 +152,17 @@ static void ls_partners(int energy,int density){
     // Sound the bell only at the ends of the prelude, three cycles and coda.
     int b=v->bar;
     if(c->id==11&&c->knob[0]&&c->palette==1&&c->patch[3]==12&&
-       (b==2||b==8||b==14||b==22||b==28)&&i==ls_head[ls.line.index+ls.line.count-1].a)
+       (b==2||b==8||b==14||b==22||b==28)&&i==ls_phrase_notes()[ls.line.count-1].a)
         ls_sound(3,b==22?60:53,58,left,0);
     if(style==LS_ALONE||t>=c->parts||t==v->lead||!ls.idx||v->thin)return;
-    if(density<26&&ls_roll(0,73)>=density*100/26)return;
-    const LS_Note *line=ls_head+ls.line.index;
+    int fixed=!c->original&&density>=12&&((c->id==2&&b>=5&&b<=8)||(c->id==3&&b==3)||b==13||b==24);
+    if(density<26&&!fixed&&ls_roll(0,73)>=density*100/26)return;
+    const LS_Note *line=ls_phrase_notes();
     int end=line[ls.line.count-1].a,z=c->patch[t],air=c->palette==1;
     int late=end+(v->length-end>=5?2:v->length-end>=3?1:0);
     int first=line[0].a,vel=46+energy/6,span=0,k=ls.last;
     // A second colour briefly joins the crest, never the next phrase.
+    if(!c->original)vel+=ls_reading.shade/2;
     int other=ls.extra;
     if(other<c->parts&&other!=v->lead&&density>=42&&
        (i==(style==LS_JOIN||v->chapter==3?first:end)||
@@ -219,7 +245,7 @@ static void ls_pedal(int energy){
     ls.off[1]=2;
     if(air){
         int limit=c->bpm*(z==20?6:9)/15;
-        int attack=ls.idx&&ls_head[ls.line.index+ls.idx-1].a==v->step;
+        int attack=ls.idx&&ls_phrase_notes()[ls.idx-1].a==v->step;
         if(++ls.pedalAge>=limit&&(attack||ls.pedalAge>=limit+6)){
             ls_quiet(1);return;
         }
@@ -257,19 +283,25 @@ static void ls_pulse(int energy,int density){
     int drums=c->parts==4&&!(c->muted&8);
     if(c->parts==1||v->thin||(blade&&(!b||b==13||b==17||b==23||b>=28))||
        (wine&&(b==9||b==13||b==17||b==21)))return;
+    // A two- or four-phrase drum role. The clock continues during a
+    // withdrawal. The plucked pair and bass can still carry the metre.
+    int group=c->original?LS_KEEP:ls_reading.role;
+    int soloTurn=(wine&&b==11)||(blade&&b==12);
+    int exposed=!c->original&&drums&&!soloTurn&&b>3&&b<27&&b!=18&&b!=21&&
+        group==LS_BARE&&b-ls_reading.group<2;
     if(c->id==13&&theme){
         // Alternating half-bars. The block yields its downbeat to the
         // pluck, then anticipates the next. Give the cadence to the pipa.
         if(!b||b==17||b==23||b>=28)return;
         int beat=i%8,answer=(i/8+b)&1;
         int pickup=answer&&density>=35&&ls_roll(i-beat,82)<c->knob[2]+15;
-        if(drums&&b>=3){
+        if(drums&&!exposed&&b>=3){
             if(!beat&&!pickup)ls_drum(88+energy/10,0,left);
             if(beat==4&&!answer&&density>=24)ls_drum(76,54,left);
             if(beat==7&&pickup)ls_drum(63,86,left);
         }
         if(!beat&&!answer&&b>=2)ls_sound(2,root,55,ls_bound(left,1,6),0);
-        int busy=ls.idx&&ls_head[ls.line.index+ls.idx-1].a==i;
+        int busy=ls.idx&&ls_phrase_notes()[ls.idx-1].a==i;
         if(!busy&&(beat==2||(beat==6&&answer&&density>=28))){
             int k=ls_fit(beat==2?root+7:ls_move(ls.last,-2),c->patch[1]);
             ls_sound(1,k,61+energy/10,ls_bound(left,1,2),0);
@@ -339,8 +371,16 @@ static void ls_pulse(int energy,int density){
     int feature=drums&&((wine&&b==11)||(blade&&b==12)||(body&&answer&&shape==2));
     int arrival=(b==18||(b==16&&ls_preview()))&&i<(int)period;
     int together=arrival||(body&&!phase&&(!change||shape!=1));
+    if(group==LS_BEAT&&drums&&body&&!arrival&&b!=21&&phase==2)feature=1;
     int strings=wine&&(b<2||b==22||b>=26);
     int withdraw=change&&phase==1&&body&&shape==4&&!together&&!feature;
+    if(exposed&&!soloTurn){withdraw=1;feature=0;}
+    if(!c->original&&soloTurn)withdraw=0;
+    if(group==LS_EASE&&!soloTurn&&!arrival){
+        // Leave only the strong stroke or its echo, never fill the gap.
+        if(phase&1)second=-1;else third=-1;
+        lift=roll=-1;
+    }
     int hit=0;
     if(drums&&!strings&&!withdraw){
         if(!tick)hit=phase?99:111;
@@ -349,6 +389,7 @@ static void ls_pulse(int energy,int density){
         else if(tick==lift||tick==roll)hit=tick==roll?51:65;
         if(hit){
             int accent=(int)((pattern>>(phase*3))&7)-3;
+            if(!c->original)accent+=ls_reading.shade/2;
             ls_drum(hit+accent+(energy-64)/6,hit<70?106:tick?48:0,left);
         }
     }
