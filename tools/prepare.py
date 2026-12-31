@@ -8,7 +8,7 @@ from voices import generate
 
 ROOT = Path(__file__).resolve().parents[1]
 ARCHIVES = {
-    'sizhu-36da94e': 'b789904492f063dc1cc38f9824921ad0e3220a0d827b064ba87d2b2b8af51f7d',
+    'sizhu-fa561bc': 'eefb753367c4e8e7a68563760e7a32f8287b87808fcf381a8b87840674a40892',
     'web-assets': '1f12a04841fb25af1b6fa686bcd257a1d2c47add6b5cdde2c9171ce6be1d4032',
 }
 for name, expected in ARCHIVES.items():
