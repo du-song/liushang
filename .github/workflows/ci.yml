@@ -17,7 +17,7 @@ concurrency:
 
 jobs:
   test:
-    name: LiuShang player, FM-1 firmware and RemoteFM1
+    name: LiuShang player, handhelds, FM-1 firmware and RemoteFM1
     if: github.event_name != 'release' || !github.event.release.prerelease
     runs-on: ubuntu-24.04
     timeout-minutes: 30
@@ -52,6 +52,20 @@ jobs:
           path: dist/LiuShang-MiaUI.*
           if-no-files-found: error
           overwrite: true
+      - name: Cross-build and test PortMaster and OnionOS
+        if: github.event_name != 'release'
+        run: |
+          bash miaui/variants.sh
+          python3 miaui/packages.py
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        if: github.event_name != 'release'
+        with:
+          name: LiuShang-PortMaster-Onion
+          path: |
+            dist/liushang.zip
+            dist/LiuShang-Onion.zip
+          if-no-files-found: error
+          overwrite: true
       - name: Build and exercise the RemoteFM1 package with wasm3
         run: python3 rfm1/build.py
       - name: Compile the FM-1 firmware and verify the update package
@@ -77,7 +91,7 @@ jobs:
           mkdir web-inputs
           cp .build/score.h .build/host-files web-inputs/
           if [[ "$GITHUB_EVENT_NAME" != release ]]; then
-            cp dist/LiuShang-MiaUI.{zip,png} web-inputs/
+            cp dist/LiuShang-MiaUI.{zip,png} dist/liushang.zip dist/LiuShang-Onion.zip web-inputs/
           fi
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
         if: github.event_name != 'pull_request'

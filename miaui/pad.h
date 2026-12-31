@@ -36,7 +36,7 @@ static void adjust(int id){
     if(view==EDIT)input(0,3+row,delta);
 }
 
-static void button(int id,int down,uint32_t now){
+static void pad_action(int id,int down,uint32_t now){
     if((unsigned)id>=BUTTONS||held[id]==down)return;
     held[id]=down;
     if(id==VOL_UP||id==VOL_DOWN){menu_tap=0;return;}
@@ -111,7 +111,30 @@ static void button(int id,int down,uint32_t now){
         next_repeat=now+400;
     }
 }
+#if defined(PORTMASTER) || defined(ONION)
+// Some systems reserve Menu/Guide. A short Select still opens the book.
+static int select_pending;
+static uint32_t select_start;
+static void button(int id,int down,uint32_t now){
+    if(id!=SELECT){pad_action(id,down,now);return;}
+    if(down){
+        if(!select_pending)select_start=now;
+        select_pending=1;
+    }else if(select_pending){
+        select_pending=0;
+        pad_action(SELECT,1,now);pad_action(SELECT,0,now);
+    }
+}
+#else
+static void button(int id,int down,uint32_t now){pad_action(id,down,now);}
+#endif
 static void update_controls(uint32_t now){
+#if defined(PORTMASTER) || defined(ONION)
+    if(select_pending&&now-select_start>=700){
+        select_pending=0;
+        change_view(view==OPTIONS?LISTEN:OPTIONS);
+    }
+#endif
     if(view==BOOK&&ls.v.page!=L_BOOK)view=LISTEN;
     if(repeating>=0&&(int32_t)(now-next_repeat)>=0){
         adjust(repeating);

@@ -1,0 +1,18 @@
+{
+  "version": 2,
+  "name": "liushang.zip",
+  "items": ["LiuShang.sh", "liushang/"],
+  "items_opt": null,
+  "attr": {
+    "title": "LiuShang",
+    "desc": "An interactive Chinese instrumental ensemble with 16 themes and live keys.",
+    "inst": "Chinese interface. Hold Select to open the menu.",
+    "genres": ["rhythm"],
+    "porter": ["du-song"],
+    "image": {},
+    "rtr": true,
+    "runtime": null,
+    "reqs": [],
+    "arch": ["aarch64", "armhf", "x86_64"]
+  }
+}

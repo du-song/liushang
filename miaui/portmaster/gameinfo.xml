@@ -1,0 +1,9 @@
+<?xml version="1.0"?>
+<gameList>
+  <game>
+    <path>./LiuShang.sh</path>
+    <name>LiuShang</name>
+    <desc>Improvise with a Chinese instrumental ensemble. Hold Select for the menu.</desc>
+    <image>./liushang/screenshot.png</image>
+  </game>
+</gameList>

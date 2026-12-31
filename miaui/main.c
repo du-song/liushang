@@ -1,5 +1,9 @@
 // SPDX-License-Identifier: AGPL-3.0-only
+#ifdef ONION
+#include <SDL/SDL.h>
+#else
 #include <SDL2/SDL.h>
+#endif
 #include <errno.h>
 #include <assert.h>
 #define LS_MIAUI
@@ -37,14 +41,39 @@ static void save_profile(void){
 }
 #include "panel.h"
 
+static void lost_focus(void){
+#if defined(PORTMASTER) || defined(ONION)
+    select_pending=0;
+#endif
+    release_keys();menu_tap=0;memset(held,0,sizeof held);
+    if(view==SHARE){tap(L_ARP);view=previous_view;}
+    if(ls.v.play)tap(L_PLAY);
+}
+static void stereo_block(int16_t samples[256]){
+    int32_t *block=process_audio();
+    for(int i=0;i<256;i++)samples[i]=ls_bound(block[i]*2/3,-32768,32767);
+}
+
+#ifdef ONION
+#include "onion.h"
+#else
+#ifdef PORTMASTER
+#include "controller.h"
+#endif
 static void event(const SDL_Event *e,uint32_t now){
     static const SDL_Keycode bindings[BUTTONS]={
         SDLK_SPACE,SDLK_ESCAPE,SDLK_x,SDLK_y,SDLK_q,SDLK_e,SDLK_z,SDLK_c,
         SDLK_TAB,SDLK_RETURN,SDLK_m,0,0,SDLK_UP,SDLK_DOWN,SDLK_LEFT,SDLK_RIGHT};
     switch(e->type){
     case SDL_QUIT: quitting=1;break;
+#ifdef PORTMASTER
+    case SDL_CONTROLLERBUTTONDOWN:case SDL_CONTROLLERBUTTONUP:case SDL_CONTROLLERAXISMOTION:
+        controller_event(e,now);break;
+    case SDL_CONTROLLERDEVICEREMOVED:lost_focus();break;
+#else
     case SDL_JOYBUTTONDOWN:case SDL_JOYBUTTONUP:
         button(e->jbutton.button,e->type==SDL_JOYBUTTONDOWN,now);break;
+#endif
     case SDL_KEYDOWN:case SDL_KEYUP:
         if(e->key.repeat)break;
         for(int i=0;i<BUTTONS;i++)if(bindings[i]&&bindings[i]==e->key.keysym.sym)
@@ -53,9 +82,7 @@ static void event(const SDL_Event *e,uint32_t now){
     case SDL_WINDOWEVENT:
         if(e->window.event!=SDL_WINDOWEVENT_FOCUS_LOST)break;
         // Drop unfinished holds without triggering save or regenerate.
-        release_keys();menu_tap=0;memset(held,0,sizeof held);
-        if(view==SHARE){tap(L_ARP);view=previous_view;}
-        if(ls.v.play)tap(L_PLAY);
+        lost_focus();
         break;
     }
 }
@@ -63,36 +90,50 @@ static void event(const SDL_Event *e,uint32_t now){
 static int refill(SDL_AudioDeviceID device){
     int16_t samples[256];
     for(unsigned n=SDL_GetQueuedAudioSize(device);n<1536*4;n+=sizeof samples){
-        int32_t *block=process_audio();
-        for(int i=0;i<256;i++)samples[i]=ls_bound(block[i]*2/3,-32768,32767);
+        stereo_block(samples);
         if(SDL_QueueAudio(device,samples,sizeof samples)<0)return -1;
     }
     return 0;
 }
-#ifdef MIAUI_TEST
+#if defined(MIAUI_TEST)
 #include "test.h"
+#elif defined(VARIANT_TEST)
+// Shared cross-target checks below.
 #else
 int main(void){
     int result=1;
     SDL_Window *window=NULL;
     SDL_Renderer *renderer=NULL;
     SDL_Texture *texture=NULL;
+#ifdef PORTMASTER
+    SDL_GameController *pad=NULL;
+    const unsigned subsystem=SDL_INIT_GAMECONTROLLER, flags=SDL_WINDOW_FULLSCREEN_DESKTOP;
+#else
     SDL_Joystick *pad=NULL;
+    const unsigned subsystem=SDL_INIT_JOYSTICK, flags=0;
+#endif
     SDL_AudioDeviceID audio=0;
     SDL_AudioSpec spec={.freq=FS,.format=AUDIO_S16SYS,.channels=2,.samples=512};
-    if(SDL_Init(SDL_INIT_VIDEO|SDL_INIT_AUDIO|SDL_INIT_JOYSTICK)<0)goto done;
+    if(SDL_Init(SDL_INIT_VIDEO|SDL_INIT_AUDIO|subsystem)<0)goto done;
     SDL_ShowCursor(SDL_DISABLE);
-    window=SDL_CreateWindow("LiuShang",SDL_WINDOWPOS_CENTERED,SDL_WINDOWPOS_CENTERED,640,480,0);
+    window=SDL_CreateWindow("LiuShang",SDL_WINDOWPOS_CENTERED,SDL_WINDOWPOS_CENTERED,640,480,flags);
     if(!window)goto done;
     renderer=SDL_CreateRenderer(window,-1,0);
     if(!renderer)goto done;
     texture=SDL_CreateTexture(renderer,SDL_PIXELFORMAT_RGB565,SDL_TEXTUREACCESS_STREAMING,640,480);
     if(!texture)goto done;
+#ifdef PORTMASTER
+    if(SDL_RenderSetLogicalSize(renderer,640,480)<0)goto done;
+    for(int i=0;i<SDL_NumJoysticks()&&!pad;i++)
+        if(SDL_IsGameController(i))pad=SDL_GameControllerOpen(i);
+    if(!pad){SDL_SetError("No mapped PortMaster controller");goto done;}
+#else
     for(int i=0;i<SDL_NumJoysticks()&&!pad;i++){
         const char *name=SDL_JoystickNameForIndex(i);
         if(name&&strstr(name,"RG35XX"))pad=SDL_JoystickOpen(i);
     }
     if(!pad&&SDL_NumJoysticks())pad=SDL_JoystickOpen(0);
+#endif
     audio=SDL_OpenAudioDevice(NULL,0,&spec,NULL,0);
     if(!audio)goto done;
     resume_profile();
@@ -117,9 +158,17 @@ int main(void){
 done:
     if(result)fprintf(stderr,"LiuShang: %s\n",SDL_GetError());
     if(audio)SDL_CloseAudioDevice(audio);
+#ifdef PORTMASTER
+    if(pad)SDL_GameControllerClose(pad);
+#else
     if(pad)SDL_JoystickClose(pad);
+#endif
     SDL_DestroyTexture(texture);SDL_DestroyRenderer(renderer);SDL_DestroyWindow(window);
     SDL_Quit();
     return result;
 }
+#endif
+#endif
+#ifdef VARIANT_TEST
+#include "variant-test.h"
 #endif

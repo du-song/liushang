@@ -43,7 +43,11 @@ static void panel(void){
     const char *groups[]={"编曲","音量","乐器","空间"};
     label(492,18,view==EDIT?groups[group]:titles[view],PAPER);
     label(580,18,v->play?"播放":"暂停",GOLD);
+#if defined(PORTMASTER) || defined(ONION)
+    const char *footer="长按SELECT";
+#else
     const char *footer="MENU  菜单";
+#endif
     char value[20];
     if(view==LISTEN){
         hint(0,"A",v->play?"暂停":"播放",0);

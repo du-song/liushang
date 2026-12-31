@@ -58,3 +58,8 @@ test-install: dist
 miaui: sim
 	bash miaui/sdk.sh
 	bash miaui/build.sh
+
+.PHONY: handhelds
+handhelds: miaui
+	bash miaui/variants.sh
+	python3 miaui/packages.py
