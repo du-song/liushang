@@ -61,6 +61,7 @@ section{position:absolute}
 .pad.black{color:#fffaee;background:linear-gradient(145deg,var(--jade),var(--pine) 60%,#1b4036);border-color:#112e25;box-shadow:0 4px 0 #16372d,0 6px 2px #0c2b24,0 8px 5px #11342743,inset 1px 2px 2px #689585,inset -1px -2px 3px #102e26}
 .pad:before{content:"";height:29px;width:6px;display:block;border-radius:99px;background:#b1b69f;box-shadow:inset 0 2px 2px #31403733}
 .pad.black:before{background:#94b09f}
+.pad.black{gap:5px}.pad.black small{font:600 12px/1 sans-serif;color:#f5ddb0}
 .pad.lit:before,.action.lit:before{background:#ff9251;box-shadow:0 0 7px #ff753a,0 0 9px #ff9e45,inset 0 0 2px #fffad7}
 #b10.lit:before,#b1.lit:before{background:#3cc99b;box-shadow:0 0 7px #16dfaf}
 .action.down,.pad.down{transform:translateY(4px);box-shadow:inset 1px 2px 4px #2c342e67,0 1px 1px #5e6459}
@@ -114,7 +115,7 @@ canvas.qr{image-rendering:pixelated}
 </article></div>
 <footer>
 <div><span id="pilot"></span><a id="share" target="_blank" rel="noopener noreferrer" hidden>打开播放页</a><span id="hint" role="status">按 PLAY 或空格开始</span></div>
-<div class="tips"><span>Z 配器　M 编曲</span><i></i><span>A S D F 跟弹</span><i></i><span>R 再演绎　长按回上版</span></div>
+<div class="tips"><span>1 配器　2 编曲</span><i></i><span>A S D F 跟弹</span><i></i><span>5 再演绎　长按回上版</span></div>
 </footer>
 <dialog aria-labelledby="how">
 <form method="dialog"><button aria-label="关闭">×</button></form>
@@ -129,17 +130,17 @@ canvas.qr{image-rendering:pixelated}
 <dt>MASTER / SELECT</dt><dd>音量 / 速度。上下拖动或滚轮，聚焦后也能用方向键。</dd>
 <dt>K1 – K4</dt><dd>守意、疏密、变化、技法。技法调到零即可关闭。</dd>
 <dt>EDIT</dt><dd>按一次调音量，再按换乐器。转 K1–K4 改亮起的那一行，四列对应四个声部。换乐器时不会自动发声。换曲或切换织体后恢复推荐配器。</dd>
-<dt>GLO</dt><dd>回到编曲，调守意、疏密、变化、技法，保留音量和乐器。电脑上 Z 对应 EDIT，M 对应 GLO，Esc 对应 HOME。</dd>
+<dt>GLO</dt><dd>回到编曲，调守意、疏密、变化、技法，保留音量和乐器。电脑上 1 对应 EDIT，2 对应 GLO，Esc 对应 HOME。</dd>
 <dt>ENV / FX</dt><dd>轮换一至四声部 / 环境声。默认关闭，可选雨、泉、竹林。</dd>
 </dl>
 <h3>即兴</h3>
 <dl>
-<dt>白键 / SCL</dt><dd>16 个白键连续跨三个八度。OCT 只移手弹和拂弦的音区，不随收藏保存。两端可能超出乐器的常用音区。开启应答时，播放中弹两个以上的音，松手一拍听回应。电脑键盘 A 到分号可弹十个音。</dd>
-<dt>黑键</dt><dd>从左至右选五段，再往右切换四个声部、恢复合奏。最右黑键或 B 拂弦，轻点四音，按住可扫过第 2 到第 15 颗白键再回折。范围随乐器和八度调整。</dd>
-<dt>ARP</dt><dd>显示当前演绎的二维码。选中已有收藏时，分享该槽位。扫码或点「打开播放页」从引子听起。离线使用时请保留同目录下的 l.html。再按 ARP 返回，HOME 回全画。电脑上按 Q。</dd>
+<dt>白键 / SCL</dt><dd>16 个白键连续跨三个八度。OCT 只移手弹和拂弦的音区，不随收藏保存。两端可能超出乐器的常用音区。开启应答时，播放中弹两个以上的音，松手一拍听回应。电脑白键依次为 A–L、Z–M。</dd>
+<dt>黑键</dt><dd>电脑黑键依次为 Q–P 和 [。从左至右选五段，再往右切换四个声部、恢复合奏。最右黑键或 [ 拂弦，轻点四音，按住可扫过第 2 到第 15 颗白键再回折。范围随乐器和八度调整。</dd>
+<dt>ARP</dt><dd>显示当前演绎的二维码。选中已有收藏时，分享该槽位。扫码或点「打开播放页」从引子听起。离线使用时请保留同目录下的 l.html。再按 ARP 返回，HOME 回全画。电脑上按 4。</dd>
 <dt>SEQ</dt><dd>切换主题漫游、下一主题和单曲循环。播放方式只在本机保存。</dd>
-<dt>REC</dt><dd>短按「再演绎」换新种子，按住 0.7 秒切回上一版。键盘 R 用法相同。REC 不录音。</dd>
-<dt>SAVE</dt><dd>按 SAVE 或 V 打开八个槽位，用 OCT − / + 或左右键选择。短按存入，覆盖需再按确认，长按 0.7 秒读取。HOME 退出。收藏保存在本浏览器。</dd>
+<dt>REC</dt><dd>短按「再演绎」换新种子，按住 0.7 秒切回上一版。键盘 5 用法相同。REC 不录音。</dd>
+<dt>SAVE</dt><dd>按 SAVE 或 3 打开八个槽位，用 OCT − / + 或左右键选择。短按存入，覆盖需再按确认，长按 0.7 秒读取。HOME 退出。收藏保存在本浏览器。</dd>
 </dl>
 <p class="fine">流觞 · 开发版 &nbsp; / &nbsp; LS09 · SiZhu 36da94e · Felucca<br>
 此面板与独立固件共用曲式、交互和屏幕代码。Web 完整版的种子与本版分开使用。
@@ -154,16 +155,16 @@ canvas.qr{image-rendering:pixelated}
 <dt>ALGORITHM</dt><dd>Choose Cantabile, Drone or Pulse. The current phrase restarts with the new ensemble.</dd>
 <dt>MASTER / SELECT</dt><dd>Adjust volume or tempo. Drag vertically, scroll, or focus a knob and use the arrow keys.</dd>
 <dt>K1 – K4</dt><dd>Control fidelity to the theme, density, variation and ornament. Turn ornament down to zero to disable it.</dd>
-<dt>EDIT / GLO</dt><dd>Tap EDIT (Z) for part volumes, then again for instruments. Turn K1–K4 to edit the highlighted row. GLO (M) restores the arrangement controls.</dd>
+<dt>EDIT / GLO</dt><dd>Tap EDIT (1) for part volumes, then again for instruments. Turn K1–K4 to edit the highlighted row. GLO (2) restores the arrangement controls.</dd>
 <dt>ENV / FX</dt><dd>Cycle through one to four parts or add rain, spring water or bamboo ambience.</dd>
 </dl>
 <h3>Play and share</h3>
 <dl>
-<dt>White keys / SCL</dt><dd>Play along on the white keys or A through semicolon. With SCL lit, play at least two notes and pause for a beat to hear a reply. OCT shifts only your playing and the strum.</dd>
-<dt>Black keys</dt><dd>Keys 1–5 select sections. Keys 6–9 mute individual parts. Key 10 restores them all. Tap key 11 (B) for a short strum or hold to extend it. Hold LFO (Shift) to hear the lead alone.</dd>
-<dt>SEQ / REC</dt><dd>SEQ cycles through Roam, Next theme and Repeat. The choice stays on this device. Tap REC (R) for a new take or hold for the previous one.</dd>
-<dt>SAVE</dt><dd>Tap SAVE (V). Choose one of eight slots with OCT or the arrow keys. Tap to save, tap again to confirm replacement, or hold for 0.7 seconds to load. Slots stay in this browser.</dd>
-<dt>ARP</dt><dd>Share the current take or a selected saved slot. Scan the code or click Open player. Keep l.html beside the simulator for offline playback. Press ARP (Q) to return.</dd>
+<dt>White keys / SCL</dt><dd>Play along on the white keys or A–L followed by Z–M. With SCL lit, play at least two notes and pause for a beat to hear a reply. OCT shifts only your playing and the strum.</dd>
+<dt>Black keys</dt><dd>Use Q–P and [ from left to right. Keys 1–5 select sections. Keys 6–9 mute individual parts. Key 10 restores them all. Tap key 11 ([) for a short strum or hold to extend it. Hold LFO (Shift) to hear the lead alone.</dd>
+<dt>SEQ / REC</dt><dd>SEQ cycles through Roam, Next theme and Repeat. The choice stays on this device. Tap REC (5) for a new take or hold for the previous one.</dd>
+<dt>SAVE</dt><dd>Tap SAVE (3). Choose one of eight slots with OCT or the arrow keys. Tap to save, tap again to confirm replacement, or hold for 0.7 seconds to load. Slots stay in this browser.</dd>
+<dt>ARP</dt><dd>Share the current take or a selected saved slot. Scan the code or click Open player. Keep l.html beside the simulator for offline playback. Press ARP (4) to return.</dd>
 </dl>
 <p class="fine">Liushang · LS09 · SiZhu 36da94e · Felucca<br>
 The panel uses the firmware’s controls, display and music engine. The separate web app uses its own seeds.
@@ -259,14 +260,22 @@ try{book=JSON.parse(localStorage.getItem(bookKey))}catch{}
 const turns=[['SELECT','速度','转动调整每分钟拍数'],['ALGORITHM','织体','切换弦歌、长吟、击节'],['PRESETS','选曲','转动换曲 · 演奏中等到下句切换'],['K1','守意','保留母题的程度'],['K2','疏密','伴奏的疏密'],['K3','变化','展开时旋律的变化幅度'],['K4','技法','长音上的点染 · 归零关闭'],['MASTER','音量','总音量']]
 const actions=[
  ['FX','环境','无、雨声、泉水、竹林'],['SCL','应答','开启后弹两音，停一拍听回应'],['ENV','声部','轮换一至四声部'],
- ['LFO','留白','按住只留主奏，松开恢复'],['EDIT','配器','按一次调音量，再按换乐器 · Z'],['GLO','编曲','回到编曲，调守意、疏密、变化、技法 · M'],
- ['HOME','全画','回全画，再按查看速查，长按切换中英文 · Esc'],['SAVE','存取','OCT 选位，再按存入，长按读取 · V'],['ARP','分享','显示二维码 · 再按返回 · Q'],
- ['SEQ','播放方式','切换主题漫游、下一主题和单曲循环'],['PLAY','播放','播放或暂停 · 空格'],['REC','再演绎','短按再演绎，长按回到上一版 · R'],
+ ['LFO','留白','按住只留主奏，松开恢复'],['EDIT','配器','按一次调音量，再按换乐器 · 1'],['GLO','编曲','回到编曲，调守意、疏密、变化、技法 · 2'],
+ ['HOME','全画','回全画，再按查看速查，长按切换中英文 · Esc'],['SAVE','存取','OCT 选位，再按存入，长按读取 · 3'],['ARP','分享','显示二维码 · 再按返回 · 4'],
+ ['SEQ','播放方式','切换主题漫游、下一主题和单曲循环'],['PLAY','播放','播放或暂停 · 空格'],['REC','再演绎','短按再演绎，长按回到上一版 · 5'],
  ['OCT −','','降低八度'],['OCT +','','升高八度']]
 const titles=['曲水流觞','梅花三弄','渔樵问答','平沙落雁','良宵引','箕山秋月','秋塞吟','流水','酒狂','潇湘水云','广陵散','普庵咒','阳关三叠','阳春白雪']
 const white=[0,2,4,6,7,9,11,12,14,16,18,19,21,23,24,26],black=[1,3,5,8,10,13,15,17,20,22,25]
 const blacks=['引子','呈示','变奏','高潮','回归','一','二','三','四','合','拂弦']
-const keys='asdfghjkl;'
+const keys='ASDFGHJKLZXCVBNM',darkKeys='QWERTYUIOP['
+const controls={'1':4,'2':5,'3':7,'4':8,'5':11,' ':10,Escape:6,Shift:3}
+function keyboardKey(e){
+ const c=e.code||''
+ if(/^Key[A-Z]$/.test(c))return c.slice(3)
+ if(/^Digit[1-5]$/.test(c))return c.slice(5)
+ if(c==='BracketLeft')return '['
+ return e.key.length===1?e.key.toUpperCase():e.key
+}
 let sound=null,ac,contextStarted,send=null,pending=[],state=[],master=66,hover='',failure=''
 const decodeName=new TextDecoder()
 const titlesEn=[
@@ -280,9 +289,9 @@ const turnsEn=[
  ['Variation','How far the melody develops'],['Ornament','Set to zero for plain notes'],['Volume','Master volume']]
 const actionsEn=[
  ['Ambience','Off, rain, spring or bamboo'],['Reply','Play two notes and pause for a beat'],['Parts','Cycle through one to four parts'],
- ['Solo','Hold to hear the lead alone'],['Mix','Tap for volume, tap again for instruments · Z'],['Arrange','Return to arrangement controls · M'],
- ['Art','Show artwork or quick guide. Hold to switch language · Esc'],['Slots','Choose with OCT, tap to save, hold to load · V'],['Share','Show or hide the QR code · Q'],
- ['Mode','Cycle through Roam, Next theme and Repeat'],['Play','Play or pause · Space'],['New take','Tap for a new take, hold for the previous one · R'],
+ ['Solo','Hold to hear the lead alone'],['Mix','Tap for volume, tap again for instruments · 1'],['Arrange','Return to arrangement controls · 2'],
+ ['Art','Show artwork or quick guide. Hold to switch language · Esc'],['Slots','Choose with OCT, tap to save, hold to load · 3'],['Share','Show or hide the QR code · 4'],
+ ['Mode','Cycle through Roam, Next theme and Repeat'],['Play','Play or pause · Space'],['New take','Tap for a new take, hold for the previous one · 5'],
  ['','Octave down'],['','Octave up']]
 const blacksEn=['Intro','Theme','Var.','Climax','Return','1','2','3','4','All','Strum']
 let english
@@ -300,7 +309,7 @@ function localize(en){
  $('#share').textContent=en?'Open player':'打开播放页'
  $('dialog button').setAttribute('aria-label',en?'Close':'关闭')
  canvas.setAttribute('aria-label',en?'Liushang display':'流觞屏幕')
- const tips=en?['Z Mix   M Arrange','A S D F Play along','Hold Esc for 中文']:['Z 配器　M 编曲','A S D F 跟弹','长按 Esc · English']
+ const tips=en?['1 Mix   2 Arrange','A S D F Play along','Hold Esc for 中文']:['1 配器　2 编曲','A S D F 跟弹','长按 Esc · English']
  $$('.tips span').forEach((el,i)=>el.textContent=tips[i])
  for(const [prefix,zh,other] of [['e',turns,turnsEn],['b',actions,actionsEn]]){
   zh.forEach(([key,caption,tip],i)=>{
@@ -314,7 +323,7 @@ function localize(en){
   if(k>=0)el.querySelector('span').textContent=en?blacksEn[k]:blacks[k]
   el.setAttribute('aria-label',en?(
    k<0?'White key '+(white.indexOf(i)+1)+' · Play two notes and pause for a beat':
-   k<5?'Next phrase · '+blacksEn[k]:k<9?'Mute or restore part '+(k-4):k===9?'Restore all parts':'Hold for a longer strum · B'
+   k<5?'Next phrase · '+blacksEn[k]:k<9?'Mute or restore part '+(k-4):k===9?'Restore all parts':'Hold for a longer strum · ['
   ):el.dataset.zh)
  }
 }
@@ -474,9 +483,9 @@ actions.forEach(([label,cn,help],i)=>{
 })
 for(let i=0;i<27;i++){
  const j=white.indexOf(i),k=black.indexOf(i),dark=k>=0
- const e=element($('#pads'),'button','pad'+(dark?' black':''),dark?'<span>'+blacks[k]+'</span>':keys[j]?.toUpperCase()||'·')
+ const e=element($('#pads'),'button','pad'+(dark?' black':''),dark?'<span>'+blacks[k]+'</span><small>'+darkKeys[k]+'</small>':keys[j])
  e.id='p'+i;bind(e,2,i)
- tip(e,dark?k<5?'下一句进入「'+blacks[k]+'」':k<9?'切换声部 '+(k-4):k===9?'恢复合奏':'拂弦 · 轻点四音，按住延展，长按回折 · B':'白键 '+(j+1)+' · 弹两三个音，松手一拍')
+ tip(e,dark?k<5?'下一句进入「'+blacks[k]+'」':k<9?'切换声部 '+(k-4):k===9?'恢复合奏':'拂弦 · 轻点四音，按住延展，长按回折 · [':'白键 '+(j+1)+' · 弹两三个音，松手一拍')
  e.dataset.zh=e.getAttribute('aria-label')
 }
 function resize(){
@@ -506,9 +515,8 @@ document.addEventListener('keydown',e=>{
   }else $('#e2').adjust(e.key==='ArrowLeft'?-1:1)
   return
  }
- const k=e.key.toLowerCase()
- const i=keys.indexOf(k)
- const el=i>=0?$('#p'+white[i]):$(({v:'#b7',q:'#b8',b:'#p25',r:'#b11',' ':'#b10',z:'#b4',m:'#b5',escape:'#b6',shift:'#b3'})[k]||'nosuch')
+ const k=keyboardKey(e),i=keys.indexOf(k),j=darkKeys.indexOf(k)
+ const el=i>=0?$('#p'+white[i]):j>=0?$('#p'+black[j]):controls[k]!=null?$('#b'+controls[k]):null
  if(!el)return
  e.preventDefault();el.press(true);pressed.set(e.code,el)
 })

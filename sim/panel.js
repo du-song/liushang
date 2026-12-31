@@ -17,14 +17,22 @@ try{book=JSON.parse(localStorage.getItem(bookKey))}catch{}
 const turns=[['SELECT','速度','转动调整每分钟拍数'],['ALGORITHM','织体','切换弦歌、长吟、击节'],['PRESETS','选曲','转动换曲 · 演奏中等到下句切换'],['K1','守意','保留母题的程度'],['K2','疏密','伴奏的疏密'],['K3','变化','展开时旋律的变化幅度'],['K4','技法','长音上的点染 · 归零关闭'],['MASTER','音量','总音量']]
 const actions=[
  ['FX','环境','无、雨声、泉水、竹林'],['SCL','应答','开启后弹两音，停一拍听回应'],['ENV','声部','轮换一至四声部'],
- ['LFO','留白','按住只留主奏，松开恢复'],['EDIT','配器','按一次调音量，再按换乐器 · Z'],['GLO','编曲','回到编曲，调守意、疏密、变化、技法 · M'],
- ['HOME','全画','回全画，再按查看速查，长按切换中英文 · Esc'],['SAVE','存取','OCT 选位，再按存入，长按读取 · V'],['ARP','分享','显示二维码 · 再按返回 · Q'],
- ['SEQ','播放方式','切换主题漫游、下一主题和单曲循环'],['PLAY','播放','播放或暂停 · 空格'],['REC','再演绎','短按再演绎，长按回到上一版 · R'],
+ ['LFO','留白','按住只留主奏，松开恢复'],['EDIT','配器','按一次调音量，再按换乐器 · 1'],['GLO','编曲','回到编曲，调守意、疏密、变化、技法 · 2'],
+ ['HOME','全画','回全画，再按查看速查，长按切换中英文 · Esc'],['SAVE','存取','OCT 选位，再按存入，长按读取 · 3'],['ARP','分享','显示二维码 · 再按返回 · 4'],
+ ['SEQ','播放方式','切换主题漫游、下一主题和单曲循环'],['PLAY','播放','播放或暂停 · 空格'],['REC','再演绎','短按再演绎，长按回到上一版 · 5'],
  ['OCT −','','降低八度'],['OCT +','','升高八度']]
 const titles=['曲水流觞','梅花三弄','渔樵问答','平沙落雁','良宵引','箕山秋月','秋塞吟','流水','酒狂','潇湘水云','广陵散','普庵咒','阳关三叠','阳春白雪']
 const white=[0,2,4,6,7,9,11,12,14,16,18,19,21,23,24,26],black=[1,3,5,8,10,13,15,17,20,22,25]
 const blacks=['引子','呈示','变奏','高潮','回归','一','二','三','四','合','拂弦']
-const keys='asdfghjkl;'
+const keys='ASDFGHJKLZXCVBNM',darkKeys='QWERTYUIOP['
+const controls={'1':4,'2':5,'3':7,'4':8,'5':11,' ':10,Escape:6,Shift:3}
+function keyboardKey(e){
+ const c=e.code||''
+ if(/^Key[A-Z]$/.test(c))return c.slice(3)
+ if(/^Digit[1-5]$/.test(c))return c.slice(5)
+ if(c==='BracketLeft')return '['
+ return e.key.length===1?e.key.toUpperCase():e.key
+}
 let sound=null,ac,contextStarted,send=null,pending=[],state=[],master=66,hover='',failure=''
 const decodeName=new TextDecoder()
 const titlesEn=TAKE_TITLES_EN
@@ -34,9 +42,9 @@ const turnsEn=[
  ['Variation','How far the melody develops'],['Ornament','Set to zero for plain notes'],['Volume','Master volume']]
 const actionsEn=[
  ['Ambience','Off, rain, spring or bamboo'],['Reply','Play two notes and pause for a beat'],['Parts','Cycle through one to four parts'],
- ['Solo','Hold to hear the lead alone'],['Mix','Tap for volume, tap again for instruments · Z'],['Arrange','Return to arrangement controls · M'],
- ['Art','Show artwork or quick guide. Hold to switch language · Esc'],['Slots','Choose with OCT, tap to save, hold to load · V'],['Share','Show or hide the QR code · Q'],
- ['Mode','Cycle through Roam, Next theme and Repeat'],['Play','Play or pause · Space'],['New take','Tap for a new take, hold for the previous one · R'],
+ ['Solo','Hold to hear the lead alone'],['Mix','Tap for volume, tap again for instruments · 1'],['Arrange','Return to arrangement controls · 2'],
+ ['Art','Show artwork or quick guide. Hold to switch language · Esc'],['Slots','Choose with OCT, tap to save, hold to load · 3'],['Share','Show or hide the QR code · 4'],
+ ['Mode','Cycle through Roam, Next theme and Repeat'],['Play','Play or pause · Space'],['New take','Tap for a new take, hold for the previous one · 5'],
  ['','Octave down'],['','Octave up']]
 const blacksEn=['Intro','Theme','Var.','Climax','Return','1','2','3','4','All','Strum']
 let english
@@ -54,7 +62,7 @@ function localize(en){
  $('#share').textContent=en?'Open player':'打开播放页'
  $('dialog button').setAttribute('aria-label',en?'Close':'关闭')
  canvas.setAttribute('aria-label',en?'Liushang display':'流觞屏幕')
- const tips=en?['Z Mix   M Arrange','A S D F Play along','Hold Esc for 中文']:['Z 配器　M 编曲','A S D F 跟弹','长按 Esc · English']
+ const tips=en?['1 Mix   2 Arrange','A S D F Play along','Hold Esc for 中文']:['1 配器　2 编曲','A S D F 跟弹','长按 Esc · English']
  $$('.tips span').forEach((el,i)=>el.textContent=tips[i])
  for(const [prefix,zh,other] of [['e',turns,turnsEn],['b',actions,actionsEn]]){
   zh.forEach(([key,caption,tip],i)=>{
@@ -68,7 +76,7 @@ function localize(en){
   if(k>=0)el.querySelector('span').textContent=en?blacksEn[k]:blacks[k]
   el.setAttribute('aria-label',en?(
    k<0?'White key '+(white.indexOf(i)+1)+' · Play two notes and pause for a beat':
-   k<5?'Next phrase · '+blacksEn[k]:k<9?'Mute or restore part '+(k-4):k===9?'Restore all parts':'Hold for a longer strum · B'
+   k<5?'Next phrase · '+blacksEn[k]:k<9?'Mute or restore part '+(k-4):k===9?'Restore all parts':'Hold for a longer strum · ['
   ):el.dataset.zh)
  }
 }
@@ -228,9 +236,9 @@ actions.forEach(([label,cn,help],i)=>{
 })
 for(let i=0;i<27;i++){
  const j=white.indexOf(i),k=black.indexOf(i),dark=k>=0
- const e=element($('#pads'),'button','pad'+(dark?' black':''),dark?'<span>'+blacks[k]+'</span>':keys[j]?.toUpperCase()||'·')
+ const e=element($('#pads'),'button','pad'+(dark?' black':''),dark?'<span>'+blacks[k]+'</span><small>'+darkKeys[k]+'</small>':keys[j])
  e.id='p'+i;bind(e,2,i)
- tip(e,dark?k<5?'下一句进入「'+blacks[k]+'」':k<9?'切换声部 '+(k-4):k===9?'恢复合奏':'拂弦 · 轻点四音，按住延展，长按回折 · B':'白键 '+(j+1)+' · 弹两三个音，松手一拍')
+ tip(e,dark?k<5?'下一句进入「'+blacks[k]+'」':k<9?'切换声部 '+(k-4):k===9?'恢复合奏':'拂弦 · 轻点四音，按住延展，长按回折 · [':'白键 '+(j+1)+' · 弹两三个音，松手一拍')
  e.dataset.zh=e.getAttribute('aria-label')
 }
 function resize(){
@@ -260,9 +268,8 @@ document.addEventListener('keydown',e=>{
   }else $('#e2').adjust(e.key==='ArrowLeft'?-1:1)
   return
  }
- const k=e.key.toLowerCase()
- const i=keys.indexOf(k)
- const el=i>=0?$('#p'+white[i]):$(({v:'#b7',q:'#b8',b:'#p25',r:'#b11',' ':'#b10',z:'#b4',m:'#b5',escape:'#b6',shift:'#b3'})[k]||'nosuch')
+ const k=keyboardKey(e),i=keys.indexOf(k),j=darkKeys.indexOf(k)
+ const el=i>=0?$('#p'+white[i]):j>=0?$('#p'+black[j]):controls[k]!=null?$('#b'+controls[k]):null
  if(!el)return
  e.preventDefault();el.press(true);pressed.set(e.code,el)
 })

@@ -17,7 +17,7 @@
 </article></div>
 <footer>
 <div><span id="pilot"></span><a id="share" target="_blank" rel="noopener noreferrer" hidden>打开播放页</a><span id="hint" role="status">按 PLAY 或空格开始</span></div>
-<div class="tips"><span>Z 配器　M 编曲</span><i></i><span>A S D F 跟弹</span><i></i><span>R 再演绎　长按回上版</span></div>
+<div class="tips"><span>1 配器　2 编曲</span><i></i><span>A S D F 跟弹</span><i></i><span>5 再演绎　长按回上版</span></div>
 </footer>
 <dialog aria-labelledby="how">
 <form method="dialog"><button aria-label="关闭">×</button></form>
@@ -32,17 +32,17 @@
 <dt>MASTER / SELECT</dt><dd>音量 / 速度。上下拖动或滚轮，聚焦后也能用方向键。</dd>
 <dt>K1 – K4</dt><dd>守意、疏密、变化、技法。技法调到零即可关闭。</dd>
 <dt>EDIT</dt><dd>按一次调音量，再按换乐器。转 K1–K4 改亮起的那一行，四列对应四个声部。换乐器时不会自动发声。换曲或切换织体后恢复推荐配器。</dd>
-<dt>GLO</dt><dd>回到编曲，调守意、疏密、变化、技法，保留音量和乐器。电脑上 Z 对应 EDIT，M 对应 GLO，Esc 对应 HOME。</dd>
+<dt>GLO</dt><dd>回到编曲，调守意、疏密、变化、技法，保留音量和乐器。电脑上 1 对应 EDIT，2 对应 GLO，Esc 对应 HOME。</dd>
 <dt>ENV / FX</dt><dd>轮换一至四声部 / 环境声。默认关闭，可选雨、泉、竹林。</dd>
 </dl>
 <h3>即兴</h3>
 <dl>
-<dt>白键 / SCL</dt><dd>16 个白键连续跨三个八度。OCT 只移手弹和拂弦的音区，不随收藏保存。两端可能超出乐器的常用音区。开启应答时，播放中弹两个以上的音，松手一拍听回应。电脑键盘 A 到分号可弹十个音。</dd>
-<dt>黑键</dt><dd>从左至右选五段，再往右切换四个声部、恢复合奏。最右黑键或 B 拂弦，轻点四音，按住可扫过第 2 到第 15 颗白键再回折。范围随乐器和八度调整。</dd>
-<dt>ARP</dt><dd>显示当前演绎的二维码。选中已有收藏时，分享该槽位。扫码或点「打开播放页」从引子听起。离线使用时请保留同目录下的 l.html。再按 ARP 返回，HOME 回全画。电脑上按 Q。</dd>
+<dt>白键 / SCL</dt><dd>16 个白键连续跨三个八度。OCT 只移手弹和拂弦的音区，不随收藏保存。两端可能超出乐器的常用音区。开启应答时，播放中弹两个以上的音，松手一拍听回应。电脑白键依次为 A–L、Z–M。</dd>
+<dt>黑键</dt><dd>电脑黑键依次为 Q–P 和 [。从左至右选五段，再往右切换四个声部、恢复合奏。最右黑键或 [ 拂弦，轻点四音，按住可扫过第 2 到第 15 颗白键再回折。范围随乐器和八度调整。</dd>
+<dt>ARP</dt><dd>显示当前演绎的二维码。选中已有收藏时，分享该槽位。扫码或点「打开播放页」从引子听起。离线使用时请保留同目录下的 l.html。再按 ARP 返回，HOME 回全画。电脑上按 4。</dd>
 <dt>SEQ</dt><dd>切换主题漫游、下一主题和单曲循环。播放方式只在本机保存。</dd>
-<dt>REC</dt><dd>短按「再演绎」换新种子，按住 0.7 秒切回上一版。键盘 R 用法相同。REC 不录音。</dd>
-<dt>SAVE</dt><dd>按 SAVE 或 V 打开八个槽位，用 OCT − / + 或左右键选择。短按存入，覆盖需再按确认，长按 0.7 秒读取。HOME 退出。收藏保存在本浏览器。</dd>
+<dt>REC</dt><dd>短按「再演绎」换新种子，按住 0.7 秒切回上一版。键盘 5 用法相同。REC 不录音。</dd>
+<dt>SAVE</dt><dd>按 SAVE 或 3 打开八个槽位，用 OCT − / + 或左右键选择。短按存入，覆盖需再按确认，长按 0.7 秒读取。HOME 退出。收藏保存在本浏览器。</dd>
 </dl>
 <p class="fine">流觞 · 开发版 &nbsp; / &nbsp; LS09 · SiZhu 36da94e · Felucca<br>
 此面板与独立固件共用曲式、交互和屏幕代码。Web 完整版的种子与本版分开使用。
@@ -57,16 +57,16 @@
 <dt>ALGORITHM</dt><dd>Choose Cantabile, Drone or Pulse. The current phrase restarts with the new ensemble.</dd>
 <dt>MASTER / SELECT</dt><dd>Adjust volume or tempo. Drag vertically, scroll, or focus a knob and use the arrow keys.</dd>
 <dt>K1 – K4</dt><dd>Control fidelity to the theme, density, variation and ornament. Turn ornament down to zero to disable it.</dd>
-<dt>EDIT / GLO</dt><dd>Tap EDIT (Z) for part volumes, then again for instruments. Turn K1–K4 to edit the highlighted row. GLO (M) restores the arrangement controls.</dd>
+<dt>EDIT / GLO</dt><dd>Tap EDIT (1) for part volumes, then again for instruments. Turn K1–K4 to edit the highlighted row. GLO (2) restores the arrangement controls.</dd>
 <dt>ENV / FX</dt><dd>Cycle through one to four parts or add rain, spring water or bamboo ambience.</dd>
 </dl>
 <h3>Play and share</h3>
 <dl>
-<dt>White keys / SCL</dt><dd>Play along on the white keys or A through semicolon. With SCL lit, play at least two notes and pause for a beat to hear a reply. OCT shifts only your playing and the strum.</dd>
-<dt>Black keys</dt><dd>Keys 1–5 select sections. Keys 6–9 mute individual parts. Key 10 restores them all. Tap key 11 (B) for a short strum or hold to extend it. Hold LFO (Shift) to hear the lead alone.</dd>
-<dt>SEQ / REC</dt><dd>SEQ cycles through Roam, Next theme and Repeat. The choice stays on this device. Tap REC (R) for a new take or hold for the previous one.</dd>
-<dt>SAVE</dt><dd>Tap SAVE (V). Choose one of eight slots with OCT or the arrow keys. Tap to save, tap again to confirm replacement, or hold for 0.7 seconds to load. Slots stay in this browser.</dd>
-<dt>ARP</dt><dd>Share the current take or a selected saved slot. Scan the code or click Open player. Keep l.html beside the simulator for offline playback. Press ARP (Q) to return.</dd>
+<dt>White keys / SCL</dt><dd>Play along on the white keys or A–L followed by Z–M. With SCL lit, play at least two notes and pause for a beat to hear a reply. OCT shifts only your playing and the strum.</dd>
+<dt>Black keys</dt><dd>Use Q–P and [ from left to right. Keys 1–5 select sections. Keys 6–9 mute individual parts. Key 10 restores them all. Tap key 11 ([) for a short strum or hold to extend it. Hold LFO (Shift) to hear the lead alone.</dd>
+<dt>SEQ / REC</dt><dd>SEQ cycles through Roam, Next theme and Repeat. The choice stays on this device. Tap REC (5) for a new take or hold for the previous one.</dd>
+<dt>SAVE</dt><dd>Tap SAVE (3). Choose one of eight slots with OCT or the arrow keys. Tap to save, tap again to confirm replacement, or hold for 0.7 seconds to load. Slots stay in this browser.</dd>
+<dt>ARP</dt><dd>Share the current take or a selected saved slot. Scan the code or click Open player. Keep l.html beside the simulator for offline playback. Press ARP (4) to return.</dd>
 </dl>
 <p class="fine">Liushang · LS09 · SiZhu 36da94e · Felucca<br>
 The panel uses the firmware’s controls, display and music engine. The separate web app uses its own seeds.

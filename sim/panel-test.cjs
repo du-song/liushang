@@ -28,7 +28,7 @@ async function panel(location={protocol:'file:'}){
  vm.runInContext(sound+'\n'+script+'\n;globalThis.st=()=>state',ctx)
  const block=(count=1)=>{while(count--)processor.onaudioprocess({outputBuffer:{getChannelData:()=>new Float32Array(1024)}})}
  async function key(k,down){
-  listeners[down?'keydown':'keyup']({key:k,code:'Key'+k.toUpperCase(),preventDefault(){}})
+  listeners[down?'keydown':'keyup']({key:k,code:k==='['?'BracketLeft':/^\d$/.test(k)?'Digit'+k:k.length===1?'Key'+k.toUpperCase():k,preventDefault(){}})
   await new Promise(resolve=>setImmediate(resolve))
   block()
  }
@@ -38,7 +38,7 @@ async function panel(location={protocol:'file:'}){
 ;(async()=>{
  for(const hostname of ['liushang-folio.swivel-5279.chatgpt.site','sizhu.org']){
   const preview=await panel({protocol:'https:',hostname})
-  await preview.tap('q')
+  await preview.tap('4')
   assert(preview.query('#share').href.startsWith(hostname==='sizhu.org'?'https://sizhu.org/l?t=':'./l.html#'))
  }
  const keyboard=await panel()
@@ -64,6 +64,13 @@ async function panel(location={protocol:'file:'}){
  assert.equal(restored.query('#guideEn').hidden,true)
  assert.equal(restored.query('#guideZh').hidden,false)
  console.log('Bundled FM-1 panel: hold Esc, both languages, reload and short Esc OK')
+ const full=await panel()
+ for(const [i,k] of [...'asdfghjklzxcvbnm'].entries()){
+  await full.key(k,true)
+  assert(full.lit([0,2,4,6,7,9,11,12,14,16,18,19,21,23,24,26][i]),k)
+  assert.equal(full.st()[9],0)
+  await full.key(k,false)
+ }
  const a=await panel()
  for(const [k,midi,i] of [['a',38,0],['h',50,9],['s',40,2],['j',52,11]]){
   await a.key(k,true)
@@ -72,16 +79,16 @@ async function panel(location={protocol:'file:'}){
   await a.key(k,false)
   assert.equal(a.st()[22],0)
  }
- await a.tap('q')
+ await a.tap('4')
  assert.equal(a.st()[9],6);assert.match(a.query('#share').href,/^\.\/l\.html#[A-Za-z0-9_-]{32}$/)
- await a.tap('q');assert.equal(a.st()[9],0);assert(a.query('#share').hidden)
+ await a.tap('4');assert.equal(a.st()[9],0);assert(a.query('#share').hidden)
  const seed=a.st()[4]
- await a.tap('v');assert.equal(a.st()[9],2)
- await a.tap('v');assert.equal(a.st()[11],1)
- await a.tap('r');assert.notEqual(seed,a.st()[4])
+ await a.tap('3');assert.equal(a.st()[9],2)
+ await a.tap('3');assert.equal(a.st()[11],1)
+ await a.tap('5');assert.notEqual(seed,a.st()[4])
  const b=await panel();assert.equal(b.st()[11],1)
- await b.tap('v');await b.tap('ArrowLeft')
- await b.key('v',true);b.block(32);await b.key('v',false);assert.equal(b.st()[4],seed)
- await b.key('b',true);assert(b.st()[22]);b.block(22);await b.key('b',false);b.block(22);assert(!b.st()[22])
- console.log('Bundled simulator key events, A/H + S/J lamps and sound, V save, refresh, arrows and hold to load, B brush OK')
+ await b.tap('3');await b.tap('ArrowLeft')
+ await b.key('3',true);b.block(32);await b.key('3',false);assert.equal(b.st()[4],seed)
+ await b.key('[',true);assert(b.st()[22]);b.block(22);await b.key('[',false);b.block(22);assert(!b.st()[22])
+ console.log('Bundled simulator key events, A/H + S/J lamps and sound, 3 save, refresh, arrows and hold to load, [ brush OK')
 })().catch(e=>{console.error(e.message,e.stack.split('\n').filter(l=>l.length<180).slice(-6));process.exit(1)})
