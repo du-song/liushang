@@ -8,7 +8,7 @@
 
 ## 在 FM-1 上安装 LS09
 
-**仅适用于 M-VAVE FM-1。** 这是基于 [SiZhu main · bccd19e](https://github.com/du-song/fm1-sizhu/commit/bccd19ed2dda517adee1818afbab6907506a03724c6a491e71ef0b1d40ea476e) 的流觞独立开发固件，未做实机验证。切换固件有丢失工程、设置或采样的风险。请先保存完整备份，单个工程文件不含用户采样。
+**仅适用于 M-VAVE FM-1。** 这是基于 [SiZhu main · bc94fc4](https://github.com/du-song/fm1-sizhu/commit/bc94fc49816ceb5c86f7dbc4f7f09977580f7feb617848ccd3b3e915a8363d23) 的流觞独立开发固件，未做实机验证。切换固件有丢失工程、设置或采样的风险。请先保存完整备份，单个工程文件不含用户采样。
 
 1. 下载 [Liushang-Install.html](https://github.com/du-song/fm1-liushang/raw/refs/heads/main/dist/Liushang-Install.html)，在桌面版 Chrome 或 Edge 打开。安装页内置 [liushang-ls09.fwsc](../dist/liushang-ls09.fwsc) 并核对 [SHA-256](../dist/SHA256SUMS)。如果浏览器禁止访问本地文件，可在下载目录执行 `python3 -m http.server 3000 --bind 127.0.0.1` 后打开 [本机安装页](http://127.0.0.1:3000/Liushang-Install.html)。
 2. 停止播放，关闭其他 MIDI 软件。通过 USB 数据线只接一台 FM-1，点「连接 FM-1」，允许访问 MIDI 设备。丝竹或支持备份的 Felucca 会先读取、校验并下载备份。确认 JSON 已保存。原厂 V15 或 V16 需事先自行保存数据。**本次更新无法读取旧版收藏。** 即使设备已是 LS09，也请先另行记录要保留的演绎。
@@ -139,12 +139,12 @@ export AC79_SDK=/path/to/fw-AC79_AIoT_SDK
 make test-install
 ```
 
-若 Zig 不在 PATH，可设置 ZIG 为绝对路径。工具链和 AC79 SDK 版本见 [SiZhu 构建说明](https://github.com/du-song/fm1-sizhu/blob/bccd19ed2dda517adee1818afbab6907506a03724c6a491e71ef0b1d40ea476e/src/BUILDING.md)。只编译应用可用 `make firmware`，不需要 SDK。不要把 `.build/liushang.bin` 当作升级包。`make package` 构建并校验 .fwsc。`make dist` 还生成安装页、模拟器、Web 版和对应源码包。
+若 Zig 不在 PATH，可设置 ZIG 为绝对路径。工具链和 AC79 SDK 版本见 [SiZhu 构建说明](https://github.com/du-song/fm1-sizhu/blob/bc94fc49816ceb5c86f7dbc4f7f09977580f7feb617848ccd3b3e915a8363d23/src/BUILDING.md)。只编译应用可用 `make firmware`，不需要 SDK。不要把 `.build/liushang.bin` 当作升级包。`make package` 构建并校验 .fwsc。`make dist` 还生成安装页、模拟器、Web 版和对应源码包。
 
 `make test-install` 用本机 C 编译器运行上游的 OTA 和加载器核心，使用内存模拟的 1 MiB 闪存与安装页的 USB-MIDI 代码传输更新包。测试不访问设备。用 `python3 tools/vendor_sizhu.py /path/to/fm1-sizhu` 可从干净的 SiZhu 源码重新生成依赖快照，需先安装上游的 Python 依赖。
 
 ### 验证边界
 
-LS09 的单核应用占 459,048 字节，应用区剩余 122,516 字节。静态 RAM 占 56,316 / 73,728 字节，内存池占 343,132 / 368,640 字节。升级包包含加载器和填充，共 614,141 字节。
+LS09 的单核应用占 459,040 字节，应用区剩余 122,524 字节。静态 RAM 占 56,316 / 73,728 字节，内存池占 343,132 / 368,640 字节。升级包包含加载器和填充，共 614,141 字节。
 
 编曲测试覆盖 14 个曲目选项、3 种织体和 8 个种子的 336 组演奏，另测句间进退、三次漫游换曲、演奏中切换乐器和声部、控制极值、种子复现和持续低音的释放。模拟器覆盖 42 种配器的开机淡入、拂弦和乐器名，首键打断、22 件乐器的无声切换、3,360 组白键音高与灯位、840 次长按拂弦、收藏取回、音量条、56 次完整曲式、14 组开头的实际合成、70 幅分段画面和同种子重放。绘景测试遍历 8 个种子下的 560 景，每景连续检查 320 帧，验证桥脚与两岸的连接、瀑布与水面的衔接、印章位置、回到首帧时的底色及动画缓存用量。模拟闪存覆盖 272 个写入中断点、跨扇区轮换和损坏回退。实机仍需验证冷启动、旋钮方向、键灯、屏幕、USB 重连和四声部实时负载，尤其是每 128 帧约 2.90 ms 的音频期限。

@@ -15,6 +15,8 @@ def git(*args):
 revision = git('rev-parse', 'HEAD')
 if git('status', '--porcelain', '--untracked-files=no', '--', 'src'):
     raise SystemExit('Modified SiZhu source tree')
+subprocess.run([sys.executable, 'tools/sizhu_engine.py'], cwd=src, check=True)
+subprocess.run([sys.executable, 'sizhu-engine/tools/check.py', '--felucca', '.'], cwd=src, check=True)
 subprocess.run([sys.executable, 'tools/build.py', '--headers-only'], cwd=src, check=True)
 files = {p for p in git('ls-files', 'src').splitlines()
          if not p.startswith(('src/rfm1/', 'src/assets/fonts/', 'src/tests/'))}

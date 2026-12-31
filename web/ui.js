@@ -734,7 +734,7 @@ $('#guide').onclick=()=>modal(L('演奏指南','Playing guide'),zh?
  '<p><b>Play along</b> opens the keyboard. In Answer, play at least two notes while playing, even during a loop. Pause for a beat to hear an answer. You can also type A S D F G H J K L and semicolon. Choose Keep my phrase before regenerating to keep your notes. Forget clears them. Free play reserves the live instrument for you. In Solo this leaves the entire part to you.</p>'+
  '<p><b>Loop phrase</b> repeats the backing while you play and receive replies. Save stores a piece or a Flow starting point in this browser. The arrow opens Favorites. Previous version steps back through ten versions. Click the seed to enter a code or share the current settings.</p>')
 $('#credits').onclick=()=>modal(L('流觞 · 许可','Liushang · Licenses'),
- '<p>Liushang · AGPL-3.0-only<br>SiZhu / Felucca · GPL-3.0-only<br>Felucca Engines · MIT<br><a href="https://lame.sourceforge.net/" target="_blank" rel="noopener">LAME</a> / lamejs 1.2.1 · LGPL v3<br>Inter Tight / Ma Shan Zheng · SIL OFL 1.1</p>'+
+ '<p>Liushang and SiZhu engine · AGPL-3.0-only<br>Felucca · GPL-3.0-only<br>Felucca Engines · MIT<br><a href="https://lame.sourceforge.net/" target="_blank" rel="noopener">LAME</a> / lamejs 1.2.1 · LGPL v3<br>Inter Tight / Ma Shan Zheng · SIL OFL 1.1</p>'+
  '<p>'+L('本程序不提供任何担保。','This program comes without any warranty.')+'</p>'+
  '<p><a href="Liushang-source.zip" download>'+L('下载对应源码与许可','Download corresponding source and licenses')+'</a></p>')
 VERSIONSHERE

@@ -14,7 +14,7 @@ Open Liushang.html in a current desktop browser. Press Play or Space. The single
 - Download MP3 under More or next to a saved piece. Export renders the score with current ambience, excluding interactive input, loop and master volume. The browser encodes stereo 44.1 kHz MP3 at 192 kbps in a worker. If unavailable, it exports 16-bit stereo WAV. The filename includes the title and seed.
 - No account, telemetry, network calls, hardware connection or firmware update required. This is a browser experiment. It does not import or write SZP1.
 
-引擎版本为 SiZhu 主分支 bccd19e。沿用稳定的乐器编号与音区设置，本次同步了京胡同音换弓的处理。
+Web 版、模拟器和固件均通过 SiZhu bc94fc4 接入[丝竹引擎的 Felucca 适配器](https://github.com/du-song/sizhu-engine/tree/08fcc3f931cb8c12c30914887cde8e24109718de/adapters/felucca)，保留全部 54 种音色的永久编号与音区设置。
 
 ## 整曲与配器 · Piece and Groups
 
@@ -77,7 +77,7 @@ Open Liushang.html in a current desktop browser. Press Play or Space. The single
 
 **低音热瓦普**　「长吟」第二席以疏拨衬托长音。「击节」第二席用切分回应鼓点，句子换了仍延续原来的拍子。[试听《秋塞吟》四重奏](https://liushang-sizhu.netlify.app/#rawap)，112 BPM。切到二重可单听琵琶与低音热瓦普。
 
-### 音色覆盖 · SiZhu bccd19e
+### 音色覆盖 · SiZhu bc94fc4
 
 对照 SiZhu 的预设表和流觞的乐器菜单，54 个预设中有 26 个可以直接选用。跨声部出现的音色只计一次。以下 28 个预设暂未在流觞提供选项。
 
@@ -157,4 +157,4 @@ After running `python3 tools/prepare.py`, from the web directory with Bash, Zig 
 
 Only Python is needed to repack after UI changes once sz.wasm has been built. The test runs two minutes of DSP for each ensemble and checks section coverage, event bounds, loop and release. The browser depends on standard Web Audio with a 44.1 kHz context.
 
-The original Liushang code uses AGPL-3.0-only. See upstream/src/LICENSE, LICENSING.md, CREDITS.md and LICENSES for the GPL, credits and component terms. Keep the corresponding source archive with the app. See [third-party notices](../vendor/README.md).
+Liushang, the SiZhu engine and its adapter use AGPL-3.0-only. Felucca retains GPL-3.0-only. See upstream/src/LICENSE, LICENSING.md, CREDITS.md and LICENSES for the GPL, credits and component terms. Keep the corresponding source archive with the app. See [third-party notices](../vendor/README.md).

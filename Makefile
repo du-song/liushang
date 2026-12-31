@@ -14,6 +14,8 @@ sim: web
 	bash tools/sim.sh
 
 test: sim
+	python3 upstream/src/tools/sizhu_engine.py
+	python3 upstream/src/sizhu-engine/tools/check.py --felucca upstream/src
 	python3 tools/voices_test.py
 	$(CC) -std=c99 -O2 -Wall -Wextra -Werror tools/scenery_test.c -o .build/scenery-test
 	.build/scenery-test
