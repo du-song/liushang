@@ -14,7 +14,7 @@ assert.match(guide,/GLO.+守意、疏密、变化、技法/)
 assert.match(guide,/HOME.+全画.+速查.+长按切换中英文/)
 assert(guide.includes('拂弦')&&guide.includes('静音')&&guide.includes('恢复合奏'))
 const firmware=fs.readFileSync('dist/liushang-ls09.fwsc')
-const ls='FM-1_76830009', sz='FM-1_89640053', loader='ota-FM-1_900'
+const ls='FM-1_6489009', sz='FM-1_89640053', loader='ota-FM-1_900'
 function rig(identity=sz,after=ls,languages=['zh-CN'],storage){
  const items={},el=id=>items[id]??={click(){this.clicked=true},setAttribute(k,v){this[k]=v}}
  const input={name:'Felucca',state:'connected',async open(){}},output={...input}
@@ -109,7 +109,7 @@ async function main(){
  assert.equal(en.upgrades,0);assert(en.el('go').disabled)
  await en.confirm()
  assert.equal(en.upgrades,2)
- assert.match(en.el('state').textContent,/verified FM-1_76830009/)
+ assert.match(en.el('state').textContent,/verified FM-1_6489009/)
  const auto=rig(ls,ls,['zh-Hant-HK','en'])
  await auto.go();auto.el('lang').onclick()
  assert.equal(auto.el('go').textContent,'Reinstall Liushang LS09')
@@ -133,17 +133,7 @@ async function main(){
  await d.confirm()
  assert.equal(d.upgrades,2)
  assert.equal(d.reads,5)
- assert.match(d.el('state').textContent,/已回读 FM-1_76830009/)
- for(const version of ['FM-1_76830001','FM-1_76830002','FM-1_76830003','FM-1_76830004','FM-1_76830005','FM-1_76830006','FM-1_76830007','FM-1_76830008']){
-  const prior=rig(version)
-  await prior.go()
-  assert.equal(prior.upgrades,0)
-  assert.match(prior.el('note').textContent,/收藏/)
-  assert.ok(prior.el('go').disabled)
-  await prior.confirm()
-  assert.equal(prior.upgrades,2)
-  assert.match(prior.el('state').textContent,/已回读 FM-1_76830009/)
- }
+ assert.match(d.el('state').textContent,/已回读 FM-1_6489009/)
  const badReturn=rig(ls)
  await badReturn.choose(Buffer.alloc(15))
  assert.match(badReturn.el('state').textContent,/请选择官方发布/)
@@ -176,7 +166,7 @@ async function main(){
  assert(same.el('go').disabled&&!same.el('ack').checked&&!same.upgrades)
  await same.confirm()
  assert.equal(same.upgrades,2);assert.equal(same.reads,5)
- assert.match(same.el('state').textContent,/已回读 FM-1_76830009/)
+ assert.match(same.el('state').textContent,/已回读 FM-1_6489009/)
  const unchecked=rig(ls);await unchecked.go();await unchecked.go()
  assert.match(unchecked.el('state').textContent,/核对备份/)
  if(process.env.SZ53_PACKAGE){

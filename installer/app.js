@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 const $=id=>document.getElementById(id)
-const lsTarget={title:['流觞 LS09','Liushang LS09'],product:'FM-1_76830009',hash:lsHash,bytes:lsBytes}
+const lsTarget={title:['流觞 LS09','Liushang LS09'],product:'FM-1_6489009',hash:lsHash,bytes:lsBytes}
 const szTarget={title:['丝竹 SZ53','SiZhu SZ53'],product:'FM-1_89640053',
   hash:'955fab53c96aebdb68875cd58f10104a0ad4841653a897a33f4057135e43b68f'}
 let target=lsTarget, stage='connect', device, access, busy=false, writing=false
@@ -100,8 +100,8 @@ async function connect(){
     reset()
     return
   }
-  const liushang=identity===lsTarget.product||['FM-1_76830001','FM-1_76830002','FM-1_76830003','FM-1_76830004','FM-1_76830005','FM-1_76830006','FM-1_76830007','FM-1_76830008'].includes(identity)
-  check(target===lsTarget||loader||liushang,['仅可从流觞 LS01 至 LS09 切回丝竹 SZ53。', 'Only Liushang LS01 through LS09 can switch back to SiZhu SZ53 here.'])
+  const liushang=identity===lsTarget.product
+  check(target===lsTarget||loader||liushang,['仅可从流觞 LS09 切回丝竹 SZ53。', 'Only LiuShang LS09 can switch back to SiZhu SZ53 here.'])
   say(target.title.map(title=>identity+' → '+title))
   if(loader)ready(['我确认上次中断时写入的是同一个'+target.title[0]+'固件包。','I confirm this is the same '+target.title[1]+' package used for the interrupted update.'])
   else if(liushang)ready(['我已记录需要保留的流觞版本。切换后可能无法读取原收藏。', 'I have recorded the takes I need. Saved takes may be unreadable after switching.'])

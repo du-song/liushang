@@ -63,6 +63,9 @@ jobs:
           path: |
             publish/
             simulator.wasm
+            dist/SHA256SUMS
+            dist/Liushang-source.zip
+            dist/Liushang-FM1.html
           if-no-files-found: error
           retention-days: 7
           overwrite: true
