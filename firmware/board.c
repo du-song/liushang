@@ -32,6 +32,7 @@ static void ls_patch(int t,int z,int pan){
     if(z!=52&&z!=53&&z!=27&&z!=29&&z!=42)track->p[P_E5]=0;
 }
 #include "river.c"
+#include "receive.h"
 #define INK_STORAGE cv_px
 static volatile uint32_t ls_activity;
 #include "screen.c"
@@ -70,6 +71,7 @@ static void ls_audio(uint32_t n){
         ls_open_pending=0;
         if(!fm1_in.buttons&&!fm1_in.notes&&!usb.ota_req&&!usb.uboot_req)ls_opening_start();
     }
+    if(ls_received){ls_play_received();ls_activity=fm1_ms;}
     static int32_t last_master;
     int32_t delta=master_knob-last_master;
     if(delta>256||delta< -256){last_master=master_knob;ls_activity=fm1_ms;ls_wake();}
@@ -87,7 +89,9 @@ static void ls_audio(uint32_t n){
         }
     }
     for(int i=0;i<7;i++)if(ls_steps[i]){
-        int steps=ls_steps[i];ls_steps[i]=0;ls_turn(i,steps);
+        int steps=ls_steps[i];ls_steps[i]=0;
+        if(i==2&&ls.v.page!=L_BOOK)ls_temporary=0;
+        ls_turn(i,steps);
     }
     uint32_t notes=fm1_in.notes,changed=notes^ls_notes;
     ls_notes=notes;
@@ -133,7 +137,8 @@ static void ls_frame(void){
     view=ls.v;
     choice=*ls_choice();
     int brushing=ls.cascade;
-    if(view.revision!=ls_handled&&view.revision!=reported)ls_copy_book(&pending);
+    if(view.revision!=ls_handled&&view.revision!=reported){ls_copy_book(&pending);ls_temporary=0;}
+    int preview=ls_temporary;
     fm1__unlock(irq);
     opening=!!view.opening;
     if(!ui.uboot&&!ls_updating&&!usb.ota_req){
@@ -153,7 +158,7 @@ static void ls_frame(void){
                 fm1__unlock(irq);
             }
         }
-        ls_remember(mode,view.now.seed,quiet,fm1_ms);
+        if(!preview)ls_remember(mode,view.now.seed,quiet,fm1_ms);
     }
     uint8_t leds[FM1_NCOL]={0};
     uint32_t buttons=ls_buttons(&view),keys=ls_lamps(&view);

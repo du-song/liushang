@@ -12,6 +12,7 @@ static void ota_frame_done(void){size=0;}
 static void ota_service(void){ota++;ota_frame_done();}
 static void ed_begin(uint32_t cmd){ed_n=0;ed_b(cmd);}
 static void ed_send(void){assert(!size&&!locked&&!ls_restoring);}
+#include "../firmware/receive.h"
 #include "../firmware/collection.c"
 
 static void send(uint8_t cmd,int rc){
@@ -59,6 +60,17 @@ int main(void){
     restore(&broken,crc,4,0);snapshot(&all);
     ls_scan();assert(ls_store.last.mode==mode&&ls_store.last.seed==123);
     assert(!memcmp(&all,&ls_store.book,sizeof all));
+    for(int test=0;test<3;test++){
+        ed_n=0;ed_b(1);ed_bk_u32(st_crc32(&all.slot[4],22));
+        ed_bk_pack(all.slot[4].bytes,22);
+        if(!test)ed_out[12]^=2;
+        ls.v.play=test==1;
+        send(112,test==0?2:test==1?3:0);assert(ls_received==(test==2));
+    }
+    int before=writes;
+    ls_play_received();assert(ls.v.play&&ls.v.bar==0&&ls_temporary&&!ls_received);
+    assert(ls.v.now.seed==0xff000005u&&ls.v.playback==LS_NEXT_TITLE&&ls.v.english);
+    snapshot(&all);assert(writes==before);
     size=4;frame[3]=1;ls_usb_service();assert(ota==1);
     puts("USB collection: 8 slots, stale/corrupt data, transport, preferences and power loss OK");
 }

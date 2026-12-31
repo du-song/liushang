@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 // USB MIDI, FL namespace. Only the eight portable slots and occupancy mask
 // cross this boundary. No raw flash addresses or device preferences.
-enum { LS_BOOK_GET=110, LS_BOOK_PUT=111, LS_BOOK_VERSION=1 };
+enum { LS_BOOK_GET=110, LS_BOOK_PUT=111, LS_AUDITION=112, LS_BOOK_VERSION=1 };
 static uint32_t ls_handled;
 static int ls_book_request(uint32_t cmd,const uint8_t *p,uint32_t n,LS_Book *out){
     if(!n||p[0]!=LS_BOOK_VERSION)return 1;
@@ -25,7 +25,7 @@ static int ls_book_request(uint32_t cmd,const uint8_t *p,uint32_t n,LS_Book *out
     // No SPI or parsing with interrupts masked. Freeze only the stopped
     // player for the duration of the verified journal append.
     irq=fm1__lock();
-    if(ls.v.play||ls.v.opening||ls.v.whites||ls.v.saveTime||ls.v.confirm||
+    if(ls_received||ls.v.play||ls.v.opening||ls.v.whites||ls.v.saveTime||ls.v.confirm||
        ls.cascade||ls.recTime||ls.v.revision!=ls_handled||ls_updating||
        usb.ota_req||usb.uboot_req||ui.uboot||fm1_in.buttons||fm1_in.notes){
         fm1__unlock(irq);
@@ -45,24 +45,43 @@ static int ls_book_request(uint32_t cmd,const uint8_t *p,uint32_t n,LS_Book *out
     fm1__unlock(irq);
     return ok?0:4;
 }
+static int ls_audition(const uint8_t *p,uint32_t n,uint32_t *crc){
+    LS_Slot slot;
+    LS_Take take;
+    if(n!=32||p[0]!=1||p[5]>15)return 1;
+    if(ed_unpack7(p+6,n-6,slot.bytes,sizeof slot)!=sizeof slot||
+       ed_bk_r32(p+1)!=st_crc32(&slot,sizeof slot)||!ls_read_slot(&take,&slot))return 2;
+    uint32_t irq=fm1__lock();
+    if(ls_received||ls.v.play||ls.v.opening||ls.v.saveTime||ls.v.confirm||ls.recTime||
+       ls.v.revision!=ls_handled||ls_updating||usb.ota_req||usb.uboot_req||ui.uboot||
+       fm1_in.buttons||fm1_in.notes){
+        fm1__unlock(irq);
+        return 3;
+    }
+    ls_incoming=take;ls_received=1;
+    fm1__unlock(irq);
+    *crc=ed_bk_r32(p+1);
+    return 0;
+}
 static void ls_usb_service(void){
     const uint8_t *p;
     uint32_t n;
     if(!ota_frame_get(&p,&n))return;
     if(n<4||p[0]!=ED_HDR0||p[1]!=ED_HDR1||p[2]!=ED_HDR2||
-       (p[3]!=LS_BOOK_GET&&p[3]!=LS_BOOK_PUT)){
+       (p[3]!=LS_BOOK_GET&&p[3]!=LS_BOOK_PUT&&p[3]!=LS_AUDITION)){
         ota_service();
         return;
     }
     uint32_t cmd=p[3];
     LS_Book out;
-    int rc=ls_book_request(cmd,p+4,n-4,&out);
+    uint32_t crc=0;
+    int rc=cmd==LS_AUDITION?ls_audition(p+4,n-4,&crc):ls_book_request(cmd,p+4,n-4,&out);
     ota_frame_done();
     ed_begin(cmd);
     ed_b(LS_BOOK_VERSION);
     ed_b(rc);
     if(!rc){
-        ed_bk_u32(st_crc32(&out,sizeof out));
+        ed_bk_u32(cmd==LS_AUDITION?crc:st_crc32(&out,sizeof out));
         if(cmd==LS_BOOK_GET)ed_bk_pack((const uint8_t *)&out,sizeof out);
     }
     ed_send();
