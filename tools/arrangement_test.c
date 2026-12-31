@@ -295,7 +295,88 @@ static void current_slots(void){
     }
 }
 
+// Compare the melody as heard with the same attacks reached by a direct
+// jump. No dependence on a previous title, a previous performance or REC.
+typedef struct {
+    uint8_t n,length,lead,op,key[18],time[18],velocity[18],release[18];
+} Played;
+static Played collect(void){
+    Played p={.n=ls.line.count,.length=ls.line.length,.lead=ls.v.lead,.op=ls_reading.response};
+    for(int j=0;j<p.n;j++){
+        LS_Note e=ls_reading.notes[j];
+        p.key[j]=ls_pitch(j);p.time[j]=e.a;p.velocity[j]=e.velocity;p.release[j]=e.b;
+        assert(e.a<e.b&&e.b<=p.length);
+        if(j)assert(e.a>=p.release[j-1]);
+    }
+    return p;
+}
+static void phrase_memory(void){
+    int varied=0,recalls=0;
+    unsigned ops=0;
+    for(int id=0;id<14;id++){
+        for(int i=0;i<5;i++){
+            const LS_Rule *r=ls_rules[id]+i;
+            assert(r->reply-r->call>=2&&r->reply-r->call<=6);
+            assert(!ls_subject(id,r->reply)&&r->reply<29);
+            assert(!i||r[-1].reply<r->call);
+            assert(r->weight>0&&r->weight<100&&r->first!=r->second);
+        }
+        for(int prior=0;prior<id;prior++)
+            assert(memcmp(ls_rules[prior],ls_rules[id],sizeof ls_rules[id]));
+        for(int pal=0;pal<3;pal++){
+            unsigned seed=0x534f4e47u;
+            for(int trial=0;trial<24;trial++){
+                Played music[30]={0};
+                begin(id,pal,seed);
+                if(trial==0)ls.v.now.knob[2]=0;
+                if(trial==1)ls.v.now.knob[2]=100;
+                if(trial==2)ls.v.now.knob[0]=0;
+                if(trial==3)ls.v.now.knob[0]=35;
+                if(trial==4)ls.v.now.knob[0]=100;
+                LS_Take take=ls.v.now;
+                int count=0,expected=0;
+                while(ls.v.play){
+                    advance();
+                    if(!ls.v.play||ls.v.step)continue;
+                    int b=ls.v.bar;
+                    music[b]=collect();
+                    if(music[b].op){
+                        assert(expected==b&&ls_reading.pivot>0&&ls_reading.pivot+1<music[b].n);
+                        assert(!ls.memory.reply);
+                        assert(!ls_subject(id,b)&&b!=29);
+                        ops|=1u<<(music[b].op-1);
+                        count++;
+                    }
+                    expected=ls.memory.reply;
+                }
+                assert(!expected&&count<=5&&(!trial?!count:count>0));
+                for(int b=0;b<30;b++)if(music[b].op){
+                    begin(id,pal,seed);ls.v.now=take;ls_locate(b);
+                    assert(!ls.memory.reply);
+                    ls_start_line();Played jump=collect();
+                    assert(!memcmp(&music[b],&jump,sizeof jump));
+                    assert(ls.random==seed&&!ls.memory.reply);
+                    ls_prepare_line();Played raw=collect();
+                    assert(raw.n==jump.n&&raw.length==jump.length&&raw.lead==jump.lead);
+                    for(int j=0;j<raw.n;j++){
+                        if(!j||j+1==raw.n){
+                            assert(raw.time[j]==jump.time[j]&&raw.key[j]==jump.key[j]);
+                        }
+                        if(pal==2&&raw.time[j]%4==0)assert(raw.time[j]==jump.time[j]);
+                    }
+                    recalls++;
+                    varied+=memcmp(raw.key,jump.key,18)||memcmp(raw.time,jump.time,18);
+                }
+                seed=seed*1664525u+1013904223u;
+            }
+        }
+    }
+    assert(ops==255&&varied>recalls/2);
+    printf("Phrase memory: %d reproducible replies, %d with altered pitch or timing\n",recalls,varied);
+}
+
 int main(void){
+    phrase_memory();
     readings();current_slots();
     readable_voices();
     for(int id=0;id<14;id++)for(int p=0;p<3;p++)for(unsigned i=0;i<8;i++){

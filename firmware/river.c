@@ -27,7 +27,12 @@ typedef struct {
     uint32_t toast,opening,languageTime;
 } LS_View;
 typedef struct {
+    int8_t rise,fall,swing,stress;
+    uint8_t reply;
+} LS_Memory;
+typedef struct {
     LS_View v;
+    LS_Memory memory;
     LS_Take previous,book[LS_PLACES];
     uint8_t entering,brushForm,brushCount,brushHeld;
     uint8_t brushLow,brushSpan;
@@ -172,6 +177,7 @@ static int ls_section(int bar){
     return i;
 }
 static void ls_locate(int bar){
+    ls.memory.reply=0;
     ls.v.bar=bar; ls.v.chapter=ls_section(bar);
     ls.loaded=0; ls.v.step=ls.v.done=0; ls.v.length=1;
     ls.clock=0; ls.interval=0;
@@ -195,14 +201,31 @@ static void ls_regen(void){
 }
 #include "form.h"
 #include "arrangement.h"
+// Evaluate a lead attack without side effects, also used on direct seeks.
+static int ls_pitch(int j){
+    LS_View *v=&ls.v;
+    const LS_Take *c=&v->now;
+    const LS_Reading *d=&ls_reading;
+    if(d->pivot){
+        if(j==d->pivot)return ls_fit(d->pitch,c->patch[v->lead]);
+        if(j==d->pivot+1&&d->tail)return ls_fit(d->tail,c->patch[v->lead]);
+    }
+    const LS_Note *e=ls_phrase_notes()+j;
+    int k=e->key,i=e->a,b=v->bar,role=ls_roll(i,7);
+    int strike=c->knob[0]&&c->id==10&&ls_double_strike(b)&&j<2;
+    int inner=!ls_subject(c->id,b)&&!strike&&j&&j+1<ls.line.count;
+    if(inner&&b<29&&role<c->knob[2]*(120-c->knob[0])/100)
+        k=ls_move(k,(ls_roll(i,8)>49?1:-1)*(b==21?2:1));
+    int delta=ls_line_transpose(b);
+    if(delta)k=ls_move(k,delta);
+    if(!j&&d->linked)k=d->previous;
+    if(inner&&d->lift&&b>=18&&b<23&&role>=65)k=ls_move(k,d->lift);
+    return ls_fit(k,c->patch[v->lead]);
+}
+#include "phrase_memory.h"
 static void ls_start_line(void){
     LS_View *v=&ls.v;
-    int source=ls_source(v->bar),id=source/3,bank=source%3;
-    ls.line=ls_lines[source*30+v->bar];
-    ls_contour();
-    ls_phrase_rhythm();
-    ls_link(id);
-    v->lead=ls_chair(id,bank,ls.line.lead);
+    ls_develop();
     v->step=0; v->length=ls.line.length;
     ls.idx=0; ls.last=ls_phrase_notes()[0].key; ls.loaded=1;
     ls_articulation();
@@ -216,22 +239,11 @@ static void ls_phrase_step(void){
     LS_Reading *d=&ls_reading;
     energy=ls_bound(energy+d->shade*2/3,4,115);
     int density=(c->knob[1]*energy)/68;
-    int isQuote=ls_subject(c->id,b);
     if(ls.idx<ls.line.count){
         const LS_Note *e=ls_phrase_notes()+ls.idx;
         if(e->a==i){
-            int k=e->key,len=e->b-i;
-            int role=ls_roll(i,7);
-            int strike=c->knob[0]&&c->id==10&&ls_double_strike(b)&&ls.idx<2;
-            if(!strike && !isQuote && b<29 && ls.idx && ls.idx+1<ls.line.count &&
-               role<c->knob[2]*(120-c->knob[0])/100)
-                k=ls_move(k,(ls_roll(i,8)>49?1:-1)*(b==21?2:1));
-            if(!isQuote && b>8 && b<23 && ls_roll(0,59)<c->knob[2]/2)
-                k=ls_move(k,(ls_roll(0,35)%3)-1);
-            if(!ls.idx&&d->linked)k=d->previous;
-            if(!isQuote&&!strike&&ls.idx&&ls.idx+1<ls.line.count&&d->lift&&
-               (b>=18&&b<23)&&role>=65)k=ls_move(k,d->lift);
-            ls.last=k=ls_fit(k,c->patch[lead]);
+            int len=e->b-i,k=ls_pitch(ls.idx);
+            ls.last=k;
             int velocity=e->velocity+ls_roll(i,9)%9-4;
             int gesture=c->knob[3]&&ls_roll(1,4)<c->knob[3]+15+d->ornament;
             int lean=ls.idx+1==ls.line.count?-5:ls.idx==0?4:0;

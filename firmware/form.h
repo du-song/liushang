@@ -8,6 +8,7 @@ typedef struct {
     LS_Note notes[18]; // upper bound checked when baking the score
     uint8_t arc,mood,group,span,role,linked,previous;
     int8_t shade,ornament,lift;
+    uint8_t pivot,pitch,tail,response;
 } LS_Reading;
 static LS_Reading ls_reading;
 
