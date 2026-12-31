@@ -19,7 +19,6 @@
 #include <assert.h>
 #define LS_MIAUI
 #include "../sim/entry.c"
-#include "pad.h"
 
 typedef struct { uint32_t mode, seed; LS_Book book; } Profile;
 static int storage_error;
@@ -33,7 +32,7 @@ static void resume_profile(void){
         fclose(f);
     }else storage_error=errno!=ENOENT;
     if(!f||storage_error){
-        p.mode=ls_mode(0,ls_default[0],LS_ROAM,0);
+        p.mode=ls_mode(0,ls_default[0],LS_ROAM,1);
         p.seed=(uint32_t)time(NULL);
     }
     boot(p.seed,p.mode);
@@ -50,7 +49,11 @@ static void save_profile(void){
     if(fclose(f)||!ok||rename("profile.tmp","profile.bin"))storage_error=1;
     saved_revision=ls.v.revision;
 }
+#include "pad.h"
 #include "panel.h"
+#if defined(MIAUI_TEST) || defined(VARIANT_TEST)
+#include "language-test.h"
+#endif
 
 static void lost_focus(void){
 #if defined(PORTMASTER) || defined(ONION) || defined(GARLIC2)

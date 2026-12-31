@@ -85,7 +85,10 @@ static void pad_action(int id,int down,uint32_t now){
             if(row==0)tap(L_SEQ);
             if(row==1)tap(L_ENV);
             if(row==2)tap(L_SCL);
-            if(row==3)ls.v.english^=1;
+            if(row==3){
+                ls.v.english^=1;
+                save_profile();
+            }
             if(row==4){previous_view=view;tap(L_ARP);view=SHARE;}
             if(row==5)quitting=1;
         }

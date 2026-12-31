@@ -37,7 +37,7 @@ package('liushang.zip', {
     'LiuShang.sh': ('miaui/portmaster/LiuShang.sh', 0o755, 0),
     'liushang/port.json': ('miaui/portmaster/port.json', 0o644, 0),
     'liushang/gameinfo.xml': ('miaui/portmaster/gameinfo.xml', 0o644, 0),
-    'liushang/screenshot.png': ('dist/LiuShang-MiaUI.png', 0o644, 0),
+    'liushang/screenshot.png': ('dist/LiuShang-MiaUI-en.png', 0o644, 0),
     **{'liushang/liushang.'+arch: ('.build/liushang.'+arch, 0o755, machine)
        for arch, machine in [('armhf',40),('aarch64',183),('x86_64',62)]},
     **docs('liushang/')

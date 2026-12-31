@@ -18,11 +18,12 @@ int main(void){
     SDL_AudioSpec spec={.freq=FS,.format=AUDIO_S16SYS,.channels=2,.samples=512};
     SDL_AudioDeviceID audio=SDL_OpenAudioDevice(NULL,0,&spec,NULL,0);
     assert(audio);
+    test_language();
     boot(12345,ls_mode(0,0,LS_ROAM,0));
     capture("listen.bmp");
     press(MENU);press(DOWN);press(DOWN);press(DOWN);press(A);press(B);
     assert(view==LISTEN&&ls.v.english);
-    save_profile();ls.v.english=0;resume_profile();assert(ls.v.english);
+    ls.v.english=0;resume_profile();assert(ls.v.english);
     capture("listen-en.bmp");
     press(A);assert(ls.v.play);
     assert(refill(audio)==0&&SDL_GetQueuedAudioSize(audio)>0);
@@ -72,7 +73,8 @@ int main(void){
     button(MENU,1,0);press(VOL_UP);button(MENU,0,1);assert(view==LISTEN);
     press(MENU);press(UP);press(UP);press(A);
     capture("share.bmp");assert(view==SHARE&&strlen(share_url())>32);
-    press(B);press(DOWN);capture("exit-en.bmp");press(A);assert(quitting);
+    press(START);assert(view==OPTIONS&&ls.v.english);
+    press(DOWN);capture("exit-en.bmp");press(A);assert(quitting);
     quitting=0;e.type=SDL_QUIT;assert(SDL_PushEvent(&e)==1);
     sleep_until_power(audio,NULL);assert(quitting);
     light=fopen(BACKLIGHT,"r");assert(light&&fgetc(light)=='0');fclose(light);

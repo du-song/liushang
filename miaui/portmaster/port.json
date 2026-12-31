@@ -6,7 +6,7 @@
   "attr": {
     "title": "LiuShang",
     "desc": "An interactive Chinese instrumental ensemble with 16 themes and live keys.",
-    "inst": "Hold Select for the menu. Choose English on row four.",
+    "inst": "Hold Select for the menu. Press A on row four to switch between English and Chinese. Your choice is saved immediately.",
     "genres": ["rhythm"],
     "porter": ["du-song"],
     "image": {},

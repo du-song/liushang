@@ -3,7 +3,8 @@
 #error Cross-target tests need assertions
 #endif
 int main(void){
-    boot(12345,ls_mode(0,0,LS_ROAM,0));
+    test_language();
+    boot(12345,ls_mode(0,0,LS_ROAM,1));
 #ifdef GARLIC
     struct fb_var_screeninfo v={.xres=640,.yres=480,.yoffset=960,.bits_per_pixel=16,
         .red.offset=11,.green.offset=5};
