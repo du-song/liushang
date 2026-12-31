@@ -10,19 +10,21 @@ LiuShang is improvisation firmware for the M-VAVE FM-1. It shares the [SiZhu Sou
 
 ![《曲水流觞》面板与《梅花三弄》《平沙落雁》《广陵散》的全屏画面](docs/screens.png)
 
-开机时朱印先亮，山水随一声拂弦淡入。随时按 **PLAY** 从引子开始。首次开机选中《曲水流觞》，默认主题漫游。下次恢复选曲、织体、播放方式和种子。按 **SEQ** 切换主题漫游、下一主题和单曲循环。播放方式只保存在本机，读取收藏或扫码时沿用本机的选择。
+开机时朱印先亮，山水随一声拂弦淡入。随时按 **PLAY** 从引子开始。首次开机为英文界面，选中《曲水流觞》，默认主题漫游。下次恢复选曲、织体、播放方式和种子。按 **SEQ** 切换主题漫游、下一主题和单曲循环。播放方式只保存在本机，读取收藏或扫码时沿用本机的选择。
 
 - 转动 **PRESETS** 换曲，短按 **REC** 重新演绎，长按回到上一版。
 - **EDIT** 按一次调音量，再按换乐器。转 **K1–K4** 调整高亮行。按 **GLO** 回到编曲控制。
 - 按 **LFO** 换环境音。按 **FX** 后用 **K1–K4** 调混响、大小、回声和泛音，长按 **FX** 恢复推荐。收藏和二维码会记住调整。
 - 按 **HOME** 回到全画，在全画中再按查看一屏速查。长按 **HOME** 0.7 秒切换中英文。模拟器也可长按 **Esc**。
-  Hold **HOME** for 0.7 seconds to switch to English. In the simulator, hold **Esc**.
+  English is the default. Hold **HOME** for 0.7 seconds to switch between English and Chinese. In the simulator, hold **Esc**.
 - 点左边五颗黑键选段，下一句转入。最右黑键轻点拂弦，按住延展。
 - 用白键弹两三个音，松手一拍听回应。电脑上也能用 **A S D F**。
 - 按 **SAVE** 打开八个槽位，用 **OCT − / +** 选择，再短按存入，长按读取。关机后保留。
 - 按 **ARP** 显示当前演绎或所选收藏的二维码，再按返回。扫码后点播放，从引子听起。
 
-[下载 FM-1 安装页](https://sizhu.org/fm1-liushang/Liushang-Install.bin)　用桌面 Chrome 或 Edge 打开，先备份重要演绎，再安装。如果设备已安装相同的固件，可选「重新安装」。**开发版，尚未实机验证。**
+[下载 FM-1 安装页](https://sizhu.org/fm1-liushang/Liushang-Install.bin)　用桌面 Chrome 或 Edge 打开，先备份重要演绎，再安装。如果设备已安装相同的固件，可选「重新安装」。
+
+LS10 已在 M-VAVE FM-1 实机上与丝竹 SZ53、原厂 V15 分别往返刷写，每次重启后均核对了 USB 标识。切换前请备份工程、设置、采样和收藏。
 
 停止设备播放，调低音量。在[演绎页](https://sizhu.org/#listen)选择「发送到设备」，可让 FM-1 从引子演奏当前这一版。发送不会写入收藏，想保留时请用 SAVE 选位保存。
 

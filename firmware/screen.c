@@ -253,7 +253,7 @@ static void ls_help(int en){
         {"上一版","恢复","Previous","Reset"},
         {"存入","环境音","Save","Ambience"},
         {"读取","应答","Load","Reply"},
-        {"二维码","ENG","QR code","中"}
+        {"二维码","ENG","QR code","中文"}
     };
     _Static_assert(sizeof buttons/sizeof *buttons==sizeof names/sizeof *names,"guide");
     const uint16_t ink=0x0925,light=0xffdb,key=0xf569,rule=0x334b;

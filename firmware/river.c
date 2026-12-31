@@ -871,7 +871,7 @@ static void ls_copy_book(LS_Book *book){
 static void ls_init(uint32_t seed,uint32_t mode){
     static const LS_Player blank;ls=blank;ls_art_visible=0;
     ls.random=seed;ls.v.now.seed=seed;ls.v.now.answer=1;
-    if(!ls_valid_mode(mode))mode=ls_mode(0,ls_default[0],LS_ROAM,0);
+    if(!ls_valid_mode(mode))mode=ls_mode(0,ls_default[0],LS_ROAM,1);
     ls.v.english=!!(mode&LS_ENGLISH);
     ls.v.playback=ls_playback(mode);
     ls_defaults(mode&15,(mode>>4)&3);

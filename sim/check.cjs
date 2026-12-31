@@ -10,7 +10,8 @@ const s=panel(),{input,status:S,advance}=s
 const button=b=>{input(1,b,1);input(1,b,0)}
 const turn=(id,n)=>input(0,id,n),pad=k=>{input(2,k,1);input(2,k,0)}
 assert.equal(S(2),0);assert.equal(S(12),0);assert(S(0)&512);assert(!(S(0)&1024))
-assert.equal(panel(123,0x4c53013f).status(2),0)
+assert.equal(S(20),0x4c530340) // First boot: English, roaming, first theme.
+assert.equal(panel(123,0x4c53013f).status(20),S(20)) // Invalid saved mode.
 const previous=panel(0x12345678)
 previous.input(0,2,10);previous.input(0,1,-1);previous.input(1,9,1);previous.input(1,9,0);previous.input(1,9,1)
 for(const seed of [0,0xffffffff,previous.status(4)]){
@@ -207,6 +208,10 @@ console.log('White keys: A D2 / H D3, 3360 pitch and lamp pairs, stacked release
 const home=(c,n=30870)=>{
  c.input(1,6,1);c.advance(n);c.input(1,6,0)
 }
+const firstBoot=panel()
+home(firstBoot)
+assert.equal(firstBoot.status(20),0x4c530140)
+assert.equal(panel(firstBoot.status(4),firstBoot.status(20)).status(20),0x4c530140)
 const lang=panel(0xffffffff,0x4c530168)
 const zhMain=lcd(lang)
 lang.input(1,6,1);lang.advance(30869)
@@ -255,7 +260,7 @@ assert.equal(fading.status(38),1)
 fading.input(1,6,1)
 for(let i=0;i<6;i++){fading.advance(4410);lcd(fading);assert.equal(fading.status(38),1)}
 fading.advance(4410);fading.input(1,6,0)
-assert.equal(fading.status(9),4);assert(fading.status(20)&512)
+assert.equal(fading.status(9),4);assert.equal(fading.status(20)&512,0)
 tap(fading,6);assert.equal(fading.status(9),5)
 // The same seed, including a queued title change, must sound identical.
 const pair=[panel(1580),panel(1580)]
@@ -383,7 +388,7 @@ for(let i=0;i<4;i++){
  }
 }
 const voice=panel(352),stock=patches(voice)
-choose(voice,0,1);assert.equal(partNames(voice)[0],'古琴')
+choose(voice,0,1);assert.equal(partNames(voice)[0],'Guqin')
 voice.advance(3000);assert(!voice.status(34))
 choose(voice,1,1);voice.advance(3600)
 assert(!voice.status(34)&&!voice.status(35))
