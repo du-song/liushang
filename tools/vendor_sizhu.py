@@ -18,7 +18,11 @@ if git('status', '--porcelain', '--untracked-files=no', '--', 'src'):
 subprocess.run([sys.executable, 'tools/sizhu_engine.py'], cwd=src, check=True)
 subprocess.run([sys.executable, 'sizhu-engine/tools/check.py', '--felucca', '.'], cwd=src, check=True)
 subprocess.run([sys.executable, 'tools/build.py', '--headers-only'], cwd=src, check=True)
-files = {p for p in git('ls-files', 'src').splitlines()
+# The submodule supplies the engine, its registry and the generated adapter.
+sys.path.insert(0, str(src/'tools'))
+import sizhu_engine
+excluded = {'src/sizhu-engine', *('src/'+f for f in sizhu_engine.FILES)}
+files = {p for p in git('ls-files', 'src').splitlines() if p not in excluded
          if not p.startswith(('src/rfm1/', 'src/assets/fonts/', 'src/tests/'))}
 files.add('src/tests/hostsim.c')
 files.update('src/build/gen/'+p for p in (

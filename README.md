@@ -1,12 +1,12 @@
 # 流觞 LiuShang
 
-流觞是为 M-VAVE FM-1 打造的即兴合奏固件。它与[丝竹固件](https://github.com/du-song/fm1-sizhu)共用[丝竹声音合成引擎](https://github.com/du-song/sizhu-engine)。当前版本的配器菜单提供 22 种音色，每个声部都可以单独换乐器。
+流觞是为 M-VAVE FM-1 打造的即兴合奏固件。它与[丝竹固件](https://github.com/du-song/fm1-sizhu)共用[丝竹声音合成引擎](https://github.com/du-song/sizhu)。当前版本的配器菜单提供 22 种音色，每个声部都可以单独换乐器。
 
 从《曲水流觞》和十三首借古曲目中选一首，让一至四件乐器即兴合奏。你弹一句，它会接着答。喜欢这一版，就按 **ARP** 显示二维码，用手机扫码后点播放。想逐音编辑四轨乐句，可以去[四轨编曲](https://sizhu.org/s)。
 
-LiuShang is improvisation firmware for the M-VAVE FM-1. It shares the [SiZhu Sound Synthesis Engine](https://github.com/du-song/sizhu-engine) with [SiZhu firmware](https://github.com/du-song/fm1-sizhu). Choose one of 14 themes and let up to four instruments improvise. The current version offers 22 instrument sounds to choose from across the four parts. Play a phrase and listen for an answer. Press **ARP** and scan the QR code to replay that take on your phone.
+LiuShang is improvisation firmware for the M-VAVE FM-1. It shares the [SiZhu Sound Synthesis Engine](https://github.com/du-song/sizhu) with [SiZhu firmware](https://github.com/du-song/fm1-sizhu). Choose one of 14 themes and let up to four instruments improvise. The current version offers 22 instrument sounds to choose from across the four parts. Play a phrase and listen for an answer. Press **ARP** and scan the QR code to replay that take on your phone.
 
-[在线即兴](https://sizhu.org/l) · [下载 FM-1 面板模拟器](https://github.com/du-song/fm1-liushang/raw/refs/heads/main/dist/Liushang-FM1.html) · [下载离线 Web 版](https://github.com/du-song/fm1-liushang/raw/refs/heads/main/dist/Liushang.html)
+[在线即兴](https://sizhu.org/l) · [下载 FM-1 面板模拟器](https://github.com/du-song/liushang-fm1/raw/refs/heads/main/dist/Liushang-FM1.html) · [下载离线 Web 版](https://github.com/du-song/liushang-fm1/raw/refs/heads/main/dist/Liushang.html)
 
 ![《曲水流觞》面板与《梅花三弄》《平沙落雁》《广陵散》的全屏画面](docs/screens.png)
 
@@ -21,8 +21,22 @@ LiuShang is improvisation firmware for the M-VAVE FM-1. It shares the [SiZhu Sou
 - 按 **SAVE** 打开八个槽位，用 **OCT − / +** 选择，再短按存入，长按读取。关机后保留。
 - 按 **ARP** 显示当前演绎或所选收藏的二维码，再按返回。扫码后点播放，从引子听起。
 
-[下载 FM-1 安装页 · LS09](https://github.com/du-song/fm1-liushang/raw/refs/heads/main/dist/Liushang-Install.html)　用桌面 Chrome 或 Edge 打开，先备份再安装。已有 LS09 可选「重新安装」。重装前请先备份重要演绎。**开发版，尚未实机验证。**
+[下载 FM-1 安装页 · LS09](https://github.com/du-song/liushang-fm1/raw/refs/heads/main/dist/Liushang-Install.html)　用桌面 Chrome 或 Edge 打开，先备份再安装。已有 LS09 可选「重新安装」。重装前请先备份重要演绎。**开发版，尚未实机验证。**
 
 安装页支持中文和英文。扫码后可直接播放这版演绎。点「打开完整播放器」进入「即兴」，可调整配器、跟弹、收藏或导出音频。
 
 [编曲与试听要点](docs/arrangement.md) · [演奏手册](docs/firmware.md) · [Web 版说明](web/README.md) · [AGPL-3.0-only](LICENSE) · [第三方许可](vendor/README.md)
+
+## 构建 Build
+
+用 Git 2.30 或更高版本递归克隆，更新后运行 `git submodule update --init --recursive`。下载的源码 ZIP 已包含引擎源码。
+
+Use Git 2.30 or newer. The source ZIP includes the engine for offline builds. On Linux, install Python 3.12 with Pillow, Node.js 24, Zig 0.13.0, a C compiler, Make and `fonts-noto-cjk`.
+
+```sh
+git clone --recurse-submodules https://github.com/du-song/liushang-fm1.git
+cd liushang-fm1
+make test
+```
+
+For `make test-install`, also set `JIELI_TOOLCHAIN` and `AC79_SDK` as described in the [firmware build guide](https://github.com/du-song/fm1-sizhu/blob/main/src/BUILDING.md#prerequisites). To refresh the host, run `python3 tools/vendor_sizhu.py ../fm1-sizhu` from a clean build, update the archive name and checksum in `tools/prepare.py`, and use the same engine commit as the host.

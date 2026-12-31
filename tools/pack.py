@@ -1,6 +1,7 @@
 # SPDX-License-Identifier: AGPL-3.0-only
 import base64
 from pathlib import Path
+import sys
 import zipfile
 from listener import bundle
 root=Path(__file__).resolve().parents[1]
@@ -21,3 +22,11 @@ with zipfile.ZipFile(root/'Liushang-source.zip','w',zipfile.ZIP_DEFLATED) as out
                 info=zipfile.ZipInfo(p.relative_to(root).as_posix())
                 info.external_attr=(0o100755 if p.suffix=='.sh' else 0o100644)<<16
                 out.writestr(info,p.read_bytes(),compress_type=zipfile.ZIP_DEFLATED)
+    # Include only the verified engine sources, never Git metadata or build output.
+    sys.path.insert(0, str(root/'upstream/src/tools'))
+    import sizhu_engine
+    for name in sorted(sizhu_engine.SOURCES):
+        path='sizhu-engine/'+name
+        info=zipfile.ZipInfo(path)
+        info.external_attr=0o100644<<16
+        out.writestr(info,(root/'upstream/src'/path).read_bytes(),compress_type=zipfile.ZIP_DEFLATED)
