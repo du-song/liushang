@@ -233,73 +233,69 @@ static void ls_mixer(const LS_View *v,const uint16_t *p){
     }
 }
 
-// One 240px page. Group transport and playing controls in two short columns.
+// A 240px quick guide. Keep each button's short and long actions adjacent.
+// The bottom two rows follow the physical keyboard from left to right.
 static void ls_help(int en){
-    static const char *const rows[][4]={
+    static const char *const zh[][4]={
         {"PLAY","播停","GLO","编曲"},
         {"PRESETS","换曲","EDIT","音量"},
-        {"SELECT","速度","再按","乐器"},
+        {"SELECT","速度","EDIT x2","乐器"},
         {"ALGO","织体","ENV","声部"},
-        {"REC","再演绎","FX","空间"},
-        {"长按REC","上一版","LFO","环境音"},
-        {"SAVE","存取","SCL","应答"},
-        {"ARP","二维码","OCT","八度"},
         {"SEQ","续播","MASTER","总音量"},
-        {"白键","跟弹","黑1-5","选段"}
+        {"REC","再演绎","FX","空间"},
+        {"长按REC","上一版","长按FX","恢复"},
+        {"SAVE","存入","LFO","环境音"},
+        {"长按SAVE","读取","SCL","应答"},
+        {"ARP","二维码","Hold HOME","ENG"}
     };
-    static const char *const guide[][4]={
+    static const char *const eng[][4]={
         {"PLAY","Play/pause","GLO","Arrange"},
-        {"PRESETS","Piece","EDIT","Volume"},
+        {"PRESETS","Piece","EDIT","Levels"},
         {"SELECT","Tempo","EDIT x2","Instrument"},
         {"ALGO","Style","ENV","Parts"},
-        {"REC","New take","FX","Space"},
-        {"Hold REC","Previous","LFO","Ambience"},
-        {"SAVE","Save/load","SCL","Reply"},
-        {"ARP","QR code","OCT","Octave"},
         {"SEQ","Mode","MASTER","Volume"},
-        {"White","Play along","Black 1-5","Section"}
+        {"REC","New take","FX","Space"},
+        {"Hold REC","Previous","Hold FX","Reset"},
+        {"SAVE","Save","LFO","Ambience"},
+        {"Hold SAVE","Load","SCL","Reply"},
+        {"ARP","QR code","Hold HOME","中"}
     };
     const uint16_t ink=0x0925,light=0xffdb,key=0xf569,rule=0x334b;
     ls_box(0,0,240,240,ink);
-    // The language hint and the quick guide use the same column stops.
-    const int left=6,action=en?61:72,right=en?126:127,label=en?180:192;
-    if(en){
-        ls_latin_text(left,5,0,"Hold FX",ls_narrow,key);
-        ls_latin_text(action,5,0,"Reset",ls_narrow,light);
-    }else{
-        ls_text(left,5,"长按FX",0,key);ls_text(action,5,"恢复",0,light);
+    for(int i=0;i<2;i++){
+        ls_box(120,5+96*i,1,87,rule);
+        ls_box(6,96+96*i,228,1,rule);
     }
-    ls_latin_text(right,5,0,"Hold HOME",ls_narrow,key);
-    if(en)ls_text(label,5,"中",0,light);
-    else ls_latin_text(label,5,0,"ENG",ls_narrow,light);
-    ls_box(8,24,224,1,rule);
-    ls_box(120,31,1,161,rule);
-    ls_box(8,196,224,1,rule);
+    const int x[]={6,en?61:71,126,en?181:191};
     for(int j=0;j<10;j++){
-        int y=30+j*18+(j==9?9:0);
+        int y=5+j*18+(j>=5?6:0);
         if(y>=ls_top+16||y+16<=ls_top)continue;
-        if(en){
-            ls_latin_text(left,y,0,guide[j][0],ls_narrow,key);
-            ls_latin_text(action,y,0,guide[j][1],ls_narrow,light);
-            ls_latin_text(right,y,0,guide[j][2],ls_narrow,key);
-            ls_latin_text(label,y,0,guide[j][3],ls_narrow,light);
-            continue;
+        for(int i=0;i<4;i++){
+            const char *s=en?eng[j][i]:zh[j][i];
+            int at=x[i],color=(i&1)?light:key;
+            const LS_Glyph *font=en||(j==9&&i==2)?ls_narrow:ls_body;
+            if((uint8_t)*s>=128){
+                if(i&1){ls_text(at,y,s,0,color);continue;}
+                // All Chinese button modifiers use the same two glyphs.
+                ls_text(at,y,"长按",0,color);
+                at+=32;s+=sizeof("长按")-1;font=ls_narrow;
+            }
+            ls_latin_text(at,y,0,s,font,color);
         }
-        ls_text(left,y,rows[j][0],0,key);ls_text(action,y,rows[j][1],0,light);
-        ls_text(right,y,rows[j][2],0,key);ls_text(label,y,rows[j][3],0,light);
     }
-    if(en){
-        ls_latin_text(6,219,0,"Black 6-9",ls_narrow,key);
-        ls_latin_text(61,219,0,"Mute",ls_narrow,light);
-        ls_latin_text(100,219,0,"10",ls_narrow,key);
-        ls_latin_text(119,219,0,"All parts",ls_narrow,light);
-        ls_latin_text(179,219,0,"11",ls_narrow,key);
-        ls_latin_text(197,219,0,"Strum",ls_narrow,light);
-        return;
+    static const char *const piano[][6]={
+        {"白键","跟弹","OCT","八度","黑1-5","选段"},
+        {"黑6-9","静音","10","合奏","11","拂弦"},
+        {"White","Play","OCT","Octave","Black 1-5","Jump"},
+        {"Black 6-9","Mute","10","All","11","Strum"}
+    };
+    const int stop[]={5,50,87,118,158,205};
+    for(int j=0;j<2;j++)for(int i=0;i<6;i++){
+        const char *s=piano[2*en+j][i];
+        int y=199+18*j,color=(i&1)?light:key;
+        if(en)ls_latin_text(stop[i],y,0,s,ls_narrow,color);
+        else ls_text(stop[i],y,s,LS_SMALL,color);
     }
-    ls_text(6,219,"黑6-9",0,key);ls_text(53,219,"静音",0,light);
-    ls_text(96,219,"10",0,key);ls_text(118,219,"合奏",0,light);
-    ls_text(168,219,"11",0,key);ls_text(190,219,"拂弦",0,light);
 }
 // An ivory sheet reserved for the QR matrix, with four clear modules on each side.
 static void ls_share_card(const LS_View *v,int top,uint16_t *buf){
