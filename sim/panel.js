@@ -11,9 +11,24 @@ try{
   mode=saved[0]; seed=saved[1]
  }
 }catch{}
-const bookKey='liushang.fm1.book.v1'
-let book=null
-try{book=JSON.parse(localStorage.getItem(bookKey))}catch{}
+// Keep the original collection for rollback. Only a successful user save writes v2.
+const bookKey='liushang.fm1.book.v2'
+let book=null,bookLocked=false
+try{
+ const current=localStorage.getItem(bookKey)
+ const raw=current??localStorage.getItem('liushang.fm1.book.v1')
+ if(raw!==null){
+  book=JSON.parse(raw)
+  if(!Array.isArray(book))bookLocked=true
+  else if(current===null){
+   // LS09 stored Roam in slot byte 9. It now belongs to the local playback mode.
+   for(let i=0;i<8;i++){
+    const at=22*i+9
+    if((book[176]>>i&1)&&Number.isInteger(book[at])&&book[at]>=128&&book[at]<=255)book[at]-=128
+   }
+  }
+ }
+}catch{bookLocked=true}
 const turns=[['SELECT','速度','转动调整每分钟拍数'],['ALGORITHM','织体','切换弦歌、长吟、击节'],['PRESETS','选曲','转动换曲 · 演奏中等到下句切换'],['K1','守意','保留母题的程度'],['K2','疏密','伴奏的疏密'],['K3','变化','展开时旋律的变化幅度'],['K4','技法','长音上的点染 · 归零关闭'],['MASTER','音量','总音量']]
 const actions=[
  ['FX','环境','无、雨声、泉水、竹林'],['SCL','应答','开启后弹两音，停一拍听回应'],['ENV','声部','轮换一至四声部'],
@@ -84,7 +99,8 @@ const helpEn={1:'K1–K4 adjust volume · EDIT again for instruments',2:'OCT −
 function message(){
  let active=state[0]&1024
  const help=english?helpEn:{1:'转 K1–K4 调音量　·　再按 EDIT 换乐器',2:'OCT − / + 选位　·　短按 SAVE 存入，长按读取　·　HOME 退出',3:'转 K1–K4 换乐器　·　GLO 回到编曲',4:'按 HOME 查看速查　·　Hold HOME for English',5:'按 HOME 返回全画　·　Hold HOME for English',6:'扫码听这一版　·　再按 ARP 返回'}
- $('#hint').textContent=failure||help[state[9]]||hover||(english?
+ const warning=bookLocked?(english?'Could not load favorites. Original kept. New saves last only for this session.':'无法读取收藏，原数据已保留。新收藏仅本次有效'):''
+ $('#hint').textContent=failure||warning||help[state[9]]||hover||(english?
   (state[21]?'Opening strum · Touch any control to take over':active?
    titlesEn[state[2]]+'  /  Phrase '+(state[3]+1)+' of 30  ·  '+['Cantabile','Drone','Pulse'][state[6]]:'Press PLAY or Space to begin'):
   state[21]?'拂弦　·　按键或转动旋钮即可接手':active?
@@ -112,7 +128,8 @@ function paint(data){
   const target=bundled?'./l.html'+data.url.slice(data.url.indexOf('#')):data.url
   if(link.getAttribute('href')!==target)link.setAttribute('href',target)
  }else if(link.href)link.removeAttribute('href')
- if(data.saved){
+ if(data.bookError)bookLocked=true
+ if(data.saved&&!bookLocked){
   book=data.saved
   try{localStorage.setItem(bookKey,JSON.stringify(book));failure=''}
   catch{failure=english?'Storage unavailable. Slots last until you close this page.':'浏览器未允许存储，收藏仅本次有效'}

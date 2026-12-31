@@ -91,4 +91,31 @@ async function panel(location={protocol:'file:'}){
  await b.key('3',true);b.block(32);await b.key('3',false);assert.equal(b.st()[4],seed)
  await b.key('[',true);assert(b.st()[22]);b.block(140);assert(b.st()[22]&&b.st()[23]);await b.key('[',false);b.block(22);assert(!b.st()[22])
  console.log('Bundled simulator key events, A/H + S/J lamps and sound, 3 save, refresh, arrows and hold to load, [ brush OK')
+ // Two actual LS09 slots from 7a8a2f5, with Roam on and off.
+ const legacy='liushang.fm1.book.v1',current='liushang.fm1.book.v2'
+ const old=[1,2,0,123,0,0,0,0,72,152,25,27,13,5,82,167,209,23,0,1,2,11,
+            1,2,0,158,251,162,72,0,72,24,25,27,13,5,82,167,209,23,0,1,2,11,
+            ...Array(132).fill(0),3,0,0,0]
+ storage.clear()
+ storage.set(legacy,JSON.stringify(old))
+ storage.set('liushang.fm1.start.v1',JSON.stringify([0x4c530180,456]))
+ const upgrade=await panel()
+ assert.equal(upgrade.st()[11],2)
+ assert.equal(upgrade.st()[20],0x4c530180)
+ await upgrade.tap('3');await upgrade.tap('3')
+ assert.equal(storage.get(legacy),JSON.stringify(old))
+ const canonical=old.slice(0,44);canonical[9]&=127
+ assert.deepEqual(JSON.parse(storage.get(current)).slice(0,44),canonical)
+ assert.equal((await panel()).st()[11],3)
+ // Failed imports must never be replaced by an empty or partial collection.
+ for(const key of [legacy,current])for(const raw of ['{','null','[1]',JSON.stringify(old.with(23,1)),JSON.stringify(old.with(8,0))]){
+  storage.clear();storage.set(key,raw)
+  const broken=await panel()
+  assert.equal(broken.st()[11],0)
+  await broken.tap('3');await broken.tap('3')
+  assert.equal(storage.get(key),raw)
+  if(key===legacy)assert(!storage.has(current))
+  assert.match(broken.query('#hint').textContent,/仅本次/)
+ }
+ console.log('Legacy favorites, playback preference, save and reload, unreadable book protection OK')
 })().catch(e=>{console.error(e.message,e.stack.split('\n').filter(l=>l.length<180).slice(-6));process.exit(1)})

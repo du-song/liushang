@@ -5,8 +5,9 @@ function synth(module,seed,send,mode=0,book=null,take=null){
  s._initialize()
  if(s.boot(seed,mode)!==44100)throw Error('Unexpected sample rate')
  const slotBytes=()=>new Uint8Array(s.memory.buffer,s.slot_data(),s.slot_size())
+ let bookError=book!==null
  if(Array.isArray(book)&&book.length===s.slot_size()&&book.every(x=>Number.isInteger(x)&&x>=0&&x<=255)){
-  slotBytes().set(book);s.slot_load()
+  slotBytes().set(book);bookError=!s.slot_load()
  }
  if(take){
   if(take.length!==22)throw Error('Missing take')
@@ -34,7 +35,7 @@ function synth(module,seed,send,mode=0,book=null,take=null){
    const ptr=s.share_url()
    url=String.fromCharCode(...bytes.subarray(ptr,bytes.indexOf(0,ptr)))
   }
-  send({lcd,state,names,saved,url,full:!!s.status(38)},[lcd.buffer])
+  send({lcd,state,names,saved,url,bookError,full:!!s.status(38)},[lcd.buffer])
  }
  function input([kind,id,value]){
   if(kind===3)target=value/100
