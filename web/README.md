@@ -5,7 +5,7 @@ Open Liushang.html in a current desktop browser. Press Play or Space. The single
 - First launch opens Drifting Cups in Flow. Returning to the base address recalls the last title, texture, play mode and seed. A shared link takes priority.
 - The header switches between Chinese and English. The first visit follows the browser language. Changing language keeps playback and the current arrangement in place.
 - Press Regenerate to start a new take with the current title, instruments, speed and mix. Previous version returns to the preceding take. The last ten are available in this tab, including across reloads when session storage works. Pause and Play resume the current arrangement. Piece ends on its own. Flow cycles continuously.
-- Use the instrument menus and individual volume and mute controls. Choose the texture under Ensemble. Expression contains Density, Variation and Ornament. Double-click an expression slider to restore it. Reset restores the title defaults, including Fidelity, mix and tempo. Ambience starts off on every page load. Choose it in Space independently of reverb. Changing the title or ensemble, resetting the arrangement, and playing a favorite preserve your choice.
+- The web menus offer 26 of SiZhu’s 54 instrument sounds. The FM-1 and its panel simulator offer 22. Each part has its own instrument, volume and mute controls. Choose the texture under Ensemble. Expression contains Density, Variation and Ornament. Double-click an expression slider to restore it. Reset restores the title defaults, including Fidelity, mix and tempo. Ambience starts off on every page load. Choose it in Space independently of reverb. Changing the title or ensemble, resetting the arrangement, and playing a favorite preserve your choice.
 - Press the play button beside the numbered notes to hear the theme on its own. Playback resumes when the theme ends. Tap individual notes to try them yourself.
 - Under Play along, choose an instrument. In Answer mode with playback running, play two or more notes on the on-screen keyboard or type A S D F G H J K L and semicolon. Pause for a beat. The player remembers the last 16 notes on a sixteenth-note grid, fitting longer takes into two bars. A new key interrupts the answer.
 - Loop phrase repeats the current backing. Answer stays active in a loop. Memory appears after a phrase is recognized and sets its time in rotation to about 45, 90 or 150 seconds at 0, 50 or 100 percent. Keep my phrase carries the take across regeneration. Forget clears it. Free play reserves your instrument and pauses listening, replies and the timer.
@@ -79,16 +79,18 @@ Web 版、模拟器和固件均通过 SiZhu bc94fc4 接入[丝竹引擎的 Feluc
 
 ### 音色覆盖 · SiZhu bc94fc4
 
-对照 SiZhu 的预设表和流觞的乐器菜单，54 个预设中有 26 个可以直接选用。跨声部出现的音色只计一次。以下 28 个预设暂未在流觞提供选项。
+丝竹引擎共有 54 种音色。流觞 Web 版的乐器菜单可选 26 种，FM-1 固件和面板模拟器可选 22 种。Web 版多了高胡、京胡、葫芦丝和巴乌。跨声部出现的音色只计一次。
 
-| 类别 | 预设 |
+以下 28 种音色暂未列入 Web 版的乐器菜单。
+
+| 类别 | 音色 |
 | --- | --- |
-| 弹拨 | 柳琴、三弦、月琴、独弦琴、热瓦普 |
+| 弹拨 | 柳琴、三弦、月琴、独弦琴、民间热瓦普 |
 | 拉弦 | 板胡、坠胡、大胡、椰胡、二弦 |
 | 吹管 | 侗笛、排箫、唢呐、管子、小筚篥、中音笙 |
 | 打击 | 打击乐组、编磬、板鼓、大锣、钹、碰铃、南梆子、排鼓、小锣、手鼓、云锣、小钹 |
 
-大阮是阮的「琴型」参数一端。流觞目前未把这个参数做成独立的音色选择。预设和控制定义见 upstream/src/firmware/src/eng_sizhu.c、sizhu_labels.h 和 upstream/src/registry/play.csv。
+大阮是阮的「琴型」参数一端。流觞目前未把这个参数做成独立的音色选择。出厂参数见 `upstream/src/sizhu-engine/registry/presets.csv`，演奏技法见 `upstream/src/sizhu-engine/registry/play.csv`。
 
 Piece follows a finite 3 + 6 + 9 + 6 + 6 phrase form. The Theme and Return buttons land on the two complete statements. Regenerate changes the setting, while Play after the cadence repeats the same score. Fidelity shapes the subject itself and the likelihood that the contrasting line grows from it. Zero uses free material. Download MP3 renders the complete arrangement at current settings, including a two-second tail, without live input or replies. Choose one to four parts independently of the style. Drone ties a single note across phrases for Khoomei and the sheng family. Xun has its own breath-shaped low line with audible breaks, including in loops. Select it on part two in Drone or part three in Pulse. Pulse keeps the drum on a continuous quarter-note grid while Kouxian changes accents. The natural first and last attacks of a drone can be heard when seeking, restarting, pausing, changing the instrument or taking over its part.
 
