@@ -239,10 +239,9 @@ home(lang);assert.equal(lang.status(39),1);assert.deepEqual(saved(),bookBefore)
 tap(lang,8);const code=lcd(lang)
 home(lang);assert.equal(lang.status(9),6)
 const translatedCode=lcd(lang)
-// Localize the title and instructions without changing the QR or its quiet zone.
+// Only the title changes language. Preserve the QR, quiet zone and landscape.
 assert.notDeepEqual(translatedCode.slice(0,30*240),code.slice(0,30*240))
-assert.deepEqual(translatedCode.slice(30*240,210*240),code.slice(30*240,210*240))
-assert.notDeepEqual(translatedCode.slice(210*240),code.slice(210*240))
+assert.deepEqual(translatedCode.slice(30*240),code.slice(30*240))
 tap(lang,8);assert.equal(lang.status(9),2)
 const beforeLoad=lang.status(20)
 lang.input(1,7,1);lang.advance(30870);lang.input(1,7,0)

@@ -304,9 +304,12 @@ static void ls_share_card(const LS_View *v,int top,uint16_t *buf){
     for(int y=top;y<top+16;y++){
         uint16_t *row=buf+(y-top)*240;
         for(int x=0;x<240;x++)row[x]=sheet;
-        // Let the painting fade into the paper before the code's quiet zone.
-        for(int edge=0;edge<margin;edge++){
-            int alpha=4+(edge*28)/(margin-1);
+        // Fade all four edges to paper, with a lighter wash behind the title.
+        int dy=y<120?y:239-y;
+        int wash=dy<margin?(margin-1-dy)*(y<120?14:28)/(margin-1):0;
+        for(int edge=0;edge<(wash?120:margin);edge++){
+            int side=edge<margin?(margin-1-edge)*28/(margin-1):0;
+            int alpha=((32-side)*(32-wash)+16)/32;
             int left=paper[y*240+edge],right=paper[y*240+239-edge];
             row[edge]=left>=221&&left<=223?ink_table[left]:ls_blend(ink_table[left],sheet,alpha);
             row[239-edge]=ls_blend(ink_table[right],sheet,alpha);
@@ -324,14 +327,6 @@ static void ls_share_card(const LS_View *v,int top,uint16_t *buf){
         while(name[n])n++;
         ls_text((240-24*(n/3))/2,6,name,LS_LARGE,ink);
     }
-    if(en){
-        ls_latin_text(37,215,77,"Scan to play",ls_body,ink);
-        ls_latin_text(135,215,70,"ARP  Back",ls_body,ink);
-    }else{
-        ls_text(46,215,"扫码聆听",LS_SMALL,ink);
-        ls_text(134,215,"ARP 返回",LS_SMALL,ink);
-    }
-    ls_box(120,221,3,3,0xb304);
 }
 
 static void ls_draw(const LS_View *v,const LS_Take *choice,int top,uint16_t *buf,int uboot){
