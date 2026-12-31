@@ -1,6 +1,7 @@
 BUILDING.md
 CREDITS.md
 LICENSE
+LICENSES/AGPL-3.0-only.txt
 LICENSES/ATTRIBUTION-samples-to-SZ48.txt
 LICENSES/Apache-2.0-msfa.txt
 LICENSES/Apache-2.0.txt
@@ -290,9 +291,13 @@ sizhu-engine/adapters/felucca/profile.json
 sizhu-engine/adapters/felucca/sizhu_glyphs.h
 sizhu-engine/adapters/felucca/sizhu_index.h
 sizhu-engine/adapters/felucca/sizhu_labels.h
+sizhu-engine/display/README.md
+sizhu-engine/display/sizhu_zh.c
+sizhu-engine/display/zh_labels.inc
 sizhu-engine/examples/minimal.c
 sizhu-engine/include/sizhu.h
 sizhu-engine/include/sizhu_state.h
+sizhu-engine/include/sizhu_zh.h
 sizhu-engine/registry/engine.json
 sizhu-engine/registry/initial-ids.csv
 sizhu-engine/registry/instruments.csv
@@ -305,9 +310,11 @@ sizhu-engine/src/sizhu_waves.h
 sizhu-engine/src/synthesis.inc
 sizhu-engine/src/tables.h
 sizhu-engine/tests/render.c
+sizhu-engine/tests/zh.c
 sizhu-engine/tools/check.py
 sizhu-engine/tools/export.py
 sizhu-engine/tools/family.py
+sizhu-engine/tools/gen_glyphs.py
 sizhu-engine/tools/gen_sizhu.py
 sizhu-engine/tools/gen_tables.py
 sizhu-engine/tools/sizhu_index.py
