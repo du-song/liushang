@@ -13,6 +13,10 @@ web: prepare
 sim: web
 	bash tools/sim.sh
 
+.PHONY: rfm1
+rfm1: sim
+	python3 rfm1/build.py
+
 test: sim
 	python3 upstream/src/tools/sizhu_engine.py
 	python3 upstream/src/sizhu-engine/tools/check.py --felucca upstream/src

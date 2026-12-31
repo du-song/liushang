@@ -17,7 +17,7 @@ concurrency:
 
 jobs:
   test:
-    name: LiuShang player, FM-1 firmware and installer
+    name: LiuShang player, FM-1 firmware, installer and RemoteFM1
     if: github.event_name != 'release' || !github.event.release.prerelease
     runs-on: ubuntu-24.04
     timeout-minutes: 30
@@ -40,6 +40,8 @@ jobs:
           python -c 'import pathlib, ziglang; print(pathlib.Path(ziglang.__file__).parent)' >> "$GITHUB_PATH"
       - name: Build and test the WebAssembly player and panel simulator
         run: make test
+      - name: Build and exercise the RemoteFM1 package with wasm3
+        run: python3 rfm1/build.py
       - name: Compile the FM-1 firmware and test the installer
         run: |
           export JIELI_TOOLCHAIN="$RUNNER_TEMP/jieli" AC79_SDK="$RUNNER_TEMP/ac79"
@@ -55,6 +57,10 @@ jobs:
           [[ "$image" =~ ^liushang-ls[0-9]{2,4}\.fwsc$ ]]
           (cd dist && sha256sum -c SHA256SUMS)
           cp "dist/$image" dist/Liushang-Install.html publish/
+          build="${image#liushang-ls}"
+          remote="liushang-${build%.fwsc}.rfm1"
+          (cd .build/rfm1 && sha256sum -c "$remote.sha256")
+          cp ".build/rfm1/$remote" ".build/rfm1/$remote.sha256" publish/
           cp .build/panel.wasm simulator.wasm
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
         if: github.event_name != 'pull_request'
@@ -91,8 +97,9 @@ jobs:
           release="$(gh api "repos/$GITHUB_REPOSITORY/releases/$RELEASE_ID")"
           jq -e --arg tag "$TAG" '.tag_name==$tag and (.draft or .prerelease | not)' <<< "$release" >/dev/null
           cd publish
+          sha256sum -c *.rfm1.sha256
           for file in *; do
-            [[ "$file" =~ ^(sizhu-sz[0-9]{4}|liushang-ls[0-9]{2,4})\.fwsc$ || "$file" == Liushang-Install.html ]]
+            [[ "$file" =~ ^liushang-(ls[0-9]{2,4}\.fwsc|[0-9]{2,3}\.rfm1(\.sha256)?)$ || "$file" == Liushang-Install.html ]]
             existing="$(jq -r --arg file "$file" '.assets[] | select(.name == $file) | .digest' <<< "$release")"
             if [[ -z "$existing" ]]; then
               gh release upload "$TAG" "$file" --repo "$GITHUB_REPOSITORY"

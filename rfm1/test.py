@@ -1,0 +1,40 @@
+# SPDX-License-Identifier: AGPL-3.0-only
+"""Run the packaged core with real panel events and both FM-1 identity queries."""
+from pathlib import Path
+import subprocess
+import sys
+import tempfile
+
+sys.path.insert(0, 'upstream/src/tools')
+from fm1_install import HS_QUERY, HS_FULL, parse_identity
+
+runner, package, product = sys.argv[1:]
+
+
+def play(*args):
+    log = subprocess.check_output([runner, '--seconds', '1', '--readouts', *args, package], text=True)
+    print(log.splitlines()[-1])
+    return log
+
+
+with tempfile.TemporaryDirectory() as tmp:
+    query = Path(tmp) / 'query.syx'
+    reply = Path(tmp) / 'reply.syx'
+    flash = Path(tmp) / 'flash.bin'
+    query.write_bytes(HS_QUERY + HS_FULL)
+    # Exercise the three knob banks, save the second theme and start playback.
+    log = play('--frame-ms', '33', '--settle', '3800',
+               '--turn', 'PRESETS@800:1', '--turn', 'SELECT@1000:2',
+               '--press', 'EDIT@1350', '--press', 'EDIT@1700', '--press', 'GLO@2050',
+               '--press', 'SAVE@2300', '--press', 'SAVE@2590', '--press', 'PLAY@2920',
+               '--sysex', query, '--midi-out', reply, '--flash-out', flash,
+               '--expect-ui', 'theme 2 texture 1 tempo 68 play 1 slots 1')
+    for label in ('FIDELITY', 'LEVEL 1', 'VOICE 1'):
+        assert f'"{label}"' in log, log
+    short, full, end = reply.read_bytes().split(b'\xf7')
+    assert not end and parse_identity(short + b'\xf7').text == product[:8]
+    assert parse_identity(full + b'\xf7').text == product
+    assert flash.stat().st_size == 1024 * 1024
+    log = play('--flash-in', flash, '--expect-ui', 'slots 1')
+    assert 'theme 2 ' in log
+    print(f'RemoteFM1 verified {product}, panel controls, audio, LCD and saved takes.')

@@ -1,0 +1,27 @@
+{
+  "$schema": "https://raw.githubusercontent.com/Quixotic7/RemoteFM1FW/main/docs/RemoteFM1Metadata.schema.json",
+  "schema": 1,
+  "card": {
+    "tag": "Chinese ensemble improvisation",
+    "what": "Press PLAY to improvise on one of fourteen themes. Turn PRESETS to change the theme, ALGO for texture and SELECT for tempo. Play along on the white keys, or use EDIT to mix and choose instruments.",
+    "category": "Synth",
+    "site": "https://sizhu.org/",
+    "editor": "https://sizhu.org/#listen",
+    "port": "Felucca",
+    "image": "docs/panel.jpg"
+  },
+  "skin": {
+    "theme": {
+      "body": "#18312C",
+      "key": "#345149",
+      "knob": "#E6DDC6",
+      "led": "#59ECAC",
+      "bezel": "#0A1715"
+    }
+  },
+  "labels": {
+    "buttons": {"SEL": "SCL"},
+    "knobs": {"SELECT": "TEMPO", "ALGO": "TEXTURE", "PRESETS": "THEME",
+              "K1": "FIDELITY", "K2": "DENSITY", "K3": "VARIATION", "K4": "ORNAMENT"}
+  }
+}

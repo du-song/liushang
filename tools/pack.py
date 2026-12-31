@@ -15,7 +15,7 @@ html=html.replace('WASM_DATA',wasm)
 (root/'Liushang-FM1.html').write_text(html)
 bundle(wasm)
 with zipfile.ZipFile(root/'Liushang-source.zip','w',zipfile.ZIP_DEFLATED) as out:
-    for part in ['LICENSE','README.md','Makefile','.gitignore','firmware','tools','sim','installer','docs','vendor','web']:
+    for part in ['LICENSE','README.md','Makefile','.gitignore','firmware','tools','sim','rfm1','RemoteFM1Metadata.json','installer','docs','vendor','web']:
         f=root/part
         for p in sorted(f.rglob('*')) if f.is_dir() else [f]:
             if p.is_file() and not ({'cache','lamejs','__pycache__'} & set(p.relative_to(root).parts)) and p.name not in ('source.json','sim.h','sz.wasm','brush.woff','inter.woff','.DS_Store'):
