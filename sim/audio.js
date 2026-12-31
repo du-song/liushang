@@ -5,10 +5,14 @@ function synth(module,seed,send,mode=0,book=null,take=null){
  s._initialize()
  if(s.boot(seed,mode)!==44100)throw Error('Unexpected sample rate')
  const slotBytes=()=>new Uint8Array(s.memory.buffer,s.slot_data(),s.slot_size())
- let bookError=book!==null
- if(Array.isArray(book)&&book.length===s.slot_size()&&book.every(x=>Number.isInteger(x)&&x>=0&&x<=255)){
-  slotBytes().set(book);bookError=!s.slot_load()
+ let bookError
+ function restoreSlots(book){
+  bookError=book!==null
+  if(Array.isArray(book)&&book.length===s.slot_size()&&book.every(x=>Number.isInteger(x)&&x>=0&&x<=255)){
+   slotBytes().set(book);bookError=!s.slot_load()
+  }
  }
+ restoreSlots(book)
  if(take){
   if(take.length!==22)throw Error('Missing take')
   slotBytes().set(take)
@@ -56,17 +60,14 @@ function synth(module,seed,send,mode=0,book=null,take=null){
    if((countdown-=128)<=0){frame();countdown=s.status(21)?2048:4096}
   }
  }
- return {frame,input,block}
-}
-if(typeof AudioWorkletProcessor!=='undefined'){
- class Panel extends AudioWorkletProcessor{
-  constructor(opt){
-   super()
-   const {module,seed,mode,book,take}=opt.processorOptions
-   this.core=synth(module,seed,(data,transfer)=>this.port.postMessage(data,transfer),mode,book,take)
-   this.port.onmessage=e=>this.core.input(e.data)
-  }
-  process(_,outputs){this.core.block(outputs[0]);return true}
+ // Switch the running take to the panel without rebuilding audio or importing
+ // the sender's slot bank. Only a subsequent edit may publish a local save.
+ function attachPanel(draw,slots){
+  send=draw
+  take=null
+  restoreSlots(slots)
+  revision=s.status(42)
+  countdown=0
  }
- registerProcessor('fm1',Panel)
+ return {frame,input,block,device:s,attachPanel}
 }

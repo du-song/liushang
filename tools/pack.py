@@ -2,17 +2,16 @@
 import base64
 from pathlib import Path
 import zipfile
-from listener import bundle
 root=Path(__file__).resolve().parents[1]
 html=(root/'sim/panel.in').read_text()
-for field,path in [('STYLES','panel.css'),('AUDIO_JS','audio.js'),('PANEL_JS','panel.js')]:
-    html=html.replace(field,(root/'sim'/path).read_text())
+for field,files in {'STYLES':['panel.css'], 'AUDIO_JS':['audio.js','worklet.js'],
+                    'PANEL_JS':['controls.js','panel.js']}.items():
+    html=html.replace(field,'\n'.join((root/'sim'/path).read_text() for path in files))
 titles_en=(root/'firmware/screen.c').read_text().split('ls_titles_en[]={',1)[1].split('};',1)[0]
 html=html.replace('TAKE_TITLES_EN','['+titles_en+']')
 wasm=base64.b64encode((root/'.build/panel.wasm').read_bytes()).decode()
 html=html.replace('WASM_DATA',wasm)
 (root/'Liushang-FM1.html').write_text(html)
-bundle(wasm)
 with zipfile.ZipFile(root/'Liushang-source.zip','w',zipfile.ZIP_DEFLATED) as out:
     for part in ['LICENSE','README.md','Makefile','.gitignore','firmware','tools','sim','rfm1','RemoteFM1Metadata.json','docs','generator']:
         f=root/part

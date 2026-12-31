@@ -1,10 +1,8 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-// Verify the frame shown by ARP, then run the *bundled* mobile player with
-// an in-memory audio sink. No network, browser storage or FM-1 is required.
-const assert=require('node:assert/strict'),fs=require('node:fs'),vm=require('node:vm')
+// Compare the actual QR consumer modules to the FM-1, without a DOM.
+const assert=require('node:assert/strict'),fs=require('node:fs')
 const firmware=new WebAssembly.Module(fs.readFileSync('.build/panel.wasm'))
-const page=fs.readFileSync('.build/l.html','utf8')
-const [audio,js]=[...page.matchAll(/<script[^>]*>([\s\S]*?)<\/script>/g)].map(m=>m[1])
+const {synth,decodeToken}=Function(['audio','share'].map(name=>fs.readFileSync('sim/'+name+'.js','utf8')).join('\n')+';return {synth,decodeToken}')()
 const panel=(seed,mode=0)=>{
  const p=new WebAssembly.Instance(firmware,{wasi_snapshot_preview1:{random_get:()=>0}}).exports
  p._initialize();p.boot(seed,mode);return p
@@ -23,52 +21,12 @@ function protect(data){
  }
  return Buffer.concat([data,Buffer.from([crc>>8,crc&255])]).toString('base64url')
 }
-function listener(hash,languages=['zh-CN'],storage){
- const labels=[...page.matchAll(/data-en="([^"]*)">([^<]+)</g)].map(m=>({dataset:{en:m[1]},textContent:m[2]}))
- const el=()=>({hidden:true,textContent:'',classList:{toggle(){}},style:{setProperty(){}},setAttribute(){}})
- const controls=Object.fromEntries(['lang','music','error','title','style','seed','tempo','art','play','restart','share','track','label','instruments','notice','audio'].map(k=>[k,el()]))
- controls.audio.textContent=audio
- controls.art.getContext=()=>({createImageData:()=>({data:new Uint8ClampedArray(240*240*4)}),putImageData(){}})
- const document={documentElement:{},getElementById:k=>controls[k],querySelectorAll:sel=>sel==='[data-en]'?labels:Array.from({length:5},el)}
- let sink
- class AudioContext{
-  sampleRate=44100
-  resume(){this.state='running'}
-  suspend(){this.state='suspended'}
-  createScriptProcessor(){return sink={connect(){},disconnect(){}}}
- }
- const navigator={languages},events={}
- const ctx=vm.createContext({atob,btoa,TextDecoder,WebAssembly,document,location:{hash},AudioContext,
-   window:{addEventListener:(name,action)=>events[name]=action},navigator,localStorage:storage,addEventListener(){},setTimeout(){}})
- vm.runInContext(audio+'\n'+js,ctx)
- return {controls,labels,document,navigator,events,render(){
-  const l=new Float32Array(1024),r=new Float32Array(1024)
-  sink.onaudioprocess({outputBuffer:{getChannelData:i=>i?r:l}})
-  return [l,r]
- }}
+function open(token,draw=()=>{}){
+ const {take,error}=decodeToken(token)
+ if(error)throw Error(error[1])
+ return synth(firmware,0,draw,0,null,take)
 }
-async function main(){
- const primary=panel(0,0x4c530100)
- tap(primary,8);frame(primary)
- const testHash='#'+url(primary).split('#')[1]
- const pref={value:null,getItem(){return this.value},setItem(k,v){this.value=v},removeItem(){this.value=null}}
- const auto=listener(testHash,['ja','en-CA','zh'],pref)
- assert.equal(auto.document.documentElement.lang,'en')
- assert.equal(auto.controls.title.textContent,'Drifting Cups')
- assert(auto.labels.some(el=>el.textContent==='Variation'))
- auto.controls.lang.onclick()
- assert.equal(auto.controls.title.textContent,'曲水流觞')
- assert.equal(pref.value,'zh')
- assert.equal(listener(testHash,['en'],pref).document.documentElement.lang,'zh-Hans')
- auto.controls.lang.onclick();assert.equal(pref.value,null)
- auto.navigator.languages=['zh-Hant-TW'];auto.events.languagechange()
- assert.equal(auto.controls.title.textContent,'曲水流觞')
- assert.equal(listener(testHash,['de']).document.documentElement.lang,'en')
- assert.equal(listener(testHash,['zh-HK']).document.documentElement.lang,'zh-Hans')
- const blank=listener('', ['en']).controls
- assert.match(blank.error.textContent,/Press ARP/)
- blank.lang.onclick();assert.match(blank.error.textContent,/二维码/)
- console.log('Current link and language preferences OK')
+function main(){
  const a=panel(42),b=panel(42)
  tap(a,10);tap(b,10);tap(a,8)
  const before=frame(a),frozen=url(a)
@@ -151,48 +109,50 @@ async function main(){
     assert.equal(pixels[j],pixels[j-(y-46)%4*240-(x-46)%4])
    }
   }
-  const {controls,render}=listener('#'+token)
-  assert(!controls.music.hidden&&controls.error.hidden)
-  assert.equal(controls.seed.textContent,seed.toString(36).toUpperCase().padStart(7,'0'))
-  assert.equal(controls.tempo.textContent,p.status(5)+' BPM')
-  assert(controls.instruments.textContent.length)
-  await controls.play.onclick();assert.equal(controls.label.textContent,'暂停')
-  controls.lang.onclick()
-  assert.equal(controls.label.textContent,'Pause')
-  assert.match(controls.instruments.textContent,/^[A-Za-z0-9 ()·.]+$/)
-  assert(!controls.instruments.textContent.includes('undefined'))
-  assert.match(controls.title.textContent,/^[A-Za-z &]+$/)
-  assert.equal(controls.seed.textContent,seed.toString(36).toUpperCase().padStart(7,'0'))
+  let view
+  const live=open(token,data=>view=data)
+  live.frame()
+  assert.equal(view.state[4]>>>0,seed)
+  assert.equal(view.state[5],p.status(5))
+  assert(view.names.some(name=>name.length))
+  live.input([1,10,1]);live.input([1,10,0])
   tap(p,8);tap(p,10)
   for(let k=0;k<12;k++){
-   const stereo=render()
+   const stereo=[new Float32Array(1024),new Float32Array(1024)]
+   live.block(stereo)
    for(let j=0;j<8;j++){
     const samples=pcm(p)
     for(let n=0;n<256;n++)assert.equal(stereo[n&1][128*j+(n>>1)],Math.fround(samples[n]/32768*.66))
    }
   }
-  controls.lang.onclick()
-  await controls.play.onclick();assert.equal(controls.label.textContent,'播放')
-  await controls.restart.onclick();assert.equal(controls.label.textContent,'暂停')
+  const cursor=live.device.status(3)
+  live.attachPanel(data=>view=data,Array.from(new Uint8Array(p.memory.buffer,p.slot_data(),p.slot_size())))
+  live.frame()
+  assert.equal(view.state[3],cursor)
+  assert.equal(view.state[11],1)
+  assert(!view.bookError&&!view.saved)
+  assert.equal(view.state[4]>>>0,seed)
+  live.input([1,8,1]);live.input([1,8,0]);live.frame()
+  assert.equal(view.url,link)
+  live.attachPanel(data=>view=data,[1,2,3])
+  live.frame()
+  assert(view.bookError&&!view.saved)
  }
  for(const [field,value] of [[0,2],[1,1],[1,3],[2,1]]){
   const data=Buffer.from(good);data[field]=value
-  const link='#'+protect(data),{controls}=listener(link,['en'])
-  assert(controls.music.hidden&&controls.error.textContent.includes('Unsupported'))
-  controls.lang.onclick()
-  assert(controls.error.textContent.includes('不支持'))
+  const link=protect(data),{error}=decodeToken(link)
+  assert.match(error[0],/不支持/)
+  assert.match(error[1],/Unsupported/)
   const peer=panel(99)
   new Uint8Array(peer.memory.buffer,peer.slot_data(),22).set(data)
   assert.equal(peer.open_take(),0)
   const corrupt=link.slice(0,6)+(link[6]==='X'?'Y':'X')+link.slice(7)
-  assert.match(listener(corrupt,['en']).controls.error.textContent,/damaged/)
+  assert.throws(()=>open(corrupt),/damaged/)
  }
- assert.match(listener('#'+protect(good.slice(0,-1)),['en']).controls.error.textContent,/damaged/)
- for(const bad of ['', '#short','#'+protect(good).slice(1)+'!', '#'+protect(good).replace(/^./,'_'),
-                  '#'+protect(Buffer.from(good).fill(255,1,2)), '#'+protect(Buffer.from(good).fill(255,7,8))]){
-  const {controls}=listener(bad)
-  assert(controls.music.hidden&&!controls.error.hidden&&controls.error.textContent)
+ for(const bad of ['', 'short',protect(good.slice(0,-1)),protect(good).slice(1)+'!',protect(good).replace(/^./,'_'),
+                  protect(Buffer.from(good).fill(255,1,2)),protect(Buffer.from(good).fill(255,7,8))]){
+  assert.throws(()=>open(bad),/damaged|Unsupported/)
  }
- console.log('ARP and saved slots, no audio interruption, stable through roam, 48 browser renders, CRC and invalid links OK')
+ console.log('48 QR renders, PCM parity, live handoff, slot isolation and invalid links OK')
 }
-main().catch(e=>{console.error(e);process.exitCode=1})
+main()
