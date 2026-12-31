@@ -1,11 +1,11 @@
 /.build/
 /upstream/
-/web/*.woff
-/web/cache/
-/web/lamejs/
-/web/sim.h
-/web/sz.wasm
-/web/source.json
+/.installer-src/
+/dist/
+/generator/cache/
+/generator/sim.h
+/generator/sz.wasm
+/generator/source.json
 /Liushang*.html
 /Liushang-source.zip
 __pycache__/

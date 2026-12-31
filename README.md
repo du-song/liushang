@@ -6,7 +6,7 @@
 
 LiuShang is improvisation firmware for the M-VAVE FM-1. It shares the [SiZhu Sound Synthesis Engine](https://github.com/du-song/sizhu) with [SiZhu firmware](https://github.com/du-song/fm1-sizhu). Choose one of 14 themes and let up to four instruments improvise. The current version offers 22 instrument sounds to choose from across the four parts. Play a phrase and listen for an answer. Press **ARP** and scan the QR code to replay that take on your phone.
 
-[在线即兴](https://sizhu.org/l) · [下载 FM-1 面板模拟器](https://github.com/du-song/liushang/raw/refs/heads/main/dist/Liushang-FM1.html) · [下载离线 Web 版](https://github.com/du-song/liushang/raw/refs/heads/main/dist/Liushang.html)
+[在线即兴](https://sizhu.org/l) · [在线模拟器](https://sizhu.org/#sim-l) · [下载离线包](https://sizhu.org/LiuShang-offline.zip) · [源码包](https://sizhu.org/Liushang-source.zip)
 
 ![《曲水流觞》面板与《梅花三弄》《平沙落雁》《广陵散》的全屏画面](docs/screens.png)
 
@@ -21,7 +21,7 @@ LiuShang is improvisation firmware for the M-VAVE FM-1. It shares the [SiZhu Sou
 - 按 **SAVE** 打开八个槽位，用 **OCT − / +** 选择，再短按存入，长按读取。关机后保留。
 - 按 **ARP** 显示当前演绎或所选收藏的二维码，再按返回。扫码后点播放，从引子听起。
 
-[下载 FM-1 安装页](https://github.com/du-song/liushang/raw/refs/heads/main/dist/Liushang-Install.html)　用桌面 Chrome 或 Edge 打开，先备份重要演绎，再安装。如果设备已安装相同的固件，可选「重新安装」。**开发版，尚未实机验证。**
+[下载 FM-1 安装页](https://sizhu.org/fm1-liushang/Liushang-Install.bin)　用桌面 Chrome 或 Edge 打开，先备份重要演绎，再安装。如果设备已安装相同的固件，可选「重新安装」。**开发版，尚未实机验证。**
 
 停止设备播放，调低音量。在[演绎页](https://sizhu.org/#listen)选择「发送到设备」，可让 FM-1 从引子演奏当前这一版。发送不会写入收藏，想保留时请用 SAVE 选位保存。
 
@@ -29,22 +29,21 @@ LiuShang is improvisation firmware for the M-VAVE FM-1. It shares the [SiZhu Sou
 
 安装页支持中文和英文。扫码后可直接播放这版演绎。点「打开完整播放器」进入「即兴」，可调整配器、跟弹、收藏或导出音频。
 
-[编曲与试听要点](docs/arrangement.md) · [演奏手册](docs/firmware.md) · [Web 版说明](web/README.md) · [AGPL-3.0-only](LICENSE) · [第三方许可](vendor/README.md)
+[编曲与试听要点](docs/arrangement.md) · [演奏手册](docs/firmware.md) · [生成器](generator/README.md) · [AGPL-3.0-only](LICENSE) · [第三方许可](docs/sources.md)
 
 ## 构建 Build
 
-用 Git 2.30 或更高版本递归克隆，更新后运行 `git submodule update --init --recursive`。下载的源码 ZIP 已包含引擎源码。
-
-Use Git 2.30 or newer. The source ZIP includes the engine for offline builds. On Linux, install Python 3.12 with Pillow, Node.js 24, Zig 0.13.0, a C compiler, Make and `fonts-noto-cjk`.
+Use Git with SHA-256 support, Python 3.12, Node.js 24, Zig 0.13.0, a C compiler, Make, FriBidi and Noto CJK fonts. The pinned FM-1 host includes the matching SiZhu engine as a nested submodule. The source ZIP contains the same build inputs for offline use.
 
 ```sh
 git clone --recurse-submodules https://github.com/du-song/liushang.git
 cd liushang
+python3 -m pip install -r fm1-host/src/requirements.txt
 make test
 ```
 
-For `make test-install`, also set `JIELI_TOOLCHAIN` and `AC79_SDK` as described in the [firmware build guide](https://github.com/du-song/fm1-sizhu/blob/main/src/BUILDING.md#prerequisites). To refresh the host, run `python3 tools/vendor_sizhu.py ../fm1-sizhu` from a clean build, update the archive name and checksum in `tools/prepare.py`, and use the same engine commit as the host.
+For `make test-install`, also set `JIELI_TOOLCHAIN` and `AC79_SDK` as described in the [firmware build guide](https://github.com/du-song/fm1-sizhu/blob/main/src/BUILDING.md#prerequisites). Check out [sizhu-web](https://github.com/du-song/sizhu-web) in a sibling directory or pass `SIZHU_WEB=/path/to/sizhu-web`. CI pins the installer source in `.github/workflows/ci.yml` and runs the USB transfer test against the firmware's update and loader code.
 
-### Website builds
+### Publishing
 
-The website and Pages deployment live in [sizhu-web](https://github.com/du-song/sizhu-web). After the main or stable release build passes the player and installer checks, CI triggers a site rebuild using the Actions-only secret `SIZHU_WEB_DISPATCH_TOKEN`. Stable releases include the verified firmware and matching installer. Cloudflare credentials stay in the website repository.
+CI publishes tested firmware and simulator data on the web-assets branch and requests a Pages build with `SIZHU_WEB_DISPATCH_TOKEN`. Stable releases include the verified firmware and its installer. The website assembles the offline ZIP. Extract it before opening l.html, Liushang-FM1.html or Liushang-Install.html. Cloudflare credentials stay in the website repository.

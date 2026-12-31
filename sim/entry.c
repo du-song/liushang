@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-#include "../web/engine.c"
+#include "../generator/engine.c"
 #define ls_key key
 #define ls_volume volume
 #define ls_space space

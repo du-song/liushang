@@ -1,3 +1,4 @@
-[submodule "sizhu-engine"]
-	path = sizhu-engine
-	url = https://github.com/du-song/sizhu.git
+[submodule "fm1-host"]
+	path = fm1-host
+	url = https://github.com/du-song/fm1-sizhu.git
+	shallow = true

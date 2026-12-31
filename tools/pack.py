@@ -1,7 +1,6 @@
 # SPDX-License-Identifier: AGPL-3.0-only
 import base64
 from pathlib import Path
-import sys
 import zipfile
 from listener import bundle
 root=Path(__file__).resolve().parents[1]
@@ -15,18 +14,16 @@ html=html.replace('WASM_DATA',wasm)
 (root/'Liushang-FM1.html').write_text(html)
 bundle(wasm)
 with zipfile.ZipFile(root/'Liushang-source.zip','w',zipfile.ZIP_DEFLATED) as out:
-    for part in ['LICENSE','README.md','Makefile','.gitignore','firmware','tools','sim','rfm1','RemoteFM1Metadata.json','installer','docs','vendor','web']:
+    for part in ['LICENSE','README.md','Makefile','.gitignore','firmware','tools','sim','rfm1','RemoteFM1Metadata.json','docs','generator']:
         f=root/part
         for p in sorted(f.rglob('*')) if f.is_dir() else [f]:
-            if p.is_file() and not ({'cache','lamejs','__pycache__'} & set(p.relative_to(root).parts)) and p.name not in ('source.json','sim.h','sz.wasm','brush.woff','inter.woff','.DS_Store'):
+            if p.is_file() and not ({'cache','__pycache__'} & set(p.relative_to(root).parts)) and p.name not in ('source.json','sim.h','sz.wasm','.DS_Store'):
                 info=zipfile.ZipInfo(p.relative_to(root).as_posix())
                 info.external_attr=(0o100755 if p.suffix=='.sh' else 0o100644)<<16
                 out.writestr(info,p.read_bytes(),compress_type=zipfile.ZIP_DEFLATED)
-    # Include only the verified engine sources, never Git metadata or build output.
-    sys.path.insert(0, str(root/'upstream/src/tools'))
-    import sizhu_engine
-    for name in sorted(sizhu_engine.SOURCES):
-        path='sizhu-engine/'+name
+    # Use the same inputs for a source ZIP as for the submodule build.
+    for name in (root/'.build/host-files').read_text().splitlines():
+        path='fm1-host/src/'+name
         info=zipfile.ZipInfo(path)
-        info.external_attr=0o100644<<16
-        out.writestr(info,(root/'upstream/src'/path).read_bytes(),compress_type=zipfile.ZIP_DEFLATED)
+        info.external_attr=(0o100755 if path.endswith('.sh') else 0o100644)<<16
+        out.writestr(info,(root/path).read_bytes(),compress_type=zipfile.ZIP_DEFLATED)

@@ -14,7 +14,7 @@ out = Path('.build/rfm1')
 out.mkdir(parents=True, exist_ok=True)
 metadata = 'RemoteFM1Metadata.json'
 zig = os.environ.get('ZIG', 'zig')
-os.environ['ZIG_GLOBAL_CACHE_DIR'] = str(root / 'web/cache')
+os.environ['ZIG_GLOBAL_CACHE_DIR'] = str(root / 'generator/cache')
 device = Path('tools/device.py').read_text()
 product = re.search(r"^build\.PRODUCT='(FM-1_6489[0-9]{3})'", device, re.M)[1]
 number = int(product[-3:])

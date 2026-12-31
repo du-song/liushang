@@ -5,8 +5,8 @@ const fs=require('node:fs')
 const assert=require('node:assert/strict')
 global.AudioWorkletProcessor=class{}
 global.registerProcessor=(_,klass)=>global.River=klass
-require('../web/player.js')
-const source=require('../web/source.json')
+require('../generator/player.js')
+const source=require('../generator/source.json')
 const notes=[], rows=[], presets=[], ranges=[], defaults=[]
 for(let z=0;z<54;z++) ranges.push(River.range(z))
 for(let id=0;id<16;id++){

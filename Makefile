@@ -1,16 +1,16 @@
 # SPDX-License-Identifier: AGPL-3.0-only
 # Both the panel and the device share generated score and font headers.
 .NOTPARALLEL:
-.PHONY: all prepare web sim test firmware package dist
+.PHONY: all prepare generator sim test firmware package dist
 all: sim
 
 prepare:
 	python3 tools/prepare.py
 
-web: prepare
-	cd web && bash compile.sh && python3 pack.py
+generator: prepare
+	cd generator && bash compile.sh && python3 pack.py
 
-sim: web
+sim: generator
 	bash tools/sim.sh
 
 .PHONY: rfm1
@@ -33,23 +33,25 @@ test: sim
 	node sim/check.cjs
 	node sim/panel-test.cjs
 	node sim/share-test.cjs
-	cd web && node check.cjs
+	cd generator && node check.cjs
 
 firmware package: prepare
 	mkdir -p .build
-	cd web && python3 pack.py
+	cd generator && python3 pack.py
 	node tools/score.cjs
 	python3 tools/font.py
 	python3 tools/device.py $(if $(filter package,$@),--package)
 
+SIZHU_WEB ?= ../sizhu-web
+INSTALLER := $(SIZHU_WEB)/web/installer
+
 dist: sim package
 	mkdir -p dist
 	cp Liushang-FM1.html Liushang-source.zip dist/
-	# The integrated site build writes both public listening entry points.
 	cp .build/liushang-ls10.fwsc .build/SHA256SUMS dist/
 	node tools/lcd.cjs
-	python3 tools/installer.py
-	node installer/test.cjs
+	python3 "$(INSTALLER)/build.py"
+	node "$(INSTALLER)/test.cjs"
 
 .PHONY: test-install
 test-install: dist
@@ -59,4 +61,4 @@ test-install: dist
 	.build/update-test
 	node tools/lcd.cjs --update
 	$(CC) -std=c11 -O2 -Iupstream/src/firmware tools/flash_test.c -o .build/flash-test
-	node installer/transfer.cjs
+	node "$(INSTALLER)/transfer.cjs"

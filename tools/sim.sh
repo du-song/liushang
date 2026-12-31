@@ -3,7 +3,7 @@
 set -eu
 cd "$(dirname "$0")/.."
 d=upstream/src
-export ZIG_GLOBAL_CACHE_DIR="$PWD/web/cache"
+export ZIG_GLOBAL_CACHE_DIR="$PWD/generator/cache"
 mkdir -p .build
 node tools/score.cjs
 python3 tools/font.py

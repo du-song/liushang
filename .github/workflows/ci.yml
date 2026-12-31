@@ -25,7 +25,7 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-          submodules: true
+          submodules: recursive
       - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
         with:
           python-version: '3.12'
@@ -35,18 +35,28 @@ jobs:
       - name: Install build dependencies and LCD fonts
         run: |
           sudo apt-get update
-          sudo apt-get install -y --no-install-recommends fonts-noto-cjk
-          python -m pip install --only-binary=:all: Pillow==13.0.0 ziglang==0.13.0
+          sudo apt-get install -y --no-install-recommends fonts-noto-cjk libfribidi0
+          python -m pip install --only-binary=:all: -r fm1-host/src/requirements.txt ziglang==0.13.0
           python -c 'import pathlib, ziglang; print(pathlib.Path(ziglang.__file__).parent)' >> "$GITHUB_PATH"
       - name: Build and test the WebAssembly player and panel simulator
         run: make test
       - name: Build and exercise the RemoteFM1 package with wasm3
         run: python3 rfm1/build.py
+      - name: Check out the standalone installer and shared USB drivers
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          repository: du-song/sizhu-web
+          ref: aab34715ee1cbeaac70886584e1325f3dabc0962e137bce4d19ca125e972bbdc
+          persist-credentials: false
+          path: .installer-src
+          sparse-checkout: |
+            web/installer
+            web/vendor
       - name: Compile the FM-1 firmware and test the installer
         run: |
           export JIELI_TOOLCHAIN="$RUNNER_TEMP/jieli" AC79_SDK="$RUNNER_TEMP/ac79"
           python upstream/src/tools/get_pages_dependencies.py
-          make test-install
+          make test-install SIZHU_WEB=.installer-src
       - name: Stage verified firmware and simulator
         if: github.event_name != 'pull_request'
         env:
@@ -63,7 +73,7 @@ jobs:
           cp ".build/rfm1/$remote" ".build/rfm1/$remote.sha256" publish/
           cp .build/panel.wasm simulator.wasm
           mkdir web-inputs
-          cp .build/score.h web/lamejs/lame.min.js web-inputs/
+          cp .build/score.h web-inputs/
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
         if: github.event_name != 'pull_request'
         with:

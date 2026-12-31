@@ -2,7 +2,7 @@
 
 ![曲水流觞、梅花三弄、平沙落雁和广陵散的面板及全屏画面](screens.png)
 
-打开 [面板模拟器](../dist/Liushang-FM1.html) 下载后用浏览器运行。桌面上方与 FM-1 的物理面板同序，窄屏上旋钮和功能键会移到屏幕下方。旋钮和按键旁的提示会跟随屏幕语言。机身上沿用英文丝印。第一次按键或转动旋钮时启动音频。
+打开[面板模拟器](https://sizhu.org/#sim-l)，或解压[离线包](https://sizhu.org/LiuShang-offline.zip)后用浏览器打开 Liushang-FM1.html。桌面上方与 FM-1 的物理面板同序，窄屏上旋钮和功能键会移到屏幕下方。旋钮和按键旁的提示会跟随屏幕语言。机身上沿用英文丝印。第一次按键或转动旋钮时启动音频。
 
 安装页按浏览器的语言偏好顺序选择中文或英文。都不匹配时使用英文。右上角可手动切换，浏览器允许时记住选择。页面语言与设备语言分别保存。
 
@@ -12,9 +12,9 @@
 
 在[网站安装页](https://sizhu.org/#install-l)连接运行 LS10 的 FM-1，可将 8 个收藏位一起备份成一个文件。恢复时先停止播放，再选择备份文件。网站会列出将被覆盖的位置，备份中的空位不会清除设备上的收藏。播放方式和语言保持不变。首次从不支持批量备份的固件升级前，请按 ARP 逐一保存重要演绎的二维码。
 
-**仅适用于 M-VAVE FM-1。** 这是基于 [SiZhu main · 36da94e](https://github.com/du-song/fm1-sizhu/commit/36da94ed696b0759532d2e10f20cb00bdc5d4e91e961c33a4df3b3b1dcf8bb8e) 的流觞独立开发固件，未做实机验证。切换固件有丢失工程、设置或采样的风险。请先保存完整备份，单个工程文件不含用户采样。
+**仅适用于 M-VAVE FM-1。** 流觞为开发版。切换固件有丢失工程、设置或采样的风险。请先保存完整备份，单个工程文件不含用户采样。
 
-1. 下载 [Liushang-Install.html](https://github.com/du-song/liushang/raw/refs/heads/main/dist/Liushang-Install.html)，在桌面版 Chrome 或 Edge 打开。安装页内置 [liushang-ls10.fwsc](../dist/liushang-ls10.fwsc) 并核对 [SHA-256](../dist/SHA256SUMS)。如果浏览器禁止访问本地文件，可在下载目录执行 `python3 -m http.server 3000 --bind 127.0.0.1` 后打开 [本机安装页](http://127.0.0.1:3000/Liushang-Install.html)。
+1. 下载 [Liushang-Install.html](https://sizhu.org/fm1-liushang/Liushang-Install.bin)，在桌面版 Chrome 或 Edge 打开。安装页内置流觞固件并核对 SHA-256。如果浏览器禁止访问本地文件，可在下载目录执行 `python3 -m http.server 3000 --bind 127.0.0.1` 后打开 [本机安装页](http://127.0.0.1:3000/Liushang-Install.html)。
 2. 停止播放，关闭其他 MIDI 软件。通过 USB 数据线只接一台 FM-1，点「连接 FM-1」，允许访问 MIDI 设备。丝竹或支持备份的 Felucca 会先读取、校验并下载备份。确认 JSON 已保存。原厂 V15 或 V16 需事先自行保存数据。重新安装前请另行记录要保留的演绎。
 3. 重启时会响起拂弦。请先调低总音量，核对版本后点「安装流觞 LS10」。如果设备已是 LS10，勾选确认后点「重新安装流觞 LS10」。保持供电和 USB 连接，等待重启。安装页回读到 `FM-1_6489010` 后才会报告成功。同版本重装后，按两次 HOME 打开速查。短按 REC，听同一首曲子的新节奏和强弱走向。按 PLAY 开始演奏。
 4. 若写入中断且设备留在升级模式，重新连接并用**同一个包**继续。正常运行时同时按住两个 OCT 键五秒会进入 UBOOT 调试恢复模式。常规更新使用 USB-MIDI，无需进入 UBOOT。
