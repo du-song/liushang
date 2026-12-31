@@ -26,7 +26,7 @@ function synth(module,seed,send,mode=0,book=null,take=null){
   }):null
   if(take&&names)named=true
   let saved
-  if(revision!==s.status(42)){
+  if(!bookError&&revision!==s.status(42)){
    revision=s.status(42)
    saved=Array.from(slotBytes())
   }

@@ -20,13 +20,6 @@ try{
  if(raw!==null){
   book=JSON.parse(raw)
   if(!Array.isArray(book))bookLocked=true
-  else if(current===null){
-   // LS09 stored Roam in slot byte 9. It now belongs to the local playback mode.
-   for(let i=0;i<8;i++){
-    const at=22*i+9
-    if((book[176]>>i&1)&&Number.isInteger(book[at])&&book[at]>=128&&book[at]<=255)book[at]-=128
-   }
-  }
  }
 }catch{bookLocked=true}
 const turns=[['SELECT','速度','转动调整每分钟拍数'],['ALGORITHM','织体','切换弦歌、长吟、击节'],['PRESETS','选曲','转动换曲 · 演奏中等到下句切换'],['K1','守意','保留母题的程度'],['K2','疏密','伴奏的疏密'],['K3','变化','展开时旋律的变化幅度'],['K4','技法','长音上的点染 · 归零关闭'],['MASTER','音量','总音量']]
