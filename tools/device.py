@@ -1,7 +1,7 @@
 # SPDX-License-Identifier: AGPL-3.0-only
 """Cross-compile the app. With --package, build the FM-1 loader with the BSP progress screen."""
 from pathlib import Path
-import argparse, os, shutil, sys
+import argparse, os, re, shutil, sys
 
 parser=argparse.ArgumentParser(description=__doc__)
 parser.add_argument("--package", action="store_true")
@@ -76,6 +76,12 @@ build.VERSION='Liushang LS10'
 img,syms,dis,rt=build.build_app()
 errors,notes=build.check(img,syms,dis,rt)
 errors.extend(build.mmio_check())
+# fl_write cannot read a program source in flash while XIP is disabled.
+tx=re.search(r"^([0-9a-f]+) .*\sls_tx$",syms,re.M)
+if not tx or not 0x01c00000<=int(tx[1],16)<=0x01c80000-256:
+    errors.append("LiuShang journal buffer is not in SRAM")
+else:
+    notes.append("LiuShang journal buffer in SRAM at "+tx[1])
 print('\n'.join(notes+errors))
 print('App',len(img),'bytes, spare',build.APP_SLOT-len(img))
 if errors:

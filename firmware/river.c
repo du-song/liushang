@@ -575,7 +575,7 @@ static void ls_book_hold(void){
 static void ls_reset_cancel(void){
     ls.v.reset=LS_IDLE;ls.v.resetTime=0;
 }
-static inline void ls_reset_finish(int ok){
+static inline void ls_reset_finish(int ok,int error){
     ls_reset_cancel();
     if(ok){
         for(int i=0;i<LS_PLACES;i++)ls.book[i]=(LS_Take){0};
@@ -583,8 +583,8 @@ static inline void ls_reset_finish(int ok){
         ls.v.revision++;
     }
     ls.v.page=L_NORMAL;
-    ls_tip(ok?L_CLEARED:L_RESET_ERR,0);
-    ls.v.toast=LS_MS(3000);
+    ls_tip(ok?L_CLEARED:L_RESET_ERR,error);
+    ls.v.toast=ok?LS_MS(3000):LS_MS(6000);
 }
 static void ls_tick(uint32_t frames){
     LS_View *r=&ls.v;

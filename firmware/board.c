@@ -117,7 +117,7 @@ static void ls_boot(void){
     ls_scan();
     uint32_t seed=ls_store.last.mode?ls_store.last.seed:ls_hash(fm1_ticks() ^ ((uint32_t)master_knob<<12));
     ls_init(seed,ls_store.last.mode);
-    if(!ls_restore_book(&ls_store.book))ls_store.enabled=0;
+    if(!ls_restore_book(&ls_store.book))ls_failed(LS_INVALID_BOOK,0);
 }
 static uint16_t ls_stripe[240*16] __attribute__((section(".pool")));
 static void ls_update_seal(void){
@@ -144,7 +144,7 @@ static void ls_frame(void){
             fm1__unlock(irq);
             int ok=ls_reset_journal();
             irq=fm1__lock();
-            ls_reset_finish(ok);
+            ls_reset_finish(ok,ls_store.error);
             ls_handled=reported=ls.v.revision;
             ls_temporary=1;
             ls_restoring=0;
@@ -168,7 +168,8 @@ static void ls_frame(void){
                 reported=view.revision;
                 irq=fm1__lock();
                 if(ls.v.revision==view.revision){
-                    ls_tip(ok?L_SAVED:L_TEMP,view.savedSlot);
+                    ls_tip(ok?L_SAVED:L_TEMP,ok?view.savedSlot:ls_store.error);
+                    if(!ok)ls.v.toast=LS_MS(5000);
                     view.msg=ls.v.msg;view.toast=ls.v.toast;view.msgValue=ls.v.msgValue;
                 }
                 fm1__unlock(irq);

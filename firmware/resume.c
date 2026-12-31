@@ -23,7 +23,19 @@ static struct {
     LS_Book book;
     uint32_t bookSerial,mode,seed,since;
     int enabled,bank,bookBank,next[2],foreign[2];
+    uint8_t error;
 } ls_store;
+// Foreground only. The flash driver switches XIP off and rejects sources
+// outside SRAM. Keep even constant probes in a writable transfer buffer.
+static LS_Page ls_tx;
+enum { LS_NO_FLASH=10, LS_SCAN_READ=20, LS_ERASE_IO=30, LS_PROG_IO=40,
+       LS_VERIFY_READ=50, LS_NOT_BLANK=60, LS_MISMATCH=61, LS_INVALID_BOOK=62,
+       LS_RESCAN=63, LS_FOREIGN=64, LS_FULL=65, LS_BAD_RANGE=66 };
+static int ls_failed(int stage,int rc){
+    ls_store.enabled=0;
+    ls_store.error=stage+(rc<0&&rc>=-9?-rc:rc?9:0);
+    return 0;
+}
 static uint32_t ls_address(int bank,int index){
     return LS_JOURNAL+bank*LS_SECTOR+index*sizeof(LS_Record);
 }
@@ -41,14 +53,15 @@ static int ls_torn_first(uint32_t expected,uint32_t actual,int rows){
 }
 static void ls_scan(void){
     memset(&ls_store,0,sizeof ls_store);
-    if(!flash_ok)return;
+    if(!flash_ok){ls_failed(LS_NO_FLASH,0);return;}
     LS_Record intent[2]={{0}};
     uint32_t head[2]={0};
     for(int b=0;b<2;b++){
         int known=0;
         LS_Page data;
         for(int i=0;i<LS_SLOTS;i+=16){
-            if(st_read(ls_address(b,i),&data,sizeof data))return;
+            int rc=st_read(ls_address(b,i),&data,sizeof data);
+            if(rc){ls_failed(LS_SCAN_READ,rc);return;}
             LS_BookPage *p=&data.page;
             if(!i)head[b]=p->tag;
             if(p->tag==LS_BOOK_TAG){
@@ -90,16 +103,21 @@ static void ls_scan(void){
 }
 static int ls_program(uint32_t at,const void *data,uint32_t n){
     LS_Page check;
-    if(fl_write(at,(const uint8_t *)data,n)||st_read(at,&check,n)||memcmp(data,&check,n)){
-        ls_store.enabled=0;
-        return 0;
-    }
+    if(n>sizeof ls_tx||!FL_IN(at,n,LS_JOURNAL,LS_JOURNAL+2*LS_SECTOR))
+        return ls_failed(LS_BAD_RANGE,0);
+    memcpy(&ls_tx,data,n);
+    int rc=fl_write(at,(const uint8_t *)&ls_tx,n);
+    if(rc)return ls_failed(LS_PROG_IO,rc);
+    rc=st_read(at,&check,n);
+    if(rc)return ls_failed(LS_VERIFY_READ,rc);
+    if(memcmp(data,&check,n))return ls_failed(LS_MISMATCH,0);
     return 1;
 }
 // Ordinary resume entries remain 16 bytes. A manual save or a bank switch
 // with existing slots writes and verifies all eight in a single page.
 static int ls_append(uint32_t mode,uint32_t seed,const LS_Book *save){
     if(!ls_store.enabled)return 0;
+    ls_store.error=0;
     int b=ls_store.bank;
     for(int attempt=0;attempt<2;attempt++,b=1-b){
         int full=save||(ls_store.book.mask&&b!=ls_store.bookBank);
@@ -139,6 +157,7 @@ static int ls_append(uint32_t mode,uint32_t seed,const LS_Book *save){
         ls_store.last=r;ls_store.bank=b;
         return 1;
     }
+    ls_store.error=ls_store.foreign[0]||ls_store.foreign[1]?LS_FOREIGN:LS_FULL;
     return 0;
 }
 static void ls_remember(uint32_t mode,uint32_t seed,int quiet,uint32_t ms){
@@ -152,7 +171,8 @@ static void ls_remember(uint32_t mode,uint32_t seed,int quiet,uint32_t ms){
     // Never erase the last good snapshot. Only reclaim space while stopped.
     if(quiet&&ls_store.last.mode&&ls_store.next[b]>=2&&ls_store.next[spare]&&
        !ls_store.foreign[spare]&&(!ls_store.book.mask||ls_store.bookBank==b)){
-        if(ls_erase_resume(ls_address(spare,0))){ls_store.enabled=0;return;}
+        int rc=ls_erase_resume(ls_address(spare,0));
+        if(rc){ls_failed(LS_ERASE_IO,rc);return;}
         ls_store.next[spare]=0;
     }
     if(mode!=ls_store.last.mode||seed!=ls_store.last.seed)ls_append(mode,seed,0);
@@ -161,18 +181,19 @@ static void ls_remember(uint32_t mode,uint32_t seed,int quiet,uint32_t ms){
 // Only the physical SAVE/REC confirmation calls this. Leave the latest book
 // intact until the other sector is blank and can accept a verified record.
 static int ls_blank_sector(int bank){
-    if((unsigned)bank>=2)return 0;
+    if((unsigned)bank>=2)return ls_failed(LS_BAD_RANGE,0);
     uint32_t at=ls_address(bank,0);
-    if(ls_erase_resume(at))return 0;
+    int rc=ls_erase_resume(at);
+    if(rc)return ls_failed(LS_ERASE_IO,rc);
     uint32_t words[64];
     for(uint32_t i=0;i<LS_SECTOR;i+=sizeof words){
-        if(st_read(at+i,words,sizeof words))return 0;
-        for(unsigned j=0;j<64;j++)if(words[j]!=0xffffffffu)return 0;
+        rc=st_read(at+i,words,sizeof words);
+        if(rc)return ls_failed(LS_VERIFY_READ,rc);
+        for(unsigned j=0;j<64;j++)if(words[j]!=0xffffffffu)return ls_failed(LS_NOT_BLANK,0);
     }
     return 1;
 }
 static inline int ls_reset_journal(void){
-    if(!flash_ok)return 0;
     ls_scan();
     if(!ls_store.enabled)return 0;
     int keep=ls_store.book.mask?ls_store.bookBank:ls_store.bank;
@@ -185,5 +206,7 @@ static inline int ls_reset_journal(void){
        !ls_program(ls_address(test,0),marker,sizeof marker)||
        !ls_blank_sector(test)||!ls_blank_sector(keep))return 0;
     ls_scan();
-    return ls_store.enabled&&!ls_store.next[0]&&!ls_store.next[1];
+    if(!ls_store.enabled)return 0;
+    if(ls_store.next[0]||ls_store.next[1])return ls_failed(LS_RESCAN,0);
+    return 1;
 }

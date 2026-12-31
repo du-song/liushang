@@ -71,7 +71,8 @@ static void draw(void) {
     LS_View *v = &ls.v;
     uint32_t mode = ls_mode(v->now.id, v->now.palette, v->playback, v->english);
     if (v->reset == LS_ERASE) {
-        ls_reset_finish(ls_reset_journal());
+        int ok = ls_reset_journal();
+        ls_reset_finish(ok,ls_store.error);
         ls_handled = v->revision;
         ls_temporary = 1;
     }
@@ -79,7 +80,7 @@ static void draw(void) {
         LS_Book book;
         ls_copy_book(&book);
         int ok = ls_append(mode, v->now.seed, &book);
-        ls_tip(ok ? L_SAVED : L_TEMP, v->savedSlot);
+        ls_tip(ok ? L_SAVED : L_TEMP, ok ? v->savedSlot : ls_store.error);
         ls_handled = v->revision;
         ls_temporary = 0;
     }
@@ -103,7 +104,7 @@ static void init_panel(int demo) {
     if (!panel.master) panel.master = 800;
     ls_scan();
     boot(ls_store.last.mode ? ls_store.last.seed : 1, ls_store.last.mode);
-    if (!ls_restore_book(&ls_store.book)) ls_store.enabled = 0;
+    if (!ls_restore_book(&ls_store.book)) ls_failed(LS_INVALID_BOOK,0);
     ls_opening_start();
     draw();
 }

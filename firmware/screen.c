@@ -421,8 +421,8 @@ static void ls_draw(const LS_View *v,const LS_Take *choice,int top,uint16_t *buf
         case L_LAST:a=v->msgValue?(en?"No previous take":"暂无上一版"):(en?"Previous take":"上一版");break;
         case L_SAVED:a=(en?"Saved":"已存入");number=v->msgValue;break;
         case L_CLEARED:a=(en?"Storage reset":"已清空并重置");break;
-        case L_RESET_ERR:a=(en?"Reset failed":"重置失败");break;
-        case L_TEMP:a=(en?"Session only":"仅本次有效");break;
+        case L_RESET_ERR:a=(en?"Reset failed":"重置失败");number=v->msgValue;break;
+        case L_TEMP:a=(en?"Session only":"仅本次有效");number=v->msgValue;break;
         case L_RECALL:a=(en?"Loaded":"已取回");number=v->msgValue;break;
         case L_FLOW:a=(en?ls_modes_en:ls_modes)[v->playback];break;
         case L_OCT:a=(en?"Octave":"八度");b=v->oct<0?"-1":v->oct?"+1":"0";break;
