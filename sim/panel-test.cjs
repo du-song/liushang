@@ -39,7 +39,7 @@ async function panel(location={protocol:'file:'}){
  for(const hostname of ['liushang-folio.swivel-5279.chatgpt.site','sizhu.org']){
   const preview=await panel({protocol:'https:',hostname})
   await preview.tap('q')
-  assert(preview.query('#share').href.startsWith(hostname==='sizhu.org'?'https://sizhu.org/l#':'./l.html#'))
+  assert(preview.query('#share').href.startsWith(hostname==='sizhu.org'?'https://sizhu.org/l?t=':'./l.html#'))
  }
  const keyboard=await panel()
  const initial=keyboard.st()[20]

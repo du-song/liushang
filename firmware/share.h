@@ -4,9 +4,9 @@
 #pragma once
 #include "startup.h"
 #ifndef LS_SHARE_BASE
-#define LS_SHARE_BASE "https://sizhu.org/l#"
+#define LS_SHARE_BASE "https://sizhu.org/l?t="
 #endif
-enum { LS_TOKEN_LEN=32, LS_URL_LEN=sizeof LS_SHARE_BASE-1+LS_TOKEN_LEN };
+enum { LS_TOKEN_LEN=32, LS_URL_LEN=sizeof LS_SHARE_BASE-1+3+LS_TOKEN_LEN };
 _Static_assert(sizeof(LS_Slot)==22 && LS_URL_LEN<=84,"share URL exceeds QR version 5-M");
 static uint16_t ls_share_crc(const uint8_t *p){
     uint16_t crc=0xffff;
@@ -23,6 +23,11 @@ static void ls_share_url(const LS_Slot *s,char *out){
     for(unsigned i=0;i<sizeof *s;i++)bytes[i]=s->bytes[i];
     bytes[22]=crc>>8;bytes[23]=crc;
     for(unsigned i=0;i<sizeof LS_SHARE_BASE-1;i++)*out++=LS_SHARE_BASE[i];
+    // Two digits keep the QR byte count fixed. Only the theme reaches the server.
+    const unsigned theme=bytes[7];
+    *out++='0'+theme/10;
+    *out++='0'+theme%10;
+    *out++='#';
     for(int i=0;i<24;i+=3){
         uint32_t bits=((uint32_t)bytes[i]<<16)|(bytes[i+1]<<8)|bytes[i+2];
         for(int j=18;j>=0;j-=6)*out++=alphabet[(bits>>j)&63];

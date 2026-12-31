@@ -105,7 +105,8 @@ async function main(){
   tap(p,7);tap(p,7);tap(p,8)
   const pixels=frame(p),link=url(p)
   assert.match(link,/^https:\/\/[^#]+#[A-Za-z0-9_-]{32}$/)
-  assert(link.length<=84)
+  assert(link.length<=60)
+  assert.equal(link.split('#')[0],'https://sizhu.org/l?t='+String(p.status(2)).padStart(2,'0'))
   const token=link.split('#')[1]
   good=Buffer.from(new Uint8Array(p.memory.buffer,p.slot_data(),22))
   assert.equal(good.readUInt16LE(1),2)
