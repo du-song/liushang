@@ -41,7 +41,7 @@ static void ls_pack(LS_Slot *slot,const LS_Take *t){
     p[7]=t->id;p[8]=t->bpm;
     p[9]=(t->palette&3)|((t->parts-1)<<3)|((t->ambient&3)<<5);
     // Byte 22: attenuation (0 = the original high level), upper ambience
-    // and texture bits. Bits 6..7 and the last nine bytes stay zero.
+    // and texture bits. Bits 6..7 and the last five bytes stay zero.
     p[22]=(LS_AMB_HIGH-t->ambLevel)|(t->ambient&12)|((t->palette&12)<<2);
     uint32_t a=(uint32_t)t->muted<<28,b=(uint32_t)t->answer<<28;
     for(int j=0;j<4;j++){

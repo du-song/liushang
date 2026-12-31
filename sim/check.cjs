@@ -115,11 +115,11 @@ tap(book,6);assert.equal(book.status(42),1)
 const fresh=panel(212)
 const exportBook=slotData(book).slice()
 assert.equal(book.status(44),0)
-assert.equal(exportBook.length,260)
+assert.equal(exportBook.length,228)
 assert.deepEqual([...exportBook.slice(0,3)],[1,2,0])
 // Reject unsupported entries without applying a partial book.
 const invalidBook=exportBook.slice()
-invalidBook.set(exportBook.subarray(0,32),32);invalidBook[33]=1;invalidBook[256]=3
+invalidBook.set(exportBook.subarray(0,28),28);invalidBook[29]=1;invalidBook[224]=3
 const updated=panel(111)
 slotData(updated).set(invalidBook)
 assert.equal(updated.slot_load(),0);assert.equal(updated.status(42),0)
@@ -132,13 +132,13 @@ assert.deepEqual(slotData(updated).slice(),exportBook)
 const isolated=panel(193)
 tap(isolated,13)
 const original=params(isolated)
-for(const field of [0,1,2,...(titleCount<256?[7]:[]),8,9,10,17,18,19,20,21,22,23,31]){
+for(const field of [0,1,2,...(titleCount<256?[7]:[]),8,9,10,17,18,19,20,21,22,23,27]){
  const bytes=slotData(isolated)
- bytes.set(exportBook.subarray(0,32));bytes[field]=255
+ bytes.set(exportBook.subarray(0,28));bytes[field]=255
  assert.equal(isolated.open_take(),0)
  assert.deepEqual(params(isolated),original)
 }
-slotData(isolated).set(exportBook.subarray(0,32))
+slotData(isolated).set(exportBook.subarray(0,28))
 assert.equal(isolated.open_take(),1)
 assert.deepEqual(params(isolated),take);assert.equal(isolated.status(45),1)
 assert.equal(isolated.status(44),2)
@@ -155,7 +155,7 @@ tap(fresh,12);holdRec(fresh);assert.equal(fresh.status(44),1)
 tap(fresh,12);holdRec(fresh);assert.equal(fresh.status(44),0)
 assert.deepEqual(params(fresh),take);assert.equal(fresh.status(45),1)
 assert(!fresh.status(42));assert.equal(fresh.status(3),0)
-for(const field of [0,1,2,...(titleCount<256?[7]:[]),8,9,10,17,18,19,20,21,22,23,31]){
+for(const field of [0,1,2,...(titleCount<256?[7]:[]),8,9,10,17,18,19,20,21,22,23,27]){
  slotData(fresh)[field]=255;assert.equal(fresh.slot_load(),0)
 }
 assert.deepEqual(slotData(fresh).slice(),exportBook)
@@ -170,7 +170,7 @@ rejected.frame()
 assert(snap.bookError&&!snap.saved)
 const local=makeSynth(moduleData,0,d=>{snap=d})
 for(let i=0;i<2;i++)for(const down of [1,0])local.input([1,7,down])
-local.frame();assert.equal(snap.saved.length,260)
+local.frame();assert.equal(snap.saved.length,228)
 const again=makeSynth(moduleData,2,d=>{snap=d},0,JSON.parse(JSON.stringify(snap.saved)))
 again.frame();assert.equal(snap.state[11],1)
 console.log('Live octave independent of SAVE and REC, OCT wrap, overwrite guard, 700 ms load, persistent mix, zero seed and simulator restart OK')

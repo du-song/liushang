@@ -51,10 +51,10 @@ int main(void){
     ls.v.reset=LS_ASK;restore(&all,crc,3,0);ls.v.reset=LS_IDLE;
     ls.v.play=1;restore(&all,crc,3,0);ls.v.play=0;
     ls.v.revision++;restore(&all,crc,3,0);ls_handled++;
-    assert(!writes);restore(&all,crc,0,0);assert(writes==2);
+    assert(!writes);restore(&all,crc,0,0);assert(writes==1);
     restore(&all,crc,5,0);
     crc=snapshot(&all);
-    restore(&all,crc,0,0);assert(writes==2);
+    restore(&all,crc,0,0);assert(writes==1);
     assert(ls.v.playback==LS_NEXT_TITLE&&ls.v.english&&ls.v.now.seed==123);
     broken=all;broken.mask=127;restore(&broken,crc,2,0);
     broken=all;broken.slot[2].bytes[3]^=1;limit=64;

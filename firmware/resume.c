@@ -5,7 +5,8 @@
 #define LS_JOURNAL 0xfa000u
 #define LS_SECTOR 4096u
 #define LS_OLD_BOOK_TAG 0x4c534201u
-#define LS_BOOK_TAG 0x4c534202u
+#define LS_WIDE_BOOK_TAG 0x4c534202u
+#define LS_BOOK_TAG 0x4c534204u
 _Static_assert(FL_IN(LS_JOURNAL,2*LS_SECTOR,FL_XDATA1_LO,FL_XDATA1_HI),"resume outside XDATA");
 typedef struct {uint32_t mode,seed,serial,crc;} LS_Record;
 typedef struct {
@@ -18,9 +19,16 @@ typedef struct {
     uint8_t slot[LS_PLACES][LS_CORE_BYTES];
     uint32_t mask,reserved[14],crc;
 } LS_OldPage;
+// Read-only import of the two-write development format.
+typedef struct {
+    uint32_t tag,mode,seed,serial;
+    uint8_t slot[LS_PLACES][32];
+    uint32_t mask,reserved[2],crc;
+} LS_WidePage;
 enum { LS_PAGE_BYTES=256, LS_BOOK_ROWS=sizeof(LS_BookPage)/sizeof(LS_Record) };
-typedef union {LS_Record row[16];LS_BookPage page;LS_OldPage old;} LS_Page;
-_Static_assert(sizeof(LS_Record)==16&&sizeof(LS_BookPage)==288&&sizeof(LS_OldPage)==256,
+typedef union {LS_Record row[16];LS_BookPage page;LS_OldPage old;LS_WidePage wide;} LS_Page;
+_Static_assert(sizeof(LS_Record)==16&&sizeof(LS_BookPage)==LS_PAGE_BYTES&&
+               sizeof(LS_OldPage)==256&&sizeof(LS_WidePage)==288,
                "aligned journal entries");
 // Reserve two rows at the end of the outgoing bank. The second permits
 // retrying an interrupted intent without rewriting programmed NOR bits.
@@ -73,17 +81,27 @@ static void ls_scan(void){
             if(rc){ls_failed(LS_SCAN_READ,rc);return;}
             LS_BookPage *p=&data.page;
             if(!i)head[b]=p->tag;
-            if(!first&&(p->tag==LS_BOOK_TAG||p->tag==LS_OLD_BOOK_TAG)){
+            if(!first&&(p->tag==LS_BOOK_TAG||p->tag==LS_OLD_BOOK_TAG||p->tag==LS_WIDE_BOOK_TAG)){
+                ls_store.next[b]=i+LS_BOOK_ROWS;
                 if(p->tag==LS_BOOK_TAG){
-                    if(i+LS_BOOK_ROWS>LS_DATA_ROWS){ls_store.next[b]=LS_SLOTS;continue;}
-                    // The last two rows belong to this snapshot even on a torn write.
-                    skip=LS_BOOK_ROWS-16;
-                    ls_store.next[b]=i+LS_BOOK_ROWS;
-                    rc=st_read(ls_address(b,i+16),(uint8_t *)p+LS_PAGE_BYTES,sizeof *p-LS_PAGE_BYTES);
-                    if(rc){ls_failed(LS_SCAN_READ,rc);return;}
                     if(p->crc!=st_crc32(p,sizeof *p-4u))continue;
+                }else if(p->tag==LS_WIDE_BOOK_TAG){
+                    skip=(sizeof data.wide-LS_PAGE_BYTES)/sizeof(LS_Record);
+                    if(i+16+skip>LS_DATA_ROWS){ls_store.next[b]=LS_SLOTS;continue;}
+                    ls_store.next[b]+=skip;
+                    rc=st_read(ls_address(b,i+16),(uint8_t *)&data+LS_PAGE_BYTES,sizeof data.wide-LS_PAGE_BYTES);
+                    if(rc){ls_failed(LS_SCAN_READ,rc);return;}
+                    if(data.wide.crc!=st_crc32(&data.wide,sizeof data.wide-4u))continue;
+                    // Compact forwards. Do not discard a nonzero future field.
+                    int extra=0;
+                    for(int k=0;k<LS_PLACES;k++){
+                        const uint8_t *src=(const uint8_t *)&data+16+k*32;
+                        for(int j=LS_SLOT_BYTES;j<32;j++)extra|=src[j];
+                        for(int j=0;j<LS_SLOT_BYTES;j++)p->book.slot[k].bytes[j]=src[j];
+                    }
+                    if(extra){ls_failed(LS_INVALID_BOOK,0);return;}
+                    p->book.mask=data.wide.mask;
                 }else{
-                    ls_store.next[b]=i+16;
                     if(data.old.crc!=st_crc32(&data.old,sizeof data.old-4u))continue;
                     // Expand backwards because the two representations share SRAM.
                     uint32_t mask=data.old.mask;
@@ -142,8 +160,8 @@ static int ls_program(uint32_t at,const void *data,uint32_t n){
     return 1;
 }
 // Ordinary resume entries remain 16 bytes. A manual save or a bank switch
-// uses one full page plus a 32-byte tail. Program the CRC last and never
-// publish a new snapshot until both writes pass read-back verification.
+// with existing slots writes one 256-byte page. Only publish the snapshot
+// after verifying the complete page, including its trailing CRC.
 static int ls_append(uint32_t mode,uint32_t seed,const LS_Book *save){
     if(!ls_store.enabled)return 0;
     ls_store.error=0;
@@ -180,7 +198,6 @@ static int ls_append(uint32_t mode,uint32_t seed,const LS_Book *save){
         }
         if(!ls_program(at,&data,n))return 0;
         if(full){
-            if(!ls_program(at+n,(const uint8_t *)&data+n,sizeof data.page-n))return 0;
             ls_store.book=data.page.book;ls_store.bookSerial=r.serial;ls_store.bookBank=b;
         }
         ls_store.next[b]=i+(full?LS_BOOK_ROWS:1);

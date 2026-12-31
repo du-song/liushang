@@ -13,7 +13,7 @@ function decodeToken(token){
   for(let j=0;j<8;j++)crc=((crc<<1)^(crc&32768?0x1021:0))&65535
  }
  if(crc!==(d[d.length-2]<<8|d[d.length-1]))return {error:broken}
- const payload=new Uint8Array(32)
+ const payload=new Uint8Array(28)
  payload.set(body)
  // The 10xxxxxx header carries byte 22. Zero retains the original header.
  if((body[0]&192)===128&&(body[0]&63)&&(body[0]&3)!==3){

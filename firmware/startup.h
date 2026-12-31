@@ -36,7 +36,7 @@ typedef struct {
     uint8_t ambient,ambLevel,answer,fx[4]; // zero follows the score, 1 is minimum
 } LS_Take;
 // The first 22 bytes retain the original portable representation.
-enum { LS_CORE_BYTES=22, LS_SLOT_BYTES=32, LS_USED_BYTES=23 };
+enum { LS_CORE_BYTES=22, LS_SLOT_BYTES=28, LS_USED_BYTES=23 };
 typedef struct { uint8_t bytes[LS_SLOT_BYTES]; } LS_Slot;
 typedef struct { LS_Slot slot[LS_PLACES]; uint32_t mask; } LS_Book;
-_Static_assert(sizeof(LS_Book)==260,"eight portable slots and occupancy");
+_Static_assert(sizeof(LS_Book)==228,"eight portable slots and occupancy");

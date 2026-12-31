@@ -89,7 +89,7 @@ function main(){
   assert(link.length<=60)
   assert.equal(link.split('#')[0],'https://sizhu.org/l?t='+String(p.status(2)).padStart(2,'0'))
   const token=link.split('#')[1]
-  const full=Buffer.from(new Uint8Array(p.memory.buffer,p.slot_data(),32))
+  const full=Buffer.from(new Uint8Array(p.memory.buffer,p.slot_data(),28))
   assert.deepEqual(Buffer.from(decodeToken(token).take),full)
   assert.equal(full[22],2-i%3)
   good=Buffer.from(full.subarray(0,22))
@@ -98,7 +98,7 @@ function main(){
   assert.equal(token,protect(good))
   assert.equal(good[0],full[22]?128|full[22]:1);assert.equal(!!(good[9]&128),[5,6].includes(p.status(50)))
   const peer=panel(515,0x4c530100|((i+1)%3)<<6)
-  new Uint8Array(peer.memory.buffer,peer.slot_data(),32).set(full)
+  new Uint8Array(peer.memory.buffer,peer.slot_data(),28).set(full)
   assert(peer.open_take());assert.equal(peer.status(45),(i+1)%3)
   assert.equal(!!(good[9]&4),!!(i%2))
   for(const k of [12,15,16,17,18,24,25,26,27,33,47,48,49,50])assert.equal(peer.status(k),p.status(k))

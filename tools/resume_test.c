@@ -13,7 +13,7 @@
 #ifdef __APPLE__
 #undef section
 #endif
-static int flash_ok=1,writes,erases,limit=16,tail_limit=32,cut_bank=-1,failErase,failRead,badWrite,skipErase,failProg;
+static int flash_ok=1,writes,erases,limit=16,cut_bank=-1,failErase,failRead,badWrite,skipErase,failProg;
 static uint8_t nor[8192];
 static uint8_t *region(uint32_t at,uint32_t n){
     assert(FL_IN(at,n,0xfa000u,0xfc000u));
@@ -30,10 +30,10 @@ static int st_erase(uint32_t off){
     memset(region(off,4096),255,4096);return 0;
 }
 static int st_prog(uint32_t off,const void *p,uint32_t n){
-    assert((n==16||n==32||n==256)&&!(off&(n-1)));writes++;
+    assert((n==16||n==256)&&!(off&(n-1)));writes++;
     if(failProg)return FL_ERR_BUFFER;
     uint8_t *dst=region(off,n);
-    int count=cut_bank<0||cut_bank==(int)((off-0xfa000u)/4096)?(n==32?tail_limit:limit):(int)n;
+    int count=cut_bank<0||cut_bank==(int)((off-0xfa000u)/4096)?limit:(int)n;
     for(int j=0;j<count&&j<(int)n;j++){assert(dst[j]==255);dst[j]=((const uint8_t *)p)[j];}
     if(badWrite)dst[0]^=1;
     return count<(int)n?-1:0;
@@ -58,11 +58,11 @@ static void rotation_cuts(uint32_t mode){
             assert(ls_append(mode,1,NULL));
         memcpy(filled,nor,sizeof nor);
         for(int page=copy;page<2;page++){
-            for(int cut=0;cut<(page?288:16);cut++){
+            for(int cut=0;cut<(page?256:16);cut++){
                 memcpy(nor,filled,sizeof nor);ls_scan();
-                cut_bank=1;limit=cut;tail_limit=cut<256?32:cut-256;
+                cut_bank=1;limit=cut;
                 assert(!ls_append(mode,2,page&&!copy?&newer:NULL));
-                cut_bank=-1;limit=256;tail_limit=32;ls_scan();
+                cut_bank=-1;limit=256;ls_scan();
                 assert(ls_store.last.seed==1&&ls_store.book.mask==(unsigned)copy);
                 int before=erases;
                 record(mode,3,0);
@@ -156,11 +156,6 @@ int main(void){
         assert(!ls_append(next,73,&other));ls_scan();
         assert(ls_store.last.seed==48&&!memcmp(&ls_store.book,&saved,sizeof saved));
     }
-    for(tail_limit=0;tail_limit<32;tail_limit++){
-        memcpy(nor,backup,sizeof nor);ls_scan();
-        assert(!ls_append(next,73,&other));ls_scan();
-        assert(ls_store.last.seed==48&&!memcmp(&ls_store.book,&saved,sizeof saved));
-    }
     for(unsigned i=0;i<60;i++){
         other.slot[6].bytes[3]=i;
         assert(ls_append(next,i,&other));ls_scan();
@@ -201,7 +196,7 @@ int main(void){
     badWrite=0;
     memcpy(nor,backup,sizeof nor);
     skipErase=1;assert(!ls_reset_journal()&&ls_store.error==LS_NOT_BLANK);skipErase=0;
-    failRead=34; // 32 pages and one snapshot tail before blank verification
+    failRead=33; // 32 pages before blank verification
     assert(!ls_reset_journal()&&ls_store.error==51);
     failProg=1;assert(!ls_reset_journal()&&ls_store.error==46);failProg=0;
     ls_scan();assert(!memcmp(&ls_store.book,&saved,sizeof saved));
@@ -220,7 +215,7 @@ int main(void){
     assert(!ls_store.last.mode&&!ls_store.book.mask);
     assert(!ls_store.error);
     // Upgrade a fully occupied 22-byte book. Neither the old page nor its
-    // contents are rewritten by boot. A later save uses all 32 bytes.
+    // contents are rewritten by boot. A later save uses all 28 bytes.
     memset(nor,255,sizeof nor);
     LS_OldPage prior={.tag=LS_OLD_BOOK_TAG,.mode=first,.seed=247,.serial=8,.mask=255};
     for(int i=0;i<8;i++)for(int j=0;j<22;j++)prior.slot[i][j]=i*22+j;
@@ -229,12 +224,23 @@ int main(void){
     assert(ls_store.last.seed==247&&ls_store.book.mask==255);
     for(int i=0;i<8;i++){
         assert(!memcmp(prior.slot[i],ls_store.book.slot[i].bytes,22));
-        for(int j=22;j<32;j++)assert(!ls_store.book.slot[i].bytes[j]);
+        for(int j=22;j<28;j++)assert(!ls_store.book.slot[i].bytes[j]);
     }
     LS_Book migrated=ls_store.book;
-    migrated.slot[7].bytes[31]=0xa5;
+    migrated.slot[7].bytes[27]=0xa5;
+    int savedWrites=writes;
     assert(ls_append(next,248,&migrated));ls_scan();
     assert(!memcmp(nor,&prior,sizeof prior)&&!memcmp(&ls_store.book,&migrated,sizeof migrated));
+    assert(writes==savedWrites+1&&ls_store.next[0]==32);
+    LS_WidePage wide={.tag=LS_WIDE_BOOK_TAG,.mode=first,.seed=121,.serial=10,.mask=255};
+    for(int i=0;i<8;i++)memcpy(wide.slot[i],migrated.slot[i].bytes,28);
+    wide.crc=st_crc32(&wide,sizeof wide-4u);
+    memcpy(nor+512,&wide,sizeof wide);ls_scan();
+    assert(ls_store.next[0]==50&&ls_store.last.seed==121&&!memcmp(&ls_store.book,&migrated,sizeof migrated));
+    assert(ls_append(next,123,NULL));ls_scan();
+    assert(ls_store.last.seed==123&&ls_store.next[0]==51);
+    assert(ls_append(first,199,&migrated));ls_scan();
+    assert(ls_store.last.seed==199&&ls_store.next[0]==80);
     rotation_cuts(first);
     rotation_cuts(ls_mode(255,2,LS_NEXT_TITLE,1));
     puts("Resume: reboot, rollback, interrupted records, manual slots, rotation cuts and retries, foreign data OK");

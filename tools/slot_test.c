@@ -20,7 +20,7 @@ int main(void){
         if(i==0x45){
             static const uint8_t expected[]={0x01,0x02,0x00,0x12,0x34,0x56,0x78,0x45,
                 0xa0,0x7a,0x64,0x40,0x6a,0xfc,0xff,0x24,0x01,0x10,0x45,0x88,0xcb,0x0e};
-            assert(sizeof s==32&&sizeof expected==22&&!memcmp(s.bytes,expected,sizeof expected));
+            assert(sizeof s==28&&sizeof expected==22&&!memcmp(s.bytes,expected,sizeof expected));
         }
         assert(s.bytes[7]==i&&!memcmp(t.patch,s.bytes+18,4));
         assert(ls_unpack(&u,&s)&&!memcmp(&t,&u,sizeof t));
@@ -30,7 +30,7 @@ int main(void){
         memset(&s,255,sizeof s);
         ls_pack(&s,&t);
         assert(ls_unpack(&u,&s)&&!memcmp(&t,&u,sizeof t));
-        for(int k=23;k<32;k++){
+        for(int k=23;k<28;k++){
             assert(!s.bytes[k]);s.bytes[k]=1;
             assert(!ls_unpack(&u,&s));s.bytes[k]=0;
         }
