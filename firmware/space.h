@@ -40,11 +40,6 @@ static int ls_fx_position(const LS_Take *c,int i){
     return 100;
 }
 static void ls_fx_set(LS_Take *c,int i,int step){
-    if(step&&!ls_custom_fx(c)){
-        // Put a non-grid imported setting on the same detents as the
-        // instrument, before playback and serialization can diverge.
-        for(int j=0;j<4;j++)c->knob[j]=ls_knob_value(j,ls_knob_code(j,c->knob[j]));
-    }
     c->fx[i]=step;
 }
 static void ls_fx_turn(LS_Take *c,int i,int delta){

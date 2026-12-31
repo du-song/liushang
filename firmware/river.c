@@ -880,8 +880,13 @@ static int ls_read_slot(LS_Take *c,const LS_Slot *slot){
 static int ls_restore_book(const LS_Book *book){
     LS_Take decoded[LS_PLACES]={{0}};
     if(book->mask>255)return 0;
-    for(int i=0;i<LS_PLACES;i++)
-        if((book->mask>>i&1)&&!ls_read_slot(&decoded[i],&book->slot[i]))return 0;
+    for(int i=0;i<LS_PLACES;i++){
+        if(book->mask>>i&1){
+            if(!ls_read_slot(&decoded[i],&book->slot[i]))return 0;
+        }else{
+            for(unsigned j=0;j<LS_SLOT_BYTES;j++)if(book->slot[i].bytes[j])return 0;
+        }
+    }
     ls.v.slots=book->mask;
     for(int i=0;i<LS_PLACES;i++)ls.book[i]=decoded[i];
     return 1;

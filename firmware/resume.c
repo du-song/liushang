@@ -4,32 +4,16 @@
 #include "startup.h"
 #define LS_JOURNAL 0xfa000u
 #define LS_SECTOR 4096u
-#define LS_OLD_BOOK_TAG 0x4c534201u
-#define LS_WIDE_BOOK_TAG 0x4c534202u
-#define LS_BOOK_TAG 0x4c534204u
-_Static_assert(FL_IN(LS_JOURNAL,2*LS_SECTOR,FL_XDATA1_LO,FL_XDATA1_HI),"resume outside XDATA");
+#define LS_BOOK_TAG 0x4c534205u
 typedef struct {uint32_t mode,seed,serial,crc;} LS_Record;
 typedef struct {
     uint32_t tag,mode,seed,serial;
     LS_Book book;
     uint32_t reserved[2],crc;
 } LS_BookPage;
-typedef struct {
-    uint32_t tag,mode,seed,serial;
-    uint8_t slot[LS_PLACES][LS_CORE_BYTES];
-    uint32_t mask,reserved[14],crc;
-} LS_OldPage;
-// Read-only import of the two-write development format.
-typedef struct {
-    uint32_t tag,mode,seed,serial;
-    uint8_t slot[LS_PLACES][32];
-    uint32_t mask,reserved[2],crc;
-} LS_WidePage;
 enum { LS_PAGE_BYTES=256, LS_BOOK_ROWS=sizeof(LS_BookPage)/sizeof(LS_Record) };
-typedef union {LS_Record row[16];LS_BookPage page;LS_OldPage old;LS_WidePage wide;} LS_Page;
-_Static_assert(sizeof(LS_Record)==16&&sizeof(LS_BookPage)==LS_PAGE_BYTES&&
-               sizeof(LS_OldPage)==256&&sizeof(LS_WidePage)==288,
-               "aligned journal entries");
+typedef union {LS_Record row[16];LS_BookPage page;} LS_Page;
+_Static_assert(sizeof(LS_Record)==16&&sizeof(LS_BookPage)==LS_PAGE_BYTES,"aligned journal entries");
 // Reserve two rows at the end of the outgoing bank. The second permits
 // retrying an interrupted intent without rewriting programmed NOR bits.
 #define LS_ROTATE_TAG 0x4c535200u
@@ -73,46 +57,16 @@ static void ls_scan(void){
     LS_Record intent[2]={{0}};
     uint32_t head[2]={0};
     for(int b=0;b<2;b++){
-        int known=0,skip=0;
+        int known=0;
         LS_Page data;
         for(int i=0;i<LS_SLOTS;i+=16){
-            int first=skip;skip=0;
             int rc=st_read(ls_address(b,i),&data,LS_PAGE_BYTES);
             if(rc){ls_failed(LS_SCAN_READ,rc);return;}
             LS_BookPage *p=&data.page;
             if(!i)head[b]=p->tag;
-            if(!first&&(p->tag==LS_BOOK_TAG||p->tag==LS_OLD_BOOK_TAG||p->tag==LS_WIDE_BOOK_TAG)){
+            if(p->tag==LS_BOOK_TAG){
                 ls_store.next[b]=i+LS_BOOK_ROWS;
-                if(p->tag==LS_BOOK_TAG){
-                    if(p->crc!=st_crc32(p,sizeof *p-4u))continue;
-                }else if(p->tag==LS_WIDE_BOOK_TAG){
-                    skip=(sizeof data.wide-LS_PAGE_BYTES)/sizeof(LS_Record);
-                    if(i+16+skip>LS_DATA_ROWS){ls_store.next[b]=LS_SLOTS;continue;}
-                    ls_store.next[b]+=skip;
-                    rc=st_read(ls_address(b,i+16),(uint8_t *)&data+LS_PAGE_BYTES,sizeof data.wide-LS_PAGE_BYTES);
-                    if(rc){ls_failed(LS_SCAN_READ,rc);return;}
-                    if(data.wide.crc!=st_crc32(&data.wide,sizeof data.wide-4u))continue;
-                    // Compact forwards. Do not discard a nonzero future field.
-                    int extra=0;
-                    for(int k=0;k<LS_PLACES;k++){
-                        const uint8_t *src=(const uint8_t *)&data+16+k*32;
-                        for(int j=LS_SLOT_BYTES;j<32;j++)extra|=src[j];
-                        for(int j=0;j<LS_SLOT_BYTES;j++)p->book.slot[k].bytes[j]=src[j];
-                    }
-                    if(extra){ls_failed(LS_INVALID_BOOK,0);return;}
-                    p->book.mask=data.wide.mask;
-                }else{
-                    if(data.old.crc!=st_crc32(&data.old,sizeof data.old-4u))continue;
-                    // Expand backwards because the two representations share SRAM.
-                    uint32_t mask=data.old.mask;
-                    for(int k=LS_PLACES-1;k>=0;k--){
-                        uint8_t *dst=p->book.slot[k].bytes;
-                        const uint8_t *src=(const uint8_t *)&data+16+k*LS_CORE_BYTES;
-                        for(int j=LS_CORE_BYTES-1;j>=0;j--)dst[j]=src[j];
-                        memset(dst+LS_CORE_BYTES,0,LS_SLOT_BYTES-LS_CORE_BYTES);
-                    }
-                    p->book.mask=mask;
-                }
+                if(p->crc!=st_crc32(p,sizeof *p-4u)||p->reserved[0]||p->reserved[1])continue;
                 if(!ls_valid_mode(p->mode))continue;
                 if(!p->book.mask||p->book.mask>255)continue;
                 known=1;
@@ -122,7 +76,7 @@ static void ls_scan(void){
                 ls_seen((LS_Record){p->mode,p->seed,p->serial,0},b);
                 continue;
             }
-            for(int j=first;j<16;j++){
+            for(int j=0;j<16;j++){
                 LS_Record *r=&data.row[j];
                 if((r->mode&r->seed&r->serial&r->crc)==0xffffffffu)continue;
                 ls_store.next[b]=i+j+1;

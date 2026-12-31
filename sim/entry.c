@@ -50,12 +50,6 @@ static LS_Book transfer;
 EX uint8_t *slot_data(void){ls_copy_book(&transfer);return (uint8_t *)&transfer;}
 EX int slot_size(void){return sizeof transfer;}
 EX int slot_load(void){
-    // Earlier LS09 simulators stored Roam in byte 9 of a local favorite.
-    // Ignore that preference on import only. Share links remain strict.
-    for(int i=0;i<LS_PLACES;i++){
-        uint8_t *p=transfer.slot[i].bytes;
-        if((transfer.mask>>i&1)&&p[0]==1&&p[1]==2&&!p[2]&&!(p[9]&4))p[9]&=0x7fu;
-    }
     return ls_restore_book(&transfer);
 }
 // Import one validated rendition into a fresh, isolated browser player.

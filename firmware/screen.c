@@ -162,10 +162,10 @@ static void ls_picture(const LS_View *v,int uboot,int idle,uint32_t tick){
         qr_prepare(&v->shared);
         // Freeze the landscape of the shared take, even in the slot browser.
         const uint8_t *bytes=v->shared.bytes;
-        int scene=LS_TITLES*5+bytes[7]; // separate from all five live chapters
-        uint32_t seed=ls_get32(bytes+3);
+        int scene=LS_TITLES*5+bytes[LS_TITLE_OFFSET]; // separate from all five live chapters
+        uint32_t seed=ls_get32(bytes+LS_SEED_OFFSET);
         if(ls_cached_scene!=scene||last_seed!=seed){
-            ink_draw(bytes[7],0,seed);
+            ink_draw(bytes[LS_TITLE_OFFSET],0,seed);
             ls_cached_scene=scene;
             last_seed=seed;
         }
@@ -296,7 +296,7 @@ static void ls_help(int en){
 // An ivory sheet reserved for the QR matrix, with four clear modules on each side.
 static void ls_share_card(const LS_View *v,int top,uint16_t *buf){
     enum { scale=4, origin=(240-QR_N*scale)/2, margin=origin-4*scale };
-    const int id=v->shared.bytes[7],en=v->english;
+    const int id=v->shared.bytes[LS_TITLE_OFFSET],en=v->english;
     const uint16_t sheet=0xffdc,ink=0x0925;
     for(int y=top;y<top+16;y++){
         uint16_t *row=buf+(y-top)*240;

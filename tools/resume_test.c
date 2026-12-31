@@ -100,9 +100,9 @@ static void rotation_cuts(uint32_t mode){
 int main(void){
     (void)st_load;(void)st_save;
     uint32_t first=ls_mode(0,0,1,0),next=ls_mode(13,2,0,1);
-    assert(first==0x4c530140u && next==0x4c53032du && ls_valid_mode(next));
-    assert(!ls_valid_mode(next^0x100u));
-    assert(LS_BOOK_TAG!=LS_OLD_BOOK_TAG&&LS_OLD_BOOK_TAG==0x4c534201u);
+    assert(first==0x1000534cu && next==0x420d534cu && ls_valid_mode(next));
+    assert(!ls_valid_mode(next^0x8000u));
+    assert(LS_BOOK_TAG==0x4c534205u);
     for(unsigned id=0;id<256;id++)for(unsigned pal=0;pal<16;pal++){
         uint32_t mode=ls_mode(id,pal,LS_ROAM,1);
         assert(ls_mode_palette(mode)==pal&&ls_mode_title(mode)==id);
@@ -110,14 +110,14 @@ int main(void){
     }
     assert(!ls_mode(0,16,0,0));
     assert(!ls_valid_mode(LS_BOOK_TAG)&&!ls_valid_mode(LS_ROTATE_TAG));
-    assert(!ls_valid_mode(first|0x4000u)&&!ls_valid_mode(first|0x8000u));
+    assert(!ls_valid_mode(first|0x30000000u)&&!ls_valid_mode(first|0x08000000u));
     assert(!ls_valid_mode(ls_mode(256,0,0,0))&&!ls_valid_mode(ls_mode(-1,0,0,0)));
     for(unsigned id=0;id<256;id++)for(unsigned pal=0;pal<3;pal++)
     for(unsigned p=0;p<LS_PLAYBACK_COUNT;p++)for(int en=0;en<2;en++){
         uint32_t mode=ls_mode(id,pal,p,en);
         assert(ls_valid_mode(mode)&&ls_mode_title(mode)==id&&ls_mode_palette(mode)==pal);
         assert(ls_playback(mode)==p&&!!(mode&LS_ENGLISH)==en);
-        if(id<16)assert(mode==(LS_FORMAT|id|(pal<<4)|(p<<6)|((unsigned)en<<9)));
+        assert(mode==(LS_FORMAT|(id<<16)|(pal<<24)|(p<<28)|((unsigned)en<<30)));
     }
     assert(!ls_valid_mode(ls_mode(0,0,LS_PLAYBACK_COUNT,0)));
     memset(nor,255,sizeof nor);ls_scan();assert(!ls_store.last.mode);
@@ -214,33 +214,26 @@ int main(void){
     assert(ls_reset_journal());ls_scan();
     assert(!ls_store.last.mode&&!ls_store.book.mask);
     assert(!ls_store.error);
-    // Upgrade a fully occupied 22-byte book. Neither the old page nor its
-    // contents are rewritten by boot. A later save uses all 28 bytes.
-    memset(nor,255,sizeof nor);
-    LS_OldPage prior={.tag=LS_OLD_BOOK_TAG,.mode=first,.seed=247,.serial=8,.mask=255};
-    for(int i=0;i<8;i++)for(int j=0;j<22;j++)prior.slot[i][j]=i*22+j;
-    prior.crc=st_crc32(&prior,sizeof prior-4u);
-    memcpy(nor,&prior,sizeof prior);ls_scan();
-    assert(ls_store.last.seed==247&&ls_store.book.mask==255);
-    for(int i=0;i<8;i++){
-        assert(!memcmp(prior.slot[i],ls_store.book.slot[i].bytes,22));
-        for(int j=22;j<28;j++)assert(!ls_store.book.slot[i].bytes[j]);
-    }
-    LS_Book migrated=ls_store.book;
-    migrated.slot[7].bytes[27]=0xa5;
+    // A full book occupies exactly one page. Both spare words are zero.
+    memset(nor,255,sizeof nor);ls_scan();
     int savedWrites=writes;
-    assert(ls_append(next,248,&migrated));ls_scan();
-    assert(!memcmp(nor,&prior,sizeof prior)&&!memcmp(&ls_store.book,&migrated,sizeof migrated));
-    assert(writes==savedWrites+1&&ls_store.next[0]==32);
-    LS_WidePage wide={.tag=LS_WIDE_BOOK_TAG,.mode=first,.seed=121,.serial=10,.mask=255};
-    for(int i=0;i<8;i++)memcpy(wide.slot[i],migrated.slot[i].bytes,28);
-    wide.crc=st_crc32(&wide,sizeof wide-4u);
-    memcpy(nor+512,&wide,sizeof wide);ls_scan();
-    assert(ls_store.next[0]==50&&ls_store.last.seed==121&&!memcmp(&ls_store.book,&migrated,sizeof migrated));
-    assert(ls_append(next,123,NULL));ls_scan();
-    assert(ls_store.last.seed==123&&ls_store.next[0]==51);
-    assert(ls_append(first,199,&migrated));ls_scan();
-    assert(ls_store.last.seed==199&&ls_store.next[0]==80);
+    assert(ls_append(first,247,&other));ls_scan();
+    assert(writes==savedWrites+1&&ls_store.next[0]==16);
+    LS_BookPage page;
+    memcpy(&page,nor,sizeof page);
+    assert(page.tag==LS_BOOK_TAG&&page.mode==first&&page.seed==247);
+    assert(!memcmp(&page.book,&other,sizeof other)&&page.reserved[0]==0&&page.reserved[1]==0);
+    assert(!memcmp(nor+16,&other,sizeof other)&&page.crc==st_crc32(nor,252));
+    // A different layout or a nonzero extension must never be misread.
+    for(int j=0;j<2;j++){
+        LS_BookPage bad=page;
+        bad.serial++;
+        if(j)bad.tag=0x4c534204u;
+        else bad.reserved[1]=1;
+        bad.crc=st_crc32(&bad,252);
+        memcpy(nor+256,&bad,sizeof bad);ls_scan();
+        assert(ls_store.last.serial==page.serial);
+    }
     rotation_cuts(first);
     rotation_cuts(ls_mode(255,2,LS_NEXT_TITLE,1));
     puts("Resume: reboot, rollback, interrupted records, manual slots, rotation cuts and retries, foreign data OK");

@@ -18,11 +18,11 @@ int main(void){
         assert(!strncmp(qr_url,prefix,n)&&strlen(qr_url)==(size_t)n+LS_TOKEN_LEN);
         assert(strlen(qr_url)<=60&&QR_Q);
         if(i==0x45){
-            static const uint8_t expected[]={0x01,0x02,0x00,0x12,0x34,0x56,0x78,0x45,
-                0xa0,0x7a,0x64,0x40,0x6a,0xfc,0xff,0x24,0x01,0x10,0x45,0x88,0xcb,0x0e};
+            static const uint8_t expected[]={0x02,0x45,0xa0,0x32,0x12,0x34,0x56,0x78,
+                0x45,0x88,0xcb,0x0e,0xff,0xc9,0x84,0x80,0x64,0x40,0x6a,0x1c,0x00,0xb0};
             assert(sizeof s==28&&sizeof expected==22&&!memcmp(s.bytes,expected,sizeof expected));
         }
-        assert(s.bytes[7]==i&&!memcmp(t.patch,s.bytes+18,4));
+        assert(s.bytes[1]==i&&!memcmp(t.patch,s.bytes+8,4));
         assert(ls_unpack(&u,&s)&&!memcmp(&t,&u,sizeof t));
     }
     for(int pal=0;pal<16;pal++)for(int scene=0;scene<16;scene++)for(int level=0;level<3;level++){
@@ -30,17 +30,28 @@ int main(void){
         memset(&s,255,sizeof s);
         ls_pack(&s,&t);
         assert(ls_unpack(&u,&s)&&!memcmp(&t,&u,sizeof t));
-        for(int k=23;k<28;k++){
+        for(int k=22;k<28;k++){
             assert(!s.bytes[k]);s.bytes[k]=1;
             assert(!ls_unpack(&u,&s));s.bytes[k]=0;
         }
-        s.bytes[22]|=3;assert(!ls_unpack(&u,&s));
+        s.bytes[21]|=192;assert(!ls_unpack(&u,&s));
     }
-    ls_pack(&s,&t);
-    assert(s.bytes[0]==1 && s.bytes[1]==2 && !s.bytes[2]);
-    assert(ls_unpack(&u,&s));
-    s.bytes[9]|=128;assert(!ls_unpack(&u,&s));ls_pack(&s,&t);
-    s.bytes[1]=1;assert(!ls_unpack(&u,&s));
-    s.bytes[1]=3;assert(!ls_unpack(&u,&s));
+    for(int fx=0;fx<4096;fx++){
+        for(int j=0;j<4;j++){
+            t.fx[j]=(fx>>(3*j))&7;
+            t.knob[j]=(fx+j)%101;
+            t.level[j]=(fx+j)&127;
+        }
+        t.answer=fx&1;t.parts=1+((fx>>1)&3);t.muted=(fx>>3)&15;
+        ls_pack(&s,&t);
+        assert(ls_unpack(&u,&s)&&!memcmp(&t,&u,sizeof t));
+        assert((s.bytes[20]|((s.bytes[21]&15)<<8))==fx);
+    }
+    for(int i=0;i<256;i++){
+        s.bytes[0]=i;
+        assert(ls_unpack(&u,&s)==(i==LS_TAKE_FORMAT));
+    }
+    ls_pack(&s,&t);s.bytes[19]|=32;assert(!ls_unpack(&u,&s));
+    ls_pack(&s,&t);s.bytes[16]|=127;assert(!ls_unpack(&u,&s));
     puts("Portable slot: full-byte title and instrument IDs, all 256 values OK");
 }

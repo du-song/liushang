@@ -222,11 +222,11 @@ static void readable_voices(void){
             }
             ls_pack(&slot,&current);
             for(int n=0;n<menu->count;n++){
-                slot.bytes[18+part]=menu->patch[n];
+                slot.bytes[LS_VOICE_OFFSET+part]=menu->patch[n];
                 assert(ls_read_slot(&out,&slot)&&out.patch[part]==menu->patch[n]);
             }
             for(int z=0;z<=255;z++){
-                slot.bytes[18+part]=z;
+                slot.bytes[LS_VOICE_OFFSET+part]=z;
                 int expected=0;
                 for(int n=0;n<menu->count;n++)if(menu->patch[n]==z)expected=1;
                 assert(ls_read_slot(&out,&slot)==expected);
@@ -302,8 +302,8 @@ static void current_slots(void){
         LS_Slot slot;
         LS_Take take;
         ls_pack(&slot,&ls.v.now);
-        assert(slot.bytes[1]==2&&ls_read_slot(&take,&slot));
-        slot.bytes[1]=1;
+        assert(slot.bytes[0]==LS_TAKE_FORMAT&&ls_read_slot(&take,&slot));
+        slot.bytes[0]=1;
         assert(!ls_read_slot(&take,&slot));
     }
 }

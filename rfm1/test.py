@@ -41,7 +41,7 @@ with tempfile.TemporaryDirectory() as tmp:
     play('--flash-in', flash, '--sysex', query, '--midi-out', reply)
     data = reply.read_bytes()
     assert data[:7] == bytes([240,125,70,76,110,1,0]) and len(data)==274 and data[-1]==247, data[:12]
-    assert data[13:16] == bytes([1,2,0])
+    assert data[13:16] == bytes([2, 1, 68])  # Format, theme ID, BPM after the high-bit mask.
     # Keep bytes outside the two dedicated sectors as sentinels.
     cleared = Path(tmp) / 'cleared.bin'
     events = ('--frame-ms', '33', '--settle', '4800', '--flash-in', flash,

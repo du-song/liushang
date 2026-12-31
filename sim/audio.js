@@ -10,17 +10,8 @@ function synth(module,seed,send,mode=0,book=null,take=null){
   bookError=book!==null
   if(Array.isArray(book)&&book.every(x=>Number.isInteger(x)&&x>=0&&x<=255)){
    const bytes=slotBytes()
-   if(book.length===180||book.length===260){
-    const width=(book.length-4)/8
-    bytes.fill(0)
-    for(let i=0;i<8;i++){
-     const slot=book.slice(i*width,(i+1)*width)
-     if(slot.slice(28).some(Boolean))return
-     bytes.set(slot.slice(0,28),i*28)
-    }
-    bytes.set(book.slice(-4),224)
-   }else if(book.length===bytes.length)bytes.set(book)
-   else return
+   if(book.length!==bytes.length)return
+   bytes.set(book)
    bookError=!s.slot_load()
   }
  }

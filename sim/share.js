@@ -15,11 +15,7 @@ function decodeToken(token){
  if(crc!==(d[d.length-2]<<8|d[d.length-1]))return {error:broken}
  const payload=new Uint8Array(28)
  payload.set(body)
- // The 10xxxxxx header carries byte 22. Zero retains the original header.
- if((body[0]&192)===128&&(body[0]&63)&&(body[0]&3)!==3){
-  payload[0]=1;payload[22]=body[0]&63
- }
- if(payload[0]!==1||payload[1]!==2||payload[2]!==0){
+ if(payload[0]!==2){
   return {error:['不支持此链接，请从流觞重新分享。','Unsupported link. Share again from LiuShang.']}
  }
  return {take:payload}

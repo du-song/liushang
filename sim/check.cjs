@@ -11,8 +11,8 @@ const titleCount=s.title_count(),startMode=s.start_mode
 const button=b=>{input(1,b,1);input(1,b,0)}
 const turn=(id,n)=>input(0,id,n),pad=k=>{input(2,k,1);input(2,k,0)}
 assert.equal(S(2),0);assert.equal(S(12),0);assert(S(0)&512);assert(!(S(0)&1024))
-assert.equal(S(20),0x4c530340) // First boot: English, roaming, first theme.
-assert.equal(panel(123,0x4c53013f).status(20),S(20)) // Invalid saved mode.
+assert.equal(S(20),0x5000534c) // First boot: English, roaming, first theme.
+assert.equal(panel(123,0x3000534c).status(20),S(20)) // Invalid saved mode.
 const previous=panel(0x12345678)
 previous.input(0,2,10);previous.input(0,1,-1);previous.input(1,9,1);previous.input(1,9,0);previous.input(1,9,1)
 for(const seed of [0,0xffffffff,previous.status(4)]){
@@ -116,23 +116,20 @@ const fresh=panel(212)
 const exportBook=slotData(book).slice()
 assert.equal(book.status(44),0)
 assert.equal(exportBook.length,228)
-assert.deepEqual([...exportBook.slice(0,3)],[1,2,0])
+assert.equal(exportBook[0],2)
 // Reject unsupported entries without applying a partial book.
 const invalidBook=exportBook.slice()
-invalidBook.set(exportBook.subarray(0,28),28);invalidBook[29]=1;invalidBook[224]=3
+invalidBook.set(exportBook.subarray(0,28),28);invalidBook[28]=1;invalidBook[224]=3
 const updated=panel(111)
 slotData(updated).set(invalidBook)
 assert.equal(updated.slot_load(),0);assert.equal(updated.status(42),0)
-const roaming=exportBook.slice()
-roaming[9]|=128
-slotData(updated).set(roaming)
-assert.equal(updated.open_take(),0)
+slotData(updated).set(exportBook)
 assert.equal(updated.slot_load(),1)
 assert.deepEqual(slotData(updated).slice(),exportBook)
 const isolated=panel(193)
 tap(isolated,13)
 const original=params(isolated)
-for(const field of [0,1,2,...(titleCount<256?[7]:[]),8,9,10,17,18,19,20,21,22,23,27]){
+for(const field of [0,...(titleCount<256?[1]:[]),2,3,8,9,10,11,16,19,21,22,23,27]){
  const bytes=slotData(isolated)
  bytes.set(exportBook.subarray(0,28));bytes[field]=255
  assert.equal(isolated.open_take(),0)
@@ -155,7 +152,7 @@ tap(fresh,12);holdRec(fresh);assert.equal(fresh.status(44),1)
 tap(fresh,12);holdRec(fresh);assert.equal(fresh.status(44),0)
 assert.deepEqual(params(fresh),take);assert.equal(fresh.status(45),1)
 assert(!fresh.status(42));assert.equal(fresh.status(3),0)
-for(const field of [0,1,2,...(titleCount<256?[7]:[]),8,9,10,17,18,19,20,21,22,23,27]){
+for(const field of [0,...(titleCount<256?[1]:[]),2,3,8,9,10,11,16,19,21,22,23,27]){
  slotData(fresh)[field]=255;assert.equal(fresh.slot_load(),0)
 }
 assert.deepEqual(slotData(fresh).slice(),exportBook)
@@ -211,15 +208,15 @@ const home=(c,n=30870)=>{
 }
 const firstBoot=panel()
 home(firstBoot)
-assert.equal(firstBoot.status(20),0x4c530140)
-assert.equal(panel(firstBoot.status(4),firstBoot.status(20)).status(20),0x4c530140)
-const lang=panel(0xffffffff,0x4c530168)
+assert.equal(firstBoot.status(20),0x1000534c)
+assert.equal(panel(firstBoot.status(4),firstBoot.status(20)).status(20),0x1000534c)
+const lang=panel(0xffffffff,0x1208534c)
 const zhMain=lcd(lang)
 lang.input(1,6,1);lang.advance(30869)
 assert.equal(lang.status(9),0);assert.deepEqual(lcd(lang).slice(0,240*48),zhMain.slice(0,240*48))
-lang.advance(1);assert.equal(lang.status(20),0x4c530368)
+lang.advance(1);assert.equal(lang.status(20),0x5208534c)
 lang.advance(44100*3);lang.input(1,6,0)
-assert.equal(lang.status(9),0);assert.equal(lang.status(20),0x4c530368)
+assert.equal(lang.status(9),0);assert.equal(lang.status(20),0x5208534c)
 const enMain=lcd(lang)
 assert.notDeepEqual(enMain.slice(0,240*48),zhMain.slice(0,240*48))
 const restarted=panel(lang.status(4),lang.status(20))
@@ -261,7 +258,7 @@ assert.equal(fading.status(38),1)
 fading.input(1,6,1)
 for(let i=0;i<6;i++){fading.advance(4410);lcd(fading);assert.equal(fading.status(38),1)}
 fading.advance(4410);fading.input(1,6,0)
-assert.equal(fading.status(9),4);assert.equal(fading.status(20)&512,0)
+assert.equal(fading.status(9),4);assert.equal(fading.status(20)&0x40000000,0)
 tap(fading,6);assert.equal(fading.status(9),5)
 // The same seed, including a queued title change, must sound identical.
 const pair=[panel(1580),panel(1580)]
@@ -274,7 +271,7 @@ for(let j=0;j<400;j++){
 pair[0].input(1,6,0)
 for(const p of pair){p.advance(44100*10);assert.equal(p.status(2),3)}
 assert.equal(pair[0].status(4),pair[1].status(4))
-assert.equal(pair[0].status(20)^pair[1].status(20),512)
+assert.equal(pair[0].status(20)^pair[1].status(20),0x40000000)
 console.log('HOME tap, hold, language persistence, all pages, auto fade, slots, QR and unchanged PCM OK')
 const nav=panel(615)
 const frame=()=>lcd(nav)

@@ -28,11 +28,11 @@ LS10 已在 M-VAVE FM-1 实机上与丝竹 SZ53、原厂 V15 分别往返刷写�
 
 停止设备播放，调低音量。在[演绎页](https://sizhu.org/#listen)选择「发送到设备」，可让 FM-1 从引子演奏当前这一版。发送不会写入收藏，想保留时请用 SAVE 选位保存。
 
-在[网站安装页](https://sizhu.org/#install-l)连接支持批量备份的 FM-1，可将 8 个收藏位一起备份成一个文件。恢复时先停止播放，再选择备份文件。网站会列出将被覆盖的位置，备份中的空位不会清除设备上的收藏。播放方式和语言保持不变。首次从不支持批量备份的固件升级前，请按 ARP 逐一保存重要演绎的二维码。
+在[网站安装页](https://sizhu.org/#install-l)连接支持批量备份的 FM-1，可将 8 个收藏位一起备份成一个文件。恢复时先停止播放，再选择备份文件。网站会列出将被覆盖的位置，备份中的空位不会清除设备上的收藏。播放方式和语言保持不变。本次 LS10 整理了存储格式，旧测试版的收藏、备份和二维码无法直接使用。升级前请导出旧备份留底。
 
 安装页支持中文和英文。扫码后可直接播放这版演绎。点「打开完整播放器」进入「即兴」，可调整配器、跟弹、收藏或导出音频。
 
-[编曲与试听要点](docs/arrangement.md) · [演奏手册](docs/firmware.md) · [生成器](generator/README.md) · [AGPL-3.0-only](LICENSE) · [第三方许可](docs/sources.md)
+[编曲与试听要点](docs/arrangement.md) · [演奏手册](docs/firmware.md) · [存储与扫码格式](docs/storage.md) · [生成器](generator/README.md) · [AGPL-3.0-only](LICENSE) · [第三方许可](docs/sources.md)
 
 ## 构建 Build
 

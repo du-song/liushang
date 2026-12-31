@@ -41,7 +41,7 @@ fs.writeFileSync('.build/screens.png',png([frame(0,false),frame(1,true),frame(3,
 function controls(){
  const p=new WebAssembly.Instance(moduleData,{wasi_snapshot_preview1:{random_get:()=>0}}).exports
  p._initialize()
- p.boot(0x534f4e47,0x4c530100|10|2<<4)
+ p.boot(0x534f4e47,0x020a534c)
  const tap=id=>{p.input(1,id,1);p.input(1,id,0)}
  const read=()=>new Uint16Array(p.memory.buffer,p.display(),240*240).slice()
  tap(4);const volume=read()
@@ -57,7 +57,7 @@ fs.writeFileSync('.build/controls.png',controls())
 function slots(){
  const p=new WebAssembly.Instance(moduleData,{wasi_snapshot_preview1:{random_get:()=>0}}).exports
  p._initialize()
- p.boot(0x534f4e47,0x4c530147)
+ p.boot(0x534f4e47,0x1007534c)
  const tap=id=>{p.input(1,id,1);p.input(1,id,0)}
  const read=()=>new Uint16Array(p.memory.buffer,p.display(),240*240).slice()
  tap(7);tap(7);p.input(0,2,1)
@@ -73,7 +73,7 @@ fs.writeFileSync('.build/slots.png',slots())
 for(const en of [false,true]){
  const p=new WebAssembly.Instance(moduleData,{wasi_snapshot_preview1:{random_get:()=>0}}).exports
  p._initialize()
- p.boot(0x534f4e47,0x4c530147|(en?512:0))
+ p.boot(0x534f4e47,0x1007534c|(en?0x40000000:0))
  const tap=id=>{p.input(1,id,1);p.input(1,id,0)}
  const read=()=>new Uint16Array(p.memory.buffer,p.display(),240*240).slice()
  tap(7);tap(7);tap(7);tap(12)
@@ -103,7 +103,7 @@ if(process.argv.includes('--update')){
 function englishScreens(){
  const p=new WebAssembly.Instance(moduleData,{wasi_snapshot_preview1:{random_get:()=>0}}).exports
  p._initialize()
- p.boot(0x534f4e47,0x4c530168)
+ p.boot(0x534f4e47,0x1208534c)
  const tap=id=>{p.input(1,id,1);p.input(1,id,0)}
  const read=()=>new Uint16Array(p.memory.buffer,p.display(),240*240).slice()
  p.input(1,6,1);p.advance(30870);p.input(1,6,0)

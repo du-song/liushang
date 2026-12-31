@@ -26,7 +26,24 @@ function open(token,draw=()=>{}){
  if(error)throw Error(error[1])
  return synth(firmware,0,draw,0,null,take)
 }
+function storageExample(){
+ const doc=fs.readFileSync('docs/storage.md','utf8')
+ const bytes=name=>Buffer.from(doc.match(new RegExp('^'+name+'  (.+)$','m'))[1].replaceAll(' ',''),'hex')
+ const slot=bytes('收藏'),wire=bytes('扫码')
+ const link=doc.match(/https:\/\/sizhu\.org\/l\?t=01#([\w-]{32})/)
+ assert.equal(slot.length,28)
+ assert.deepEqual(Buffer.from(link[1],'base64url'),wire)
+ assert.deepEqual(Buffer.from(decodeToken(link[1]).take),slot)
+ const p=panel(1)
+ new Uint8Array(p.memory.buffer,p.slot_data(),28).set(slot)
+ assert(p.open_take())
+ assert.deepEqual([2,4,5,6,7,12,33].map(p.status),[1,15576,60,1,3,1,0])
+ assert.deepEqual([15,16,17,18,47,48,49,50].map(p.status),[70,39,34,27,1,2,3,4])
+ tap(p,8);frame(p)
+ assert.equal(url(p),link[0])
+}
 function main(){
+ storageExample()
  const a=panel(42),b=panel(42)
  tap(a,10);tap(b,10);tap(a,8)
  const before=frame(a),frozen=url(a)
@@ -45,8 +62,8 @@ function main(){
  tap(a,8);tap(a,8);assert.equal(a.status(9),4)
  // An occupied slot must show its own title, landscape and code. Exiting
  // restores the current theme, even if it changed after the save.
- for(const language of [0,512]){
-  const saved=panel(55,0x4c530140|language)
+ for(const language of [0,0x40000000]){
+  const saved=panel(55,0x1000534c|language)
   tap(saved,8);const expected=frame(saved);tap(saved,8)
   tap(saved,7);tap(saved,7);saved.input(0,2,1)
   const now=frame(saved)
@@ -58,10 +75,10 @@ function main(){
  tap(c,7);tap(c,7);tap(c,11);const seed=c.status(4)
  tap(c,7);tap(c,12);assert.equal(c.status(39),1)
  tap(c,8);frame(c)
- assert.equal(Buffer.from(url(c).split('#')[1],'base64url').readUInt32LE(3),75)
+ assert.equal(Buffer.from(url(c).split('#')[1],'base64url').readUInt32LE(4),75)
  tap(c,8);assert.equal(c.status(9),2);assert.equal(c.status(39),1)
  tap(c,13);tap(c,8);frame(c)
- assert.equal(Buffer.from(url(c).split('#')[1],'base64url').readUInt32LE(3),seed>>>0)
+ assert.equal(Buffer.from(url(c).split('#')[1],'base64url').readUInt32LE(4),seed>>>0)
  assert.equal(c.status(4),seed);assert.equal(c.status(42),1)
  let good
  const count=c.title_count()
@@ -91,16 +108,16 @@ function main(){
   const token=link.split('#')[1]
   const full=Buffer.from(new Uint8Array(p.memory.buffer,p.slot_data(),28))
   assert.deepEqual(Buffer.from(decodeToken(token).take),full)
-  assert.equal(full[22],2-i%3)
+  assert.equal(full[21]>>6,i%3)
+  assert(full.subarray(22).every(n=>!n))
   good=Buffer.from(full.subarray(0,22))
-  if(full[22])good[0]=128|full[22]
-  assert.equal(good.readUInt16LE(1),2)
+  assert.equal(good[0],2)
   assert.equal(token,protect(good))
-  assert.equal(good[0],full[22]?128|full[22]:1);assert.equal(!!(good[9]&128),[5,6].includes(p.status(50)))
-  const peer=panel(515,0x4c530100|((i+1)%3)<<6)
+  assert.equal(good.readUInt16LE(20)>>9&7,p.status(50))
+  const peer=panel(515,0x534c|((i+1)%3)<<28)
   new Uint8Array(peer.memory.buffer,peer.slot_data(),28).set(full)
   assert(peer.open_take());assert.equal(peer.status(45),(i+1)%3)
-  assert.equal(!!(good[9]&4),!!(i%2))
+  assert.equal(!!(good.readUInt16LE(20)&4095),!!(i%2))
   for(const k of [12,15,16,17,18,24,25,26,27,33,47,48,49,50])assert.equal(peer.status(k),p.status(k))
   for(let j=0;j<3;j++){
    tap(peer,9);tap(peer,8);frame(peer)
@@ -145,7 +162,7 @@ function main(){
   live.frame()
   assert(view.bookError&&!view.saved)
  }
- for(const [field,value] of [[0,2],[0,128],[0,131],[1,1],[1,3],[2,1]]){
+ for(const [field,value] of [[0,0],[0,1],[0,128],[0,131],[0,3]]){
   const data=Buffer.from(good);data[field]=value
   const link=protect(data),{error}=decodeToken(link)
   assert.match(error[0],/不支持/)
@@ -157,7 +174,7 @@ function main(){
   assert.throws(()=>open(corrupt),/damaged/)
  }
  for(const bad of ['', 'short',protect(good.slice(0,-1)),protect(good).slice(1)+'!',protect(good).replace(/^./,'_'),
-                  protect(Buffer.from(good).fill(255,1,2)),protect(Buffer.from(good).fill(255,7,8))]){
+                  protect(Buffer.from(good).fill(255,1,2)),protect(Buffer.from(good).fill(255,2,3))]){
   assert.throws(()=>open(bad),/damaged|Unsupported/)
  }
  console.log(3*count,'QR renders, PCM parity, live handoff, slot isolation and invalid links OK')

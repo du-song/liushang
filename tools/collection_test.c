@@ -46,7 +46,7 @@ int main(void){
         LS_Take take=ls.v.now;take.seed=0xff000001u+i;take.ambLevel=i%3;take.ambient=i%4;take.level[2]=i*9;ls_pack(&all.slot[i],&take);
     }
     restore(&all,crc,2,1);restore(&all,crc,1,2);
-    LS_Book broken=all;broken.slot[7].bytes[7]=255;
+    LS_Book broken=all;broken.slot[7].bytes[LS_TITLE_OFFSET]=255;
     restore(&broken,crc,2,0);
     ls.v.reset=LS_ASK;restore(&all,crc,3,0);ls.v.reset=LS_IDLE;
     ls.v.play=1;restore(&all,crc,3,0);ls.v.play=0;
@@ -57,7 +57,7 @@ int main(void){
     restore(&all,crc,0,0);assert(writes==1);
     assert(ls.v.playback==LS_NEXT_TITLE&&ls.v.english&&ls.v.now.seed==123);
     broken=all;broken.mask=127;restore(&broken,crc,2,0);
-    broken=all;broken.slot[2].bytes[3]^=1;limit=64;
+    broken=all;broken.slot[2].bytes[LS_SEED_OFFSET]^=1;limit=64;
     restore(&broken,crc,4,0);snapshot(&all);
     ls_scan();assert(ls_store.last.mode==mode&&ls_store.last.seed==123);
     assert(!memcmp(&all,&ls_store.book,sizeof all));
