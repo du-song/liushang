@@ -15,7 +15,8 @@ enum { L_FX, L_SCL, L_ENV, L_LFO, L_EDIT, L_GLO, L_HOME, L_SAVE, L_ARP,
        L_SEQ, L_PLAY, L_REC, L_DOWN, L_UP };
 enum { L_NORMAL, L_MIX, L_BOOK, L_PATCH, L_ART, L_HELP, L_SHARE };
 enum { L_NONE,L_AMB,L_RESPONSE,L_SIZE,L_LAST,L_SAVED,L_FLOW,L_MUTED,
-       L_OCT,L_CASCADE,L_TEMPO,L_NEW,L_RECALL,L_KNOB,L_TEMP };
+       L_OCT,L_CASCADE,L_TEMPO,L_NEW,L_RECALL,L_KNOB,L_TEMP,L_CLEARED,L_RESET_ERR };
+enum { LS_IDLE, LS_TAP, LS_ASK, LS_HOLD, LS_ERASE };
 typedef struct {
     LS_Take now;
     uint32_t whites;
@@ -24,7 +25,8 @@ typedef struct {
     uint8_t note[4],flash[4],msg,msgValue,selected,slots,pick,done;
     int8_t queuedId,queuedBar,oct;
     uint8_t listening,reply,confirm,savedSlot,brushKey,english,homeArt;
-    uint32_t saveTime,revision;
+    uint32_t saveTime,revision,resetTime;
+    uint8_t reset;
     uint32_t toast,opening,languageTime;
 } LS_View;
 typedef struct {
@@ -568,7 +570,30 @@ static void ls_book_hold(void){
     v->page=L_NORMAL;
     ls_tip(L_RECALL,v->pick);
 }
+// REC in SAVE is a distinct tap, release, and fresh two-second hold.
+// Only a foreground owner may acknowledge the request and discard RAM slots.
+static void ls_reset_cancel(void){
+    ls.v.reset=LS_IDLE;ls.v.resetTime=0;
+}
+static inline void ls_reset_finish(int ok){
+    ls_reset_cancel();
+    if(ok){
+        for(int i=0;i<LS_PLACES;i++)ls.book[i]=(LS_Take){0};
+        ls.v.slots=ls.v.pick=ls.v.savedSlot=0;
+        ls.v.revision++;
+    }
+    ls.v.page=L_NORMAL;
+    ls_tip(ok?L_CLEARED:L_RESET_ERR,0);
+    ls.v.toast=LS_MS(3000);
+}
 static void ls_tick(uint32_t frames){
+    LS_View *r=&ls.v;
+    if(r->reset&&r->reset!=LS_ERASE){
+        r->resetTime+=frames;
+        if(r->reset==LS_HOLD&&r->resetTime>=LS_MS(2000))r->reset=LS_ERASE;
+        else if((r->reset==LS_TAP&&r->resetTime>=LS_MS(700))||
+                (r->reset==LS_ASK&&r->resetTime>=LS_MS(10000)))ls_reset_cancel();
+    }
     if(ls.v.saveTime&&(ls.v.saveTime+=frames)>LS_MS(700))ls_book_hold();
     LS_View *v=&ls.v;
     if(v->languageTime)v->languageTime=v->languageTime>frames?v->languageTime-frames:0;
@@ -625,6 +650,7 @@ static void ls_mute(int t){
 static void ls_pad(int k,int down){
     LS_View *v=&ls.v;
     if(k<0||k>=27)return;
+    if(v->reset&&down){ls_reset_cancel();return;}
     if(down){ls_wake();ls_opening_skip();}
     for(int j=0;j<11;j++)if(k==ls_black[j]){
         if(!down){if(j==10)ls_brush_release();return;}
@@ -661,6 +687,7 @@ static void ls_turn(int encoder,int delta){
     LS_View *v=&ls.v;
     LS_Take *c=&v->now;
     if(!delta||encoder<0||encoder>6)return;
+    if(v->reset){ls_reset_cancel();return;}
     ls_wake();ls_opening_skip();
     delta=ls_bound(delta,-64,64);
     if(v->page==L_BOOK)return;
@@ -690,6 +717,21 @@ static void ls_turn(int encoder,int delta){
 }
 static void ls_button(int b,int down){
     LS_View *v=&ls.v;
+    if(v->reset){
+        if(b==L_REC){
+            if(!down&&v->reset==LS_TAP){v->reset=LS_ASK;v->resetTime=0;}
+            else if(down&&v->reset==LS_ASK){v->reset=LS_HOLD;v->resetTime=0;}
+            else if(!down&&v->reset==LS_HOLD)ls_reset_cancel();
+            return;
+        }
+        if(down){ls_reset_cancel();return;}
+    }
+    if(down&&b==L_REC&&v->page==L_BOOK){
+        int ready=!v->play&&!ls.homeTime&&!v->saveTime&&!v->whites&&!ls.cascade&&!v->thin;
+        v->saveTime=v->confirm=ls.recTime=0;
+        if(ready){v->reset=LS_TAP;v->resetTime=0;}
+        return;
+    }
     if(b==L_LFO&&(!down||v->page!=L_BOOK)){
         v->thin=down;
         if(down)for(int t=0;t<4;t++)if(t!=v->lead)ls_quiet(t);
@@ -817,6 +859,6 @@ static uint32_t ls_lamps(const LS_View *v){
 static uint32_t ls_buttons(const LS_View *v){
     return (!!v->now.ambient)|(v->now.answer<<1)|(v->thin<<3)|((v->page==L_MIX||v->page==L_PATCH)<<L_EDIT)|
         ((v->page==L_NORMAL)<<L_GLO)|((v->page==L_HELP)<<L_HOME)|
-        ((v->page==L_BOOK)<<7)|((v->page==L_SHARE)<<L_ARP)|((v->playback!=LS_REPEAT)<<9)|(v->play<<10)|
+        ((v->reset>=LS_ASK)<<L_REC)|((v->page==L_BOOK)<<7)|((v->page==L_SHARE)<<L_ARP)|((v->playback!=LS_REPEAT)<<9)|(v->play<<10)|
         ((v->oct<0||v->page==L_BOOK)<<12)|((v->oct>0||v->page==L_BOOK)<<13);
 }

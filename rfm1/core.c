@@ -4,6 +4,7 @@
 #include "sysex.h"
 #include "bsp/chip/fm1_flash_policy.h"
 #include "src/storage.c"
+#define LS_FLASH_PANEL 1
 #include "../sim/entry.c"
 
 static fm1panel_t panel;
@@ -69,6 +70,11 @@ static int accept_frame(const uint8_t *p, uint32_t n) {
 static void draw(void) {
     LS_View *v = &ls.v;
     uint32_t mode = ls_mode(v->now.id, v->now.palette, v->playback, v->english);
+    if (v->reset == LS_ERASE) {
+        ls_reset_finish(ls_reset_journal());
+        ls_handled = v->revision;
+        ls_temporary = 1;
+    }
     if (ls_handled != v->revision) {
         LS_Book book;
         ls_copy_book(&book);

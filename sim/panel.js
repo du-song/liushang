@@ -122,11 +122,20 @@ function paint(data){
   if(link.getAttribute('href')!==target)link.setAttribute('href',target)
  }else if(link.href)link.removeAttribute('href')
  if(data.bookError)bookLocked=true
- if(data.saved&&!bookLocked){
+ if(data.saved&&!state[11]){
+  book=null
+  lastStart=JSON.stringify([state[20],state[4]>>>0])
+  try{localStorage.removeItem('liushang.fm1.book.v1');localStorage.removeItem(bookKey);localStorage.removeItem(resumeKey);bookLocked=false;failure=''}
+  catch{failure=english?'Could not clear browser storage.':'未能清除浏览器存储'}
+ }else if(data.saved&&!bookLocked){
   book=data.saved
   try{localStorage.setItem(bookKey,JSON.stringify(book));failure=''}
   catch{failure=english?'Storage unavailable. Slots last until you close this page.':'浏览器未允许存储，收藏仅本次有效'}
  }
+ const reset=state[9]===2&&!(state[0]&1024)
+ $('#b11 small').textContent=reset?(english?'Reset':'清空'):(english?actionsEn[11][0]:'再演绎')
+ $('#b11').title=reset?(english?'Tap, then hold REC for 2 seconds to clear all slots and startup memory':'短按后再按住 REC 两秒，清空全部收藏和启动记忆'):(english?actionsEn[11][1]:actions[11][2])
+ $('#b11').setAttribute('aria-label','REC · '+$('#b11').title)
  $('#b12 small').textContent=state[9]===2?(english?'Prev':'上一位'):''
  $('#b13 small').textContent=state[9]===2?(english?'Next':'下一位'):''
 

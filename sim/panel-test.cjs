@@ -22,7 +22,7 @@ async function panel(location={protocol:'file:'}){
  query('#audio').textContent=sound
  const doc={querySelector:query,querySelectorAll:k=>els.filter(e=>'.'+e.className?.split(' ')[0]===k),createElement:el,addEventListener:(k,v)=>listeners[k]=v}
  const ctx=vm.createContext({location,crypto,atob,WebAssembly,console,document:doc,window:{addEventListener(){}},matchMedia:()=>({matches:false}),TextDecoder,
-  localStorage:{getItem:k=>storage.get(k)||null,setItem:(k,v)=>storage.set(k,v)},
+  localStorage:{removeItem:k=>storage.delete(k),getItem:k=>storage.get(k)||null,setItem:(k,v)=>storage.set(k,v)},
   AudioContext:class{sampleRate=44100;async resume(){}createScriptProcessor(){processor={connect(){}};return processor}}
  })
  vm.runInContext(sound+'\n'+script+'\n;globalThis.st=()=>state',ctx)
@@ -90,6 +90,31 @@ async function panel(location={protocol:'file:'}){
  await b.tap('3');await b.tap('ArrowLeft')
  await b.key('3',true);b.block(32);await b.key('3',false);assert.equal(b.st()[4],seed)
  await b.key('[',true);assert(b.st()[22]);b.block(140);assert(b.st()[22]&&b.st()[23]);await b.key('[',false);b.block(22);assert(!b.st()[22])
+ const book='liushang.fm1.book.v2',start='liushang.fm1.start.v1'
+ const hold=async n=>{await b.key('5',true);b.block(n);await b.key('5',false)}
+ await b.tap('3')
+ assert.equal(b.st()[9],2)
+ await hold(95) // no preceding tap
+ await b.tap('5');await hold(60) // released early
+ for(const k of ['3','ArrowRight','a',' ']){
+  await b.tap('5');await b.tap(k)
+  assert.equal(b.st()[9],2);assert.equal(b.st()[11],1);assert(!(b.st()[0]&1024))
+  await hold(95)
+ }
+ await b.tap('5');b.block(440);await hold(95) // expired
+ assert.equal(b.st()[11],1);assert(storage.has(book)&&storage.has(start))
+ storage.set('unrelated','keep')
+ await b.tap('5');await b.key('5',true);b.block(83);assert.equal(b.st()[11],1)
+ b.block(10);await b.key('5',false);b.block(12)
+ assert.equal(b.st()[9],0);assert.equal(b.st()[11],0);assert.equal(b.st()[4],seed)
+ assert(!storage.has(book)&&!storage.has(start));assert.equal(storage.get('unrelated'),'keep')
+ const fresh=await panel();assert.equal(fresh.st()[11],0)
+ await fresh.tap(' ');await fresh.tap('3');await fresh.tap('5')
+ await fresh.key('5',true);fresh.block(95);await fresh.key('5',false)
+ assert.equal(fresh.st()[9],2);assert(fresh.st()[0]&1024)
+ await fresh.tap(' ');await fresh.tap('3')
+ assert.equal((await panel()).st()[11],1)
+ console.log('Panel reset: single hold, cancel, timeout, playing guard, clear, restart and re-save OK')
  console.log('Bundled simulator key events, A/H + S/J lamps and sound, 3 save, refresh, arrows and hold to load, [ brush OK')
  // Two actual LS09 slots from 7a8a2f5, with Roam on and off.
  const legacy='liushang.fm1.book.v1',current='liushang.fm1.book.v2'
@@ -116,6 +141,13 @@ async function panel(location={protocol:'file:'}){
   assert.equal(storage.get(key),raw)
   if(key===legacy)assert(!storage.has(current))
   assert.match(broken.query('#hint').textContent,/仅本次/)
+  if(raw==='[1]'){
+   await broken.tap('3');await broken.tap('5');await broken.key('5',true)
+   broken.block(95);await broken.key('5',false)
+   assert(!storage.has(current)&&!storage.has(legacy))
+   await broken.tap('3');await broken.tap('3')
+   assert.equal((await panel()).st()[11],1)
+  }
  }
  console.log('Legacy favorites, playback preference, save and reload, unreadable book protection OK')
 })().catch(e=>{console.error(e.message,e.stack.split('\n').filter(l=>l.length<180).slice(-6));process.exit(1)})

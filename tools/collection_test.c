@@ -48,6 +48,7 @@ int main(void){
     restore(&all,crc,2,1);restore(&all,crc,1,2);
     LS_Book broken=all;broken.slot[7].bytes[7]=255;
     restore(&broken,crc,2,0);
+    ls.v.reset=LS_ASK;restore(&all,crc,3,0);ls.v.reset=LS_IDLE;
     ls.v.play=1;restore(&all,crc,3,0);ls.v.play=0;
     ls.v.revision++;restore(&all,crc,3,0);ls_handled++;
     assert(!writes);restore(&all,crc,0,0);assert(writes==1);

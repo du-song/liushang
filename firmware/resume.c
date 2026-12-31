@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 // Main loop only. Use the last two 4 KiB sectors of the BSP's firmware
-// data area, below Felucca settings. Never erase an unknown sector.
+// data area, below Felucca settings. Unknown sectors require explicit local reset confirmation.
 #include "startup.h"
 #define LS_JOURNAL 0xfa000u
 #define LS_SECTOR 4096u
@@ -156,4 +156,34 @@ static void ls_remember(uint32_t mode,uint32_t seed,int quiet,uint32_t ms){
         ls_store.next[spare]=0;
     }
     if(mode!=ls_store.last.mode||seed!=ls_store.last.seed)ls_append(mode,seed,0);
+}
+
+// Only the physical SAVE/REC confirmation calls this. Leave the latest book
+// intact until the other sector is blank and can accept a verified record.
+static int ls_blank_sector(int bank){
+    if((unsigned)bank>=2)return 0;
+    uint32_t at=ls_address(bank,0);
+    if(ls_erase_resume(at))return 0;
+    uint32_t words[64];
+    for(uint32_t i=0;i<LS_SECTOR;i+=sizeof words){
+        if(st_read(at+i,words,sizeof words))return 0;
+        for(unsigned j=0;j<64;j++)if(words[j]!=0xffffffffu)return 0;
+    }
+    return 1;
+}
+static inline int ls_reset_journal(void){
+    if(!flash_ok)return 0;
+    ls_scan();
+    if(!ls_store.enabled)return 0;
+    int keep=ls_store.book.mask?ls_store.bookBank:ls_store.bank;
+    int test=1-keep;
+    // Program only an empty-space probe, never a valid startup record.
+    // A power cut can leave a foreign page; a new confirmation can retry it.
+    const uint32_t marker[4]={0x52455354u,0,0,0};
+    ls_store.enabled=0;
+    if(!ls_blank_sector(test)||
+       !ls_program(ls_address(test,0),marker,sizeof marker)||
+       !ls_blank_sector(test)||!ls_blank_sector(keep))return 0;
+    ls_scan();
+    return ls_store.enabled&&!ls_store.next[0]&&!ls_store.next[1];
 }

@@ -61,6 +61,7 @@ static void ls_panel(void){
 static void ls_audio(uint32_t n){
     if(ls_restoring)return;
     if(ls_updating){
+        ls_reset_cancel();
         // The update path already sends all notes off. Never resume a partial greeting.
         ls_open_pending=0;
         ls.homeTime=ls.recTime=ls.v.saveTime=ls.cascade=ls.brushHeld=ls.live=ls.v.brushKey=0;
@@ -134,6 +135,21 @@ static void ls_frame(void){
     LS_View view;
     LS_Take choice;
     uint32_t irq=fm1__lock();
+    if(ls.v.reset==LS_ERASE){
+        // Never erase during transport, firmware update, or a USB restore.
+        int ready=!ui.uboot&&!ls_updating&&!usb.ota_req&&!usb.uboot_req&&
+            !ls_received&&!ls.v.play&&!ls.v.whites&&!ls.cascade&&!ls_pressed&&!fm1_in.notes;
+        if(ready){
+            ls_restoring=1;
+            fm1__unlock(irq);
+            int ok=ls_reset_journal();
+            irq=fm1__lock();
+            ls_reset_finish(ok);
+            ls_handled=reported=ls.v.revision;
+            ls_temporary=1;
+            ls_restoring=0;
+        }else ls_reset_cancel();
+    }
     view=ls.v;
     choice=*ls_choice();
     int brushing=ls.cascade;

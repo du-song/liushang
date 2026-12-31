@@ -26,9 +26,11 @@ function synth(module,seed,send,mode=0,book=null,take=null){
   }):null
   if(take&&names)named=true
   let saved
-  if(!bookError&&revision!==s.status(42)){
+  if(revision!==s.status(42)){
    revision=s.status(42)
-   saved=Array.from(slotBytes())
+   // A confirmed reset is the only user action that publishes an empty book.
+   if(!state[11])bookError=false
+   if(!bookError)saved=Array.from(slotBytes())
   }
   let url=''
   if(state[9]===6){

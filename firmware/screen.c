@@ -367,8 +367,19 @@ static void ls_draw(const LS_View *v,const LS_Take *choice,int top,uint16_t *buf
     if(v->page==L_BOOK&&!uboot){
         int filled=ls_occupied(v);
         ls_box(6,51,228,138,ink);
-        ls_caption(16,57,en,"SAVE 收藏","SAVE    Slots",light);
-        ls_caption(125,57,en,"OCT -/+ 选位","OCT -/+  Select",dim);
+        if(v->reset>=LS_ASK){
+            ls_caption(16,60,en,"清空全部收藏","Clear all 8 slots?",orange);
+            ls_caption(16,85,en,"并重置启动记忆","Reset startup memory",light);
+            ls_caption(16,108,en,"清空后无法撤销","Cannot be undone",light);
+            ls_caption(16,134,en,"按住 REC 两秒","Hold REC for 2 s",orange);
+            ls_box(16,155,208,3,p[3]);
+            if(v->reset>=LS_HOLD)ls_box(16,155,208*v->resetTime/LS_MS(2000),3,orange);
+            ls_caption(16,164,en,"其他按键取消","Other keys cancel",dim);
+            return;
+        }
+        ls_caption(16,57,en,"SAVE","SAVE",light);
+        if(!v->play)ls_caption(71,57,en,"REC 清空","REC Reset",dim);
+        ls_caption(155,57,en,"OCT 选位","OCT Select",dim);
         for(int i=0;i<LS_PLACES;i++){
             int x=15+27*i,active=v->pick==i+1,used=v->slots>>i&1;
             uint16_t col=active?ink:used?light:dim;
@@ -409,6 +420,8 @@ static void ls_draw(const LS_View *v,const LS_Take *choice,int top,uint16_t *buf
         case L_SIZE:a=(en?"Parts":"声部");number=c->parts;break;
         case L_LAST:a=v->msgValue?(en?"No previous take":"暂无上一版"):(en?"Previous take":"上一版");break;
         case L_SAVED:a=(en?"Saved":"已存入");number=v->msgValue;break;
+        case L_CLEARED:a=(en?"Storage reset":"已清空并重置");break;
+        case L_RESET_ERR:a=(en?"Reset failed":"重置失败");break;
         case L_TEMP:a=(en?"Session only":"仅本次有效");break;
         case L_RECALL:a=(en?"Loaded":"已取回");number=v->msgValue;break;
         case L_FLOW:a=(en?ls_modes_en:ls_modes)[v->playback];break;

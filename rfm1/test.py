@@ -42,4 +42,20 @@ with tempfile.TemporaryDirectory() as tmp:
     data = reply.read_bytes()
     assert data[:7] == bytes([240,125,70,76,110,1,0]) and len(data)==219 and data[-1]==247, data[:12]
     assert data[13:16] == bytes([1,2,0])
+    # Keep bytes outside the two dedicated sectors as sentinels.
+    cleared = Path(tmp) / 'cleared.bin'
+    events = ('--frame-ms', '33', '--settle', '4800', '--flash-in', flash,
+              '--press', 'SAVE@1100', '--press', 'REC@1450')
+    play(*events, '--press', 'REC@1850+1200', '--expect-ui', 'slots 1')
+    for foreign in (False, True):
+        original = bytearray(flash.read_bytes())
+        if foreign:
+            original[0xfa000:0xfc000] = b'?' * 8192
+            flash.write_bytes(original)
+        play(*events, '--press', 'REC@1850+2300', '--flash-out', cleared, '--expect-ui', 'slots 0')
+        original[0xfa000:0xfc000] = bytes([255]) * 8192
+        assert cleared.read_bytes() == original
+        play('--flash-in', cleared, '--press', 'SAVE@1000', '--press', 'SAVE@1400',
+             '--flash-out', flash, '--expect-ui', 'slots 1')
+        play('--flash-in', flash, '--expect-ui', 'slots 1')
     print(f'RemoteFM1 verified {product}, panel controls, audio, LCD and saved takes.')

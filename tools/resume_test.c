@@ -13,17 +13,19 @@
 #ifdef __APPLE__
 #undef section
 #endif
-static int flash_ok=1,writes,erases,limit=16,cut_bank=-1;
+static int flash_ok=1,writes,erases,limit=16,cut_bank=-1,failErase,failRead,badWrite;
 static uint8_t nor[8192];
 static uint8_t *region(uint32_t at,uint32_t n){
     assert(FL_IN(at,n,0xfa000u,0xfc000u));
     return nor+(at-0xfa000u);
 }
 static int st_read(uint32_t off,void *p,uint32_t n){
+    if(failRead&&!--failRead)return -1;
     memcpy(p,region(off,n),n);return 0;
 }
 static int st_erase(uint32_t off){
     assert((off&4095)==0);erases++;
+    if(failErase&&!--failErase)return -1;
     memset(region(off,4096),255,4096);return 0;
 }
 static int st_prog(uint32_t off,const void *p,uint32_t n){
@@ -31,6 +33,7 @@ static int st_prog(uint32_t off,const void *p,uint32_t n){
     uint8_t *dst=region(off,n);
     int count=cut_bank<0||cut_bank==(int)((off-0xfa000u)/4096)?limit:(int)n;
     for(int j=0;j<count&&j<(int)n;j++){assert(dst[j]==255);dst[j]=((const uint8_t *)p)[j];}
+    if(badWrite)dst[0]^=1;
     return count<(int)n?-1:0;
 }
 #define fl_write st_prog
@@ -163,9 +166,29 @@ int main(void){
     assert(!ls_store.last.mode&&!ls_store.book.mask&&ls_store.foreign[0]);
     assert(ls_append(next,98,&saved));ls_scan();
     assert(ls_store.last.seed==98&&!memcmp(&ls_store.book,&saved,sizeof saved));
-    flash_ok=0;ls_scan();assert(!ls_store.last.mode&&!ls_store.enabled);
+    // A failure before the final erase leaves the last verified book readable.
+    memcpy(backup,nor,sizeof nor);
+    for(int k=0;k<20;k++){
+        memcpy(nor,backup,sizeof nor);
+        limit=k<16?k:256;
+        failErase=k>=16&&k<19?k-15:0;
+        badWrite=k==19;
+        assert(!ls_reset_journal());ls_scan();
+        assert(!memcmp(&ls_store.book,&saved,sizeof saved));
+    }
+    badWrite=0;before=writes+erases;
+    failRead=1;assert(!ls_reset_journal());assert(writes+erases==before);
+    flash_ok=0;assert(!ls_reset_journal());assert(writes+erases==before);ls_scan();assert(!ls_store.last.mode&&!ls_store.enabled);
     flash_ok=1;memset(nor,42,sizeof nor);ls_scan();before=writes+erases;
     record(first,77,1);assert(!ls_append(next,88,&saved));assert(writes+erases==before);
+    assert(ls_store.foreign[0]&&ls_store.foreign[1]);
+    assert(ls_reset_journal());
+    for(unsigned i=0;i<sizeof nor;i++)assert(nor[i]==255);
+    ls_scan();assert(ls_store.enabled&&!ls_store.last.mode&&!ls_store.book.mask);
+    assert(ls_append(first,91,&saved));ls_scan();
+    assert(ls_store.last.seed==91&&!memcmp(&ls_store.book,&saved,sizeof saved));
+    assert(ls_reset_journal());ls_scan();
+    assert(!ls_store.last.mode&&!ls_store.book.mask);
     rotation_cuts(first);
     puts("Resume: reboot, rollback, interrupted records, manual slots, rotation cuts and retries, foreign data OK");
 }

@@ -67,6 +67,22 @@ function slots(){
 }
 fs.writeFileSync('.build/slots.png',slots())
 
+// Show the two distinct REC presses and the verified result.
+for(const en of [false,true]){
+ const p=new WebAssembly.Instance(moduleData,{wasi_snapshot_preview1:{random_get:()=>0}}).exports
+ p._initialize()
+ p.boot(0x534f4e47,0x4c530147|(en?512:0))
+ const tap=id=>{p.input(1,id,1);p.input(1,id,0)}
+ const read=()=>new Uint16Array(p.memory.buffer,p.display(),240*240).slice()
+ tap(7);tap(7);tap(7);tap(12)
+ const slots=read()
+ tap(11);const prompt=read()
+ p.input(1,11,1);p.advance(44100)
+ const progress=read()
+ p.advance(46000);p.input(1,11,0)
+ fs.writeFileSync('.build/reset'+(en?'-en':'')+'.png',png([slots,prompt,progress,read()]))
+}
+
 // Use the actual firmware artwork for the installer and the loader preview.
 const full=frame(7,true)
 const seal=Array.from({length:22*39},(_,i)=>full[(193+Math.floor(i/22))*240+8+i%22])

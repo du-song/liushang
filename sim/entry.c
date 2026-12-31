@@ -15,6 +15,9 @@ static void tick_panel(uint32_t frames){
     if(idle_frames<5*FS)idle_frames+=frames;
     display_frames+=frames;
     ls_tick(frames);
+#ifndef LS_FLASH_PANEL
+    if(ls.v.reset==LS_ERASE)ls_reset_finish(1);
+#endif
 }
 EX int boot(uint32_t seed,uint32_t mode){int rate=start();ls_cached_scene=-1;display_frames=idle_frames=0;ls_init(seed,mode);return rate;}
 EX void input(int kind,int id,int value){

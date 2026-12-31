@@ -25,7 +25,7 @@ static int ls_book_request(uint32_t cmd,const uint8_t *p,uint32_t n,LS_Book *out
     // No SPI or parsing with interrupts masked. Freeze only the stopped
     // player for the duration of the verified journal append.
     irq=fm1__lock();
-    if(ls_received||ls.v.play||ls.v.opening||ls.v.whites||ls.v.saveTime||ls.v.confirm||
+    if(ls_received||ls.v.play||ls.v.opening||ls.v.whites||ls.v.saveTime||ls.v.reset||ls.v.confirm||
        ls.cascade||ls.recTime||ls.v.revision!=ls_handled||ls_updating||
        usb.ota_req||usb.uboot_req||ui.uboot||fm1_in.buttons||fm1_in.notes){
         fm1__unlock(irq);
@@ -52,7 +52,7 @@ static int ls_audition(const uint8_t *p,uint32_t n,uint32_t *crc){
     if(ed_unpack7(p+6,n-6,slot.bytes,sizeof slot)!=sizeof slot||
        ed_bk_r32(p+1)!=st_crc32(&slot,sizeof slot)||!ls_read_slot(&take,&slot))return 2;
     uint32_t irq=fm1__lock();
-    if(ls_received||ls.v.play||ls.v.opening||ls.v.saveTime||ls.v.confirm||ls.recTime||
+    if(ls_received||ls.v.play||ls.v.opening||ls.v.saveTime||ls.v.reset||ls.v.confirm||ls.recTime||
        ls.v.revision!=ls_handled||ls_updating||usb.ota_req||usb.uboot_req||ui.uboot||
        fm1_in.buttons||fm1_in.notes){
         fm1__unlock(irq);
