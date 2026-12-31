@@ -13,7 +13,7 @@
 #ifdef __APPLE__
 #undef section
 #endif
-static int flash_ok=1,writes,erases,limit=16;
+static int flash_ok=1,writes,erases,limit=16,cut_bank=-1;
 static uint8_t nor[8192];
 static uint8_t *region(uint32_t at,uint32_t n){
     assert(FL_IN(at,n,0xfa000u,0xfc000u));
@@ -29,8 +29,9 @@ static int st_erase(uint32_t off){
 static int st_prog(uint32_t off,const void *p,uint32_t n){
     assert((n==16||n==256)&&!(off&(n-1)));writes++;
     uint8_t *dst=region(off,n);
-    for(int j=0;j<limit&&j<(int)n;j++){assert(dst[j]==255);dst[j]=((const uint8_t *)p)[j];}
-    return limit<(int)n?-1:0;
+    int count=cut_bank<0||cut_bank==(int)((off-0xfa000u)/4096)?limit:(int)n;
+    for(int j=0;j<count&&j<(int)n;j++){assert(dst[j]==255);dst[j]=((const uint8_t *)p)[j];}
+    return count<(int)n?-1:0;
 }
 #define fl_write st_prog
 #define ls_erase_resume st_erase
@@ -38,6 +39,58 @@ static int st_prog(uint32_t off,const void *p,uint32_t n){
 static void record(uint32_t mode,uint32_t seed,int quiet){
     ls_remember(mode,seed,quiet,0);
     ls_remember(mode,seed,quiet,600);
+}
+// Cut every first program in a fresh bank, reboot, then prove a later
+// resume AND manual save survive. An existing book makes rotation copy it.
+static void rotation_cuts(uint32_t mode){
+    LS_Book old={.mask=1},newer={.mask=3};
+    uint8_t filled[sizeof nor];
+    for(int copy=0;copy<2;copy++){
+        limit=256;
+        memset(nor,255,sizeof nor);ls_scan();
+        if(copy)assert(ls_append(mode,0,&old));
+        while(ls_store.next[0]<LS_DATA_ROWS)
+            assert(ls_append(mode,1,NULL));
+        memcpy(filled,nor,sizeof nor);
+        for(int page=copy;page<2;page++){
+            for(int cut=0;cut<(page?256:16);cut++){
+                memcpy(nor,filled,sizeof nor);ls_scan();
+                cut_bank=1;limit=cut;
+                assert(!ls_append(mode,2,page&&!copy?&newer:NULL));
+                cut_bank=-1;limit=256;ls_scan();
+                assert(ls_store.last.seed==1&&ls_store.book.mask==(unsigned)copy);
+                int before=erases;
+                record(mode,3,0);
+                assert(erases==before);
+                record(mode,3,1);
+                ls_scan();assert(ls_store.last.seed==3&&ls_store.book.mask==(unsigned)copy);
+                assert(ls_append(mode,4,&newer));ls_scan();
+                assert(ls_store.last.seed==4&&ls_store.book.mask==3);
+            }
+        }
+        // A torn intent must never authorize an erase. Retry after reboot.
+        for(int cut=0;cut<16;cut++){
+            memcpy(nor,filled,sizeof nor);ls_scan();
+            limit=cut;
+            assert(!ls_append(mode,2,NULL));
+            limit=256;ls_scan();
+            assert(ls_store.last.seed==1&&!ls_store.next[1]);
+            assert(ls_append(mode,3,NULL));ls_scan();
+            assert(ls_store.last.seed==3&&ls_store.book.mask==(unsigned)copy);
+        }
+        // An intent alone must not authorize erasing unrelated data.
+        memcpy(nor,filled,sizeof nor);ls_scan();
+        cut_bank=1;limit=0;
+        assert(!ls_append(mode,2,NULL));
+        cut_bank=-1;limit=256;
+        nor[4096]=0;ls_scan();
+        assert(ls_store.foreign[1]);
+        // No ownership proof for arbitrary data in the spare.
+        memcpy(nor,filled,sizeof nor);nor[4096]=0;ls_scan();
+        int before=erases;
+        record(mode,5,1);
+        assert(ls_store.foreign[1]&&erases==before&&nor[4096]==0);
+    }
 }
 int main(void){
     (void)st_load;(void)st_save;
@@ -113,5 +166,6 @@ int main(void){
     flash_ok=0;ls_scan();assert(!ls_store.last.mode&&!ls_store.enabled);
     flash_ok=1;memset(nor,42,sizeof nor);ls_scan();before=writes+erases;
     record(first,77,1);assert(!ls_append(next,88,&saved));assert(writes+erases==before);
-    puts("Resume: reboot, rollback, 272 interrupted writes, manual slots, rotation, foreign data OK");
+    rotation_cuts(first);
+    puts("Resume: reboot, rollback, interrupted records, manual slots, rotation cuts and retries, foreign data OK");
 }
