@@ -42,3 +42,5 @@ headers and link inputs are downloaded. SDL is provided by the target OS.
 Set SDK to an absolute path for an already relocated SDK. For desktop SDL2 use
 `make sim && bash miaui/build.sh desktop` and run `.build/liushang` in a writable folder.
 Space/Esc/X/Y map to A/B/X/Y, Q/E/Z/C to the shoulders, Tab/Enter/M to Select/Start/Menu.
+
+流觞原创代码采用 AGPL-3.0-only，丝竹声音引擎及适配器采用 MPL-2.0，Felucca 采用 GPL-3.0-only。[源码与第三方许可](https://github.com/du-song/liushang/blob/main/docs/sources.md)。

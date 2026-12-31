@@ -1,6 +1,6 @@
 # SPDX-License-Identifier: AGPL-3.0-only
 import json
-from voices import ROOT, resolve
+from voices import ROOT, resolve, display_names
 
 voices = json.loads((ROOT/'firmware/voices.json').read_text())
 slots = json.loads((ROOT/'upstream/src/registry/engine.json').read_text())['slots']
@@ -23,3 +23,10 @@ for invalid in (slots[1:],slots+[slots[0]]):
         continue
     raise AssertionError('Missing or ambiguous preset silently mapped')
 print('Original 54 Liushang IDs, permuted SiZhu presets, missing and duplicate IDs OK')
+
+# Name lookup must survive slot reordering and omit non-menu instruments.
+rows = [(uid, str(uid), ()) for uid in reversed(slots)]
+labels = list(display_names(voices, rows))
+assert len(labels) == 22 and all(name == str(old[i]) for i, name, _ in labels)
+header = (ROOT/'.build/ls_names.h').read_text()
+assert '[1]="二胡"' in header and '[33]="低音热瓦普"' in header and '[3]=' not in header

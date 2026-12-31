@@ -29,7 +29,7 @@ def package(name, contents):
         print(name, archive.namelist())
 
 def docs(directory):
-    return {directory+'LICENSE': ('LICENSE', 0o644, 0),
+    return {directory+'LICENSE': ('.build/miaui/Ports/LiuShang.pak/LICENSE', 0o644, 0),
             directory+'README.md': ('miaui/README.md', 0o644, 0)}
 
 package('liushang.zip', {

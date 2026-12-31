@@ -67,7 +67,7 @@ commit = output('git', 'rev-parse', 'HEAD') if Path('.git').exists() else 'sourc
 defines = {
     'FELUCCA_ID': product, 'FM1CORE_ID': 'liushang', 'FM1CORE_VERSION': version,
     'FM1CORE_COMMIT': commit[:40], 'FM1CORE_FAMILY': 'felucca_web',
-    'FM1CORE_LICENSE': 'AGPL-3.0-only AND GPL-3.0-only',
+    'FM1CORE_LICENSE': 'AGPL-3.0-only AND GPL-3.0-only AND MPL-2.0',
 }
 host = Path('upstream/src')
 # Use the firmware's exact SysEx frame codec without the project editor.

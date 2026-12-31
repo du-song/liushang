@@ -4,7 +4,7 @@ from pathlib import Path
 from PIL import Image, ImageFont, ImageDraw
 import re
 
-text = Path('miaui/panel.h').read_text() + Path('firmware/screen.c').read_text()
+text = Path('miaui/panel.h').read_text() + Path('firmware/screen.c').read_text() + Path('.build/ls_names.h').read_text()
 chars = sorted(set(re.findall('[一-鿿↑↓←→]', text) + list('ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+-/: ')))
 font = ImageFont.truetype('NotoSansCJK-Bold.ttc', 20, index=2)
 latin = ImageFont.truetype('NotoSansCJK-Bold.ttc', 17, index=2)

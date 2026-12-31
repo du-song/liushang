@@ -45,4 +45,7 @@ inputs.update('sizhu-engine/' + name for name in engine.SOURCES)
 (ROOT/'.build').mkdir(exist_ok=True)
 (ROOT/'.build/host-files').write_text(''.join(name+'\n' for name in sorted(inputs)))
 subprocess.run([sys.executable, 'tools/build.py', '--headers-only'], cwd=host, check=True)
-generate()
+# Use the verified engine registry, not the host’s separate CTIS catalog.
+sys.path.insert(0, str(host/'sizhu-engine/tools'))
+from sizhu_registry import display_rows
+generate(display_rows())

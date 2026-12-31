@@ -7,5 +7,5 @@
   "cheat": "https://github.com/du-song/liushang/blob/main/docs/firmware.md",
   "image": "docs/fmhub.png",
   "color": "#59ECAC",
-  "sounds": "licensed: SiZhu instruments are synthesized in code, AGPL-3.0-only. No recorded samples. Felucca presets and FM6 patches, GPL-3.0-only. Felucca Engines presets, MIT."
+  "sounds": "licensed: SiZhu instruments are synthesized in code, MPL-2.0. Original LiuShang code, AGPL-3.0-only. No recorded samples. Felucca presets and FM6 patches, GPL-3.0-only. Felucca Engines presets, MIT."
 }

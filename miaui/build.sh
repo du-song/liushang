@@ -21,7 +21,8 @@ mkdir -p .build/miaui-test-data
 pak=.build/miaui/Ports/LiuShang.pak
 mkdir -p "$pak" dist
 "${cross}strip" -o "$pak/liushang" .build/liushang-arm
-cp miaui/launch.sh miaui/README.md LICENSE "$pak/"
+cp miaui/launch.sh miaui/README.md "$pak/"
+cat LICENSE "$d/LICENSE" "$d/LICENSES/MPL-2.0.txt" > "$pak/LICENSE"
 chmod 755 "$pak/launch.sh" "$pak/liushang"
 (cd .build/miaui && zip -q -FS ../../dist/LiuShang-MiaUI.zip Ports/LiuShang.pak/{launch.sh,liushang,README.md,LICENSE})
 for lang in '' -en; do
