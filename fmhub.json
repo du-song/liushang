@@ -1,6 +1,7 @@
 {
   "what": "Play a phrase on the white keys and hear a Chinese ensemble answer. Choose from 22 instrument sounds for up to four parts, then shape the tempo and texture as you play. Save a take on the FM-1 or scan its QR code to hear it again on your phone.",
   "author": "Song Du",
+  "verify": "hub-751d0ae2",
   "kinds": ["synth"],
   "play": "https://sizhu.org/l",
   "cheat": "https://github.com/du-song/liushang/blob/main/docs/firmware.md",
