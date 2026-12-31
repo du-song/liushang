@@ -46,7 +46,7 @@ jobs:
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
           repository: du-song/sizhu-web
-          ref: aab34715ee1cbeaac70886584e1325f3dabc0962e137bce4d19ca125e972bbdc
+          ref: 0c131c9d96ca0814092dded4bfc492f23651062acfd72177995c7fea7ef96a4d
           persist-credentials: false
           path: .installer-src
           sparse-checkout: |
