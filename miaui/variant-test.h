@@ -24,7 +24,25 @@ int main(void){
     consume(NULL,out,512);
     assert(!available&&read_pos==200&&out[299]==1&&!out[300]);
 #else
-    SDL_Event e={.type=SDL_CONTROLLERBUTTONDOWN};
+    SDL_Event e={.type=SDL_JOYHATMOTION};
+    layout=GARLIC_PAD;
+    e.jhat.hat=0;e.jhat.value=SDL_HAT_LEFT;native_event(&e,0);assert(held[LEFT]);
+    e.jhat.value=0;native_event(&e,0);assert(!held[LEFT]);
+    e.type=SDL_JOYAXISMOTION;e.jaxis.axis=5;e.jaxis.value=30000;
+    native_event(&e,0);assert(held[R2]);
+    e.jaxis.value=0;native_event(&e,0);assert(!held[R2]);
+#ifdef GARLIC2
+    e.type=SDL_JOYBUTTONDOWN;e.jbutton.button=2;native_event(&e,0);
+    e.type=SDL_JOYBUTTONUP;native_event(&e,1);
+#else
+    for(layout=H700;layout<=TRIMUI;layout++){
+        e.type=SDL_JOYBUTTONDOWN;e.jbutton.button=layout==TRIMUI?1:0;
+        native_event(&e,0);assert(held[A]);
+        e.type=SDL_JOYBUTTONUP;native_event(&e,1);assert(!held[A]);
+        tap(L_PLAY);
+    }
+    layout=MAPPED;
+    e.type=SDL_CONTROLLERBUTTONDOWN;
 #ifdef __x86_64__
     e.cbutton.button=SDL_CONTROLLER_BUTTON_A;
 #else
@@ -34,6 +52,7 @@ int main(void){
     e.type=SDL_CONTROLLERAXISMOTION;e.caxis.axis=SDL_CONTROLLER_AXIS_TRIGGERRIGHT;
     e.caxis.value=30000;controller_event(&e,2);assert(held[R2]);
     e.caxis.value=0;controller_event(&e,3);assert(!held[R2]);
+#endif
 #endif
     assert(ls.v.play);
     int16_t samples[256];int sound=0;

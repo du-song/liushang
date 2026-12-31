@@ -112,7 +112,7 @@ static void pad_action(int id,int down,uint32_t now){
         next_repeat=now+400;
     }
 }
-#if defined(PORTMASTER) || defined(ONION)
+#if defined(PORTMASTER) || defined(ONION) || defined(GARLIC2)
 // Some systems reserve Menu/Guide. A short Select still opens the book.
 static int select_pending;
 static uint32_t select_start;
@@ -130,7 +130,7 @@ static void button(int id,int down,uint32_t now){
 static void button(int id,int down,uint32_t now){pad_action(id,down,now);}
 #endif
 static void update_controls(uint32_t now){
-#if defined(PORTMASTER) || defined(ONION)
+#if defined(PORTMASTER) || defined(ONION) || defined(GARLIC2)
     if(select_pending&&now-select_start>=700){
         select_pending=0;
         change_view(view==OPTIONS?LISTEN:OPTIONS);

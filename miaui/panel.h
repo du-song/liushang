@@ -46,7 +46,7 @@ static void panel(void){
     const char *groups_en[]={"Arrange","Levels","Voices","Space"};
     label(490,18,view==EDIT?LOCAL(groups,groups_en)[group]:LOCAL(titles,titles_en)[view],PAPER);
     label(580,18,LOCAL(v->play?"播放":"暂停",v->play?"Play":"Pause"),GOLD);
-#if defined(PORTMASTER) || defined(ONION)
+#if defined(PORTMASTER) || defined(ONION) || defined(GARLIC2)
     const char *footer=LOCAL("长按SELECT","Hold SELECT");
 #else
     const char *footer=LOCAL("MENU  菜单","MENU  Options");

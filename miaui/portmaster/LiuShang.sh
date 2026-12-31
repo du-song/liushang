@@ -3,7 +3,7 @@
 # Use the firmware's PortMaster controller database and display setup.
 here=$(cd "$(dirname "$0")" && pwd) || exit 1
 XDG_DATA_HOME=${XDG_DATA_HOME:-$HOME/.local/share}
-for controlfolder in /opt/system/Tools/PortMaster /opt/tools/PortMaster \
+for controlfolder in "${HM_TOOLS_DIR:-/opt/system/Tools}/PortMaster" /opt/system/Tools/PortMaster /opt/tools/PortMaster /roms/tools/PortMaster /roms2/tools/PortMaster \
     "$XDG_DATA_HOME/PortMaster" /roms/ports/PortMaster /mnt/mmc/MUOS/PortMaster \
     /mnt/SDCARD/Apps/PortMaster/PortMaster /var/data/PortMaster /userdata/roms/ports/PortMaster \
     /mnt/SDCARD/Persistent/portmaster/PortMaster "${EMU_DIR:-/PortMaster}" /PortMaster "$here/PortMaster"; do

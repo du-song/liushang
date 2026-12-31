@@ -34,8 +34,8 @@ variant(){
         arm) options+=(-mcpu=cortex_a9); runner=(qemu-arm -cpu cortex-a9) ;;
         aarch64) runner=(qemu-aarch64) ;;
     esac
-    if [[ $name == onion ]]; then
-        options+=(-DONION)
+    if [[ $name == onion || $name == garlic2 ]]; then
+        options+=("-D${name^^}")
         lib="$root/libSDL-1.2.so.0.11.4"
     else
         options+=(-DPORTMASTER)
@@ -53,6 +53,7 @@ variant aarch64 aarch64 aarch64-linux-gnu 2.17
 variant armhf arm arm-linux-gnueabihf 2.19
 variant x86_64 x86_64 x86_64-linux-gnu 2.17
 variant onion arm arm-linux-gnueabihf 2.19
+variant garlic2 arm arm-linux-gnueabihf 2.19
 
 # GarlicOS runs its own uClibc userspace. Use only the kernel ABI.
 garlic=(-target arm-linux-musleabihf -mcpu=cortex_a9 -static -DGARLIC)

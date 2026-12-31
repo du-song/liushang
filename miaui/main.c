@@ -6,6 +6,10 @@
 #include <linux/fb.h>
 #include <linux/input.h>
 #include <sound/asound.h>
+#elif defined(GARLIC2)
+#include <sys/ioctl.h>
+#include <sound/asound.h>
+#include <SDL/SDL.h>
 #elif defined(ONION)
 #include <SDL/SDL.h>
 #else
@@ -49,7 +53,7 @@ static void save_profile(void){
 #include "panel.h"
 
 static void lost_focus(void){
-#if defined(PORTMASTER) || defined(ONION)
+#if defined(PORTMASTER) || defined(ONION) || defined(GARLIC2)
     select_pending=0;
 #endif
     release_keys();menu_tap=0;memset(held,0,sizeof held);
@@ -63,10 +67,14 @@ static void stereo_block(int16_t samples[256]){
 
 #ifdef GARLIC
 #include "garlic.h"
+#elif defined(GARLIC2)
+#include "native.h"
+#include "garlic2.h"
 #elif defined(ONION)
 #include "onion.h"
 #else
 #ifdef PORTMASTER
+#include "native.h"
 #include "controller.h"
 #else
 #include "power.h"
@@ -79,7 +87,11 @@ static void event(const SDL_Event *e,uint32_t now){
     case SDL_QUIT: quitting=1;break;
 #ifdef PORTMASTER
     case SDL_CONTROLLERBUTTONDOWN:case SDL_CONTROLLERBUTTONUP:case SDL_CONTROLLERAXISMOTION:
-        controller_event(e,now);break;
+        if(layout==MAPPED)controller_event(e,now);
+        break;
+    case SDL_JOYBUTTONDOWN:case SDL_JOYBUTTONUP:case SDL_JOYHATMOTION:case SDL_JOYAXISMOTION:
+        native_event(e,now);break;
+    case SDL_JOYDEVICEREMOVED:if(layout!=MAPPED)lost_focus();break;
     case SDL_CONTROLLERDEVICEREMOVED:lost_focus();break;
 #else
     case SDL_JOYBUTTONDOWN:case SDL_JOYBUTTONUP:
@@ -119,7 +131,12 @@ int main(void){
     SDL_Texture *texture=NULL;
 #ifdef PORTMASTER
     SDL_GameController *pad=NULL;
-    const unsigned subsystem=SDL_INIT_GAMECONTROLLER, flags=SDL_WINDOW_FULLSCREEN_DESKTOP;
+    SDL_Joystick *raw=NULL;
+    const char *profile=getenv("LIUSHANG_PAD");
+    if(profile&&!strcmp(profile,"h700"))layout=H700;
+    if(profile&&!strcmp(profile,"trimui"))layout=TRIMUI;
+    const unsigned subsystem=layout==MAPPED?SDL_INIT_GAMECONTROLLER:SDL_INIT_JOYSTICK;
+    const unsigned flags=SDL_WINDOW_FULLSCREEN_DESKTOP;
 #else
     SDL_Joystick *pad=NULL;
     const unsigned subsystem=SDL_INIT_JOYSTICK, flags=0;
@@ -136,9 +153,18 @@ int main(void){
     if(!texture)goto done;
 #ifdef PORTMASTER
     if(SDL_RenderSetLogicalSize(renderer,640,480)<0)goto done;
-    for(int i=0;i<SDL_NumJoysticks()&&!pad;i++)
-        if(SDL_IsGameController(i))pad=SDL_GameControllerOpen(i);
-    if(!pad){SDL_SetError("No mapped PortMaster controller");goto done;}
+    if(layout==MAPPED){
+        for(int i=0;i<SDL_NumJoysticks()&&!pad;i++)
+            if(SDL_IsGameController(i))pad=SDL_GameControllerOpen(i);
+        if(!pad){SDL_SetError("No mapped PortMaster controller");goto done;}
+    }else{
+        for(int i=0;i<SDL_NumJoysticks()&&!raw;i++){
+            raw=SDL_JoystickOpen(i);
+            if(raw&&SDL_JoystickNumButtons(raw)<9){SDL_JoystickClose(raw);raw=NULL;}
+        }
+        if(!raw){SDL_SetError("No handheld joystick");goto done;}
+        if(layout==H700&&!SDL_JoystickNumHats(raw))layout=H700_BUTTONS;
+    }
 #else
     for(int i=0;i<SDL_NumJoysticks()&&!pad;i++){
         const char *name=SDL_JoystickNameForIndex(i);
@@ -183,6 +209,7 @@ done:
     if(audio)SDL_CloseAudioDevice(audio);
 #ifdef PORTMASTER
     if(pad)SDL_GameControllerClose(pad);
+    if(raw)SDL_JoystickClose(raw);
 #else
     if(pad)SDL_JoystickClose(pad);
 #endif

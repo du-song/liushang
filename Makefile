@@ -63,3 +63,4 @@ miaui: sim
 handhelds: miaui
 	bash miaui/variants.sh
 	python3 miaui/packages.py
+	python3 miaui/test-launchers.py
