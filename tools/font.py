@@ -8,7 +8,7 @@ from PIL import Image, ImageFont, ImageDraw
 src = Path('firmware/screen.c').read_text()
 chars = sorted(set(re.findall('[一-鿿]',src) + list('ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789/+-')))
 titles = sorted(set(re.findall('[一-鿿]',src.split('ls_titles[]=',1)[1].split(';',1)[0])))
-names = src.split('ls_instruments[54]=',1)[1].split(';',1)[0]
+names = src.split('ls_instruments[LS_VOICES]=',1)[1].split(';',1)[0]
 compact = sorted(set(''.join(re.findall('"([一-鿿]{4,})"',names))))
 with Path('.build/font.h').open('w') as out:
     # Only titles use the large face. The longest part names get a narrow face.

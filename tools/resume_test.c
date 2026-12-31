@@ -103,9 +103,15 @@ int main(void){
     assert(first==0x4c530140u && next==0x4c53032du && ls_valid_mode(next));
     assert(!ls_valid_mode(next^0x100u));
     assert(LS_BOOK_TAG==0x4c534201u);
-    for(int p=0;p<LS_PLAYBACK_COUNT;p++)for(int en=0;en<2;en++){
-        uint32_t mode=ls_mode(15,2,p,en);
-        assert(ls_valid_mode(mode)&&ls_playback(mode)==(unsigned)p&&!!(mode&LS_ENGLISH)==en);
+    assert(!ls_valid_mode(LS_BOOK_TAG)&&!ls_valid_mode(LS_ROTATE_TAG));
+    assert(!ls_valid_mode(first|0x4000u)&&!ls_valid_mode(first|0x8000u));
+    assert(!ls_valid_mode(ls_mode(256,0,0,0))&&!ls_valid_mode(ls_mode(-1,0,0,0)));
+    for(unsigned id=0;id<256;id++)for(unsigned pal=0;pal<3;pal++)
+    for(unsigned p=0;p<LS_PLAYBACK_COUNT;p++)for(int en=0;en<2;en++){
+        uint32_t mode=ls_mode(id,pal,p,en);
+        assert(ls_valid_mode(mode)&&ls_mode_title(mode)==id&&ls_mode_palette(mode)==pal);
+        assert(ls_playback(mode)==p&&!!(mode&LS_ENGLISH)==en);
+        if(id<16)assert(mode==(LS_FORMAT|id|(pal<<4)|(p<<6)|((unsigned)en<<9)));
     }
     assert(!ls_valid_mode(ls_mode(0,0,LS_PLAYBACK_COUNT,0)));
     memset(nor,255,sizeof nor);ls_scan();assert(!ls_store.last.mode);
@@ -120,8 +126,9 @@ int main(void){
     }
     limit=16;
     for(unsigned j=1;j<=1200;j++){
-        record(first,j,1);ls_scan();
-        assert(ls_store.last.seed==j&&ls_store.last.mode==first);
+        uint32_t mode=ls_mode(j%256,j%3,(j/3)%3,j%2);
+        record(mode,j,1);ls_scan();
+        assert(ls_store.last.seed==j&&ls_store.last.mode==mode);
     }
     assert(erases==4);
     int before=erases;
@@ -201,5 +208,6 @@ int main(void){
     assert(!ls_store.last.mode&&!ls_store.book.mask);
     assert(!ls_store.error);
     rotation_cuts(first);
+    rotation_cuts(ls_mode(255,2,LS_NEXT_TITLE,1));
     puts("Resume: reboot, rollback, interrupted records, manual slots, rotation cuts and retries, foreign data OK");
 }

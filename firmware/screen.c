@@ -17,7 +17,7 @@ static const char *const ls_styles[]={"弦歌","长吟","击节"};
 static const char *const ls_spaces[]={"混响","大小","回声","泛音"};
 static const char *const ls_spaces_en[]={"Space","Size","Echo","Shim"};
 static const char *const ls_labels[]={"守意","疏密","变化","技法"};
-static const char *const ls_instruments[54]={
+static const char *const ls_instruments[LS_VOICES]={
     [0]="古筝",[1]="二胡",[2]="竹笛",[4]="古琴",[5]="琵琶",[6]="阮",
     [10]="箜篌",[11]="扬琴",[12]="编钟",[15]="中胡",[18]="洞箫",[20]="埙",
     [22]="笙",[27]="大鼓",[29]="木鱼",[33]="低音热瓦普",[35]="低音笙",
@@ -32,7 +32,7 @@ static const char *const ls_styles_en[]={"Cantabile","Drone","Pulse"};
 static const char *const ls_labels_en[]={"Fidelity","Density","Variation","Ornament"};
 static const char *const ls_stages_en[]={"Intro","Theme","Var.","Climax","Return"};
 static const char *const ls_amb_en[]={"Off","Rain","Spring","Bamboo"};
-static const char *const ls_instruments_en[54]={
+static const char *const ls_instruments_en[LS_VOICES]={
     [0]="Guzheng",[1]="Erhu",[2]="Dizi",[4]="Guqin",[5]="Pipa",[6]="Ruan",
     [10]="Konghou",[11]="Yangqin",[12]="Bells",[15]="Zhonghu",[18]="Xiao",[20]="Xun",
     [22]="Sheng",[27]="Dagu",[29]="Muyu",[33]="Bass Rawap",[35]="Bass Sheng",
@@ -49,6 +49,9 @@ static const char *ls_part_name(const LS_Take *c,int t,int en){
 static const char *const ls_stages[]={"引子","呈示","变奏","高潮","回归"};
 static const char *const ls_amb[]={"无","雨声","泉水","竹林"};
 static const uint8_t ls_colors[]={0,1,0,3,3,1,2,0,2,3,3,3,2,0,3,0};
+_Static_assert(sizeof ls_titles/sizeof *ls_titles==LS_TITLES &&
+               sizeof ls_titles_en/sizeof *ls_titles_en==LS_TITLES &&
+               (int)INK_TITLES==LS_TITLES,"each title needs two names and a landscape");
 _Static_assert(sizeof ls_colors/sizeof *ls_colors==sizeof ls_titles/sizeof *ls_titles,
                "each title needs a control palette");
 static uint16_t *ls_px;

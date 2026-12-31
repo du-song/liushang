@@ -11,6 +11,11 @@ old = [2,33,97,248,1,12,16,15,22,19,9,95,151,160,34,37,39,42,109,101,115,
 for order in (slots,slots[::-1],slots[7:]+slots[:7]):
     indexes = resolve(voices, order)
     assert [order[index] for index in indexes[:54]] == old
+# The registry ID may exceed a byte. Only a compact, stable Liushang ID
+# travels over USB or a QR link. Adding a model never renumbers an old ID.
+extended = {'sizhu_id_by_liushang_id': old + [65535]}
+permuted = [65535] + slots[::-1]
+assert [permuted[index] for index in resolve(extended, permuted)] == old + [65535]
 for invalid in (slots[1:],slots+[slots[0]]):
     try:
         resolve(voices, invalid)

@@ -96,7 +96,7 @@ int main(void){
     int high=0,peak=0;
     uint32_t seed=0x534f4e47u;
     for(int pass=0;pass<8;pass++){
-        for(int id=0;id<16;id++)for(int k=0;k<5;k++){
+        for(int id=0;id<INK_TITLES;id++)for(int k=0;k<5;k++){
             ink_draw(id,k,seed);
             check_seal(!pass&&!id&&!k);
             memcpy(first,paper,sizeof first);

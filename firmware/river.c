@@ -23,7 +23,8 @@ typedef struct {
     LS_Slot shared;
     uint8_t page,play,playback,shareReturn,bar,step,length,chapter,lead;
     uint8_t note[4],flash[4],msg,msgValue,selected,slots,pick,done;
-    int8_t queuedId,queuedBar,oct;
+    int16_t queuedId; // -1 means no pending title, 0..255 are IDs
+    int8_t queuedBar,oct;
     uint8_t listening,reply,confirm,savedSlot,brushKey,english,homeArt;
     uint32_t saveTime,revision,resetTime;
     uint8_t reset;
@@ -90,12 +91,21 @@ static int ls_roll(int step,int salt){
 static const LS_Preset *ls_preset(void){return &ls_sets[ls.v.now.id*3+ls.v.now.palette];}
 // Choices follow the part's musical role. Only use the 22 instruments already
 // in the arrangements. The first chair must support the full keyboard sweep.
-typedef struct {uint8_t count,patch[7];} LS_Options;
+typedef struct {uint16_t count;const uint8_t *patch;} LS_Options;
 static const LS_Options *ls_options(const LS_Take *c,int part){
-    static const LS_Options pluck={5,{0,4,5,6,11}},answer={4,{1,15,18,2}},
-        silk={4,{2,18,20,0}},wind={3,{2,18,20}},colour={5,{22,10,6,11,12}},
-        drone={7,{53,20,35,22,41,39,33}},low={6,{53,20,35,22,41,39}},
-        offbeat={4,{52,6,10,33}},drum={3,{27,42,29}};
+    // Menu position is never a stored ID. Size each list from its actual entries.
+    #define LS_MENU(name,...) static const uint8_t name##_ids[]={__VA_ARGS__}; \
+        static const LS_Options name={sizeof name##_ids,name##_ids}
+    LS_MENU(pluck,0,4,5,6,11);
+    LS_MENU(answer,1,15,18,2);
+    LS_MENU(silk,2,18,20,0);
+    LS_MENU(wind,2,18,20);
+    LS_MENU(colour,22,10,6,11,12);
+    LS_MENU(drone,53,20,35,22,41,39,33);
+    LS_MENU(low,53,20,35,22,41,39);
+    LS_MENU(offbeat,52,6,10,33);
+    LS_MENU(drum,27,42,29);
+    #undef LS_MENU
     static const LS_Options *const bank[3][4]={
         {&pluck,&answer,&silk,&colour},
         {&pluck,&drone,&wind,&colour},
@@ -848,7 +858,7 @@ static void ls_button(int b,int down){
     }
 }
 static int ls_read_slot(LS_Take *c,const LS_Slot *slot){
-    if(!ls_unpack(c,slot)||c->id>=LS_TITLES)return 0;
+    if(!ls_unpack(c,slot)||!ls_has_title(c->id))return 0;
     for(int j=0;j<4;j++)if(ls_option_index(c,j)<0)return 0;
     return 1;
 }
@@ -871,10 +881,10 @@ static void ls_copy_book(LS_Book *book){
 static void ls_init(uint32_t seed,uint32_t mode){
     static const LS_Player blank;ls=blank;ls_art_visible=0;
     ls.random=seed;ls.v.now.seed=seed;ls.v.now.answer=1;
-    if(!ls_valid_mode(mode))mode=ls_mode(0,ls_default[0],LS_ROAM,1);
+    if(!ls_valid_mode(mode)||!ls_has_title(ls_mode_title(mode)))mode=ls_mode(0,ls_default[0],LS_ROAM,1);
     ls.v.english=!!(mode&LS_ENGLISH);
     ls.v.playback=ls_playback(mode);
-    ls_defaults(mode&15,(mode>>4)&3);
+    ls_defaults(ls_mode_title(mode),ls_mode_palette(mode));
     ls_patch_all();ls_locate(0);
 }
 static uint32_t ls_lamps(const LS_View *v){

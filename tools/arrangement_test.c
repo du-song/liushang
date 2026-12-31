@@ -203,12 +203,23 @@ static void live_edits(void){
     assert(changes==3&&ls.v.play);
 }
 static void readable_voices(void){
+    // A valid journal word for an uninstalled title must never index this score.
+    if(LS_TITLES<256){
+        ls_init(55,ls_mode(LS_TITLES,2,LS_NEXT_TITLE,0));
+        assert(!ls.v.now.id&&ls.v.playback==LS_ROAM&&ls.v.english);
+    }
     for(int pal=0;pal<3;pal++){
         begin(0,pal,0);
         LS_Take current=ls.v.now,out;
         LS_Slot slot;
         for(int part=0;part<4;part++){
             const LS_Options *menu=ls_options(&current,part);
+            assert(menu->count>0&&menu->count<=LS_VOICES);
+            for(int n=0;n<menu->count;n++){
+                int z=menu->patch[n];
+                assert(z<LS_VOICES);
+                for(int j=0;j<n;j++)assert(menu->patch[j]!=z);
+            }
             ls_pack(&slot,&current);
             for(int n=0;n<menu->count;n++){
                 slot.bytes[18+part]=menu->patch[n];

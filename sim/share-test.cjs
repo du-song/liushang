@@ -64,9 +64,10 @@ function main(){
  assert.equal(Buffer.from(url(c).split('#')[1],'base64url').readUInt32LE(3),seed>>>0)
  assert.equal(c.status(4),seed);assert.equal(c.status(42),1)
  let good
- for(let i=0;i<48;i++){
-  const seed=i===0?0:i===47?0xffffffff:i*15793
-  const p=panel(seed,0x4c530100|i%16|(i/16|0)<<4|(i%3)<<6)
+ const count=c.title_count()
+ for(let i=0;i<3*count;i++){
+  const seed=i===0?0:i===3*count-1?0xffffffff:i*15793
+  const p=panel(seed,c.start_mode(i%count,i/count|0,i%3,0))
   p.input(0,0,4);p.input(0,5,-3)
   if(i%2)tap(p,3)
   if(i%3)tap(p,1)
@@ -154,6 +155,6 @@ function main(){
                   protect(Buffer.from(good).fill(255,1,2)),protect(Buffer.from(good).fill(255,7,8))]){
   assert.throws(()=>open(bad),/damaged|Unsupported/)
  }
- console.log('48 QR renders, PCM parity, live handoff, slot isolation and invalid links OK')
+ console.log(3*count,'QR renders, PCM parity, live handoff, slot isolation and invalid links OK')
 }
 main()

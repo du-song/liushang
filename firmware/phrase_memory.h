@@ -7,7 +7,7 @@ typedef struct {uint8_t call,reply,first,second,weight;} LS_Rule;
 #define PAIR(a,b,x,y,w) {a,b,LS_##x,LS_##y,w}
 // Zero-based phrase numbers. Weights are percentages for the first option.
 // The alternate is decided once per pair, never once per note.
-static const LS_Rule ls_rules[LS_TITLES][5]={
+static const LS_Rule ls_rules[][5]={
     // Free flow: let the direction wander, then answer more quietly.
     {PAIR(2,6,TURN,CLIMB,50),PAIR(7,10,MIRROR,SWAY,60),PAIR(11,16,DWELL,RUSH,50),
      PAIR(18,21,CLIMB,TURN,50),PAIR(23,27,FAINT,SETTLE,65)},
@@ -58,6 +58,7 @@ static const LS_Rule ls_rules[LS_TITLES][5]={
      PAIR(15,19,RUSH,SWAY,72),PAIR(21,25,DWELL,FAINT,78)}
 };
 #undef PAIR
+_Static_assert(sizeof ls_rules/sizeof *ls_rules==LS_TITLES,"each title needs phrase rules");
 
 static int ls_sign(int x){return (x>0)-(x<0);}
 // At a jump reconstruct just the source, without advancing any clocks or

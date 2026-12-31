@@ -4,11 +4,11 @@
 #pragma once
 #include "share.h"
 enum {
-    QR_N=37, QR_WORDS=134, QR_Q=LS_URL_LEN<=60,
+    QR_N=37, QR_WORDS=134, QR_Q=LS_URL_MAX<=60,
     QR_DATA=QR_Q?62:86, QR_BLOCKS=QR_Q?4:2, QR_PARITY=QR_Q?18:24
 };
 static uint8_t qr_cell[QR_N][QR_N]; // bit 0 dark, bit 1 reserved
-static char qr_url[LS_URL_LEN+1];
+static char qr_url[LS_URL_MAX+1];
 
 static uint8_t qr_mul(uint8_t x,uint8_t y){
     unsigned a=x,b=y,c=0;
@@ -21,15 +21,15 @@ static uint8_t qr_mul(uint8_t x,uint8_t y){
 }
 // Split into the two equal M blocks, or the two short and two long Q
 // blocks, and interleave data and Reed-Solomon check symbols separately.
-static void qr_encode(uint8_t *words){
+static void qr_encode(uint8_t *words,int length){
     uint8_t data[QR_DATA],gen[QR_PARITY+1]={1};
-    data[0]=0x40|(LS_URL_LEN>>4);
-    data[1]=(LS_URL_LEN&15)<<4;
-    for(int i=0;i<LS_URL_LEN;i++){
+    data[0]=0x40|(length>>4);
+    data[1]=(length&15)<<4;
+    for(int i=0;i<length;i++){
         uint8_t ch=qr_url[i];
         data[i+1]|=ch>>4;data[i+2]=ch<<4;
     }
-    for(int i=LS_URL_LEN+2;i<QR_DATA;i++)data[i]=((i-LS_URL_LEN)&1)?0x11:0xec;
+    for(int i=length+2;i<QR_DATA;i++)data[i]=((i-length)&1)?0x11:0xec;
     uint8_t root=1;
     for(int i=1;i<=QR_PARITY;i++){
         for(int j=i;j>0;j--)gen[j]^=qr_mul(gen[j-1],root);
@@ -132,9 +132,9 @@ static void qr_prepare(const LS_Slot *s){
     for(unsigned i=0;equal&&i<sizeof *s;i++)equal=cached.bytes[i]==s->bytes[i];
     if(equal)return;
     cached=*s;
-    ls_share_url(s,qr_url);
+    int length=ls_share_url(s,qr_url);
     uint8_t words[QR_WORDS];
-    qr_encode(words);
+    qr_encode(words,length);
     qr_place(words);
     int min=0x7fffffff,best=0;
     for(int mask=0;mask<8;mask++){

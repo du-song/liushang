@@ -34,6 +34,7 @@ const registersByPatch={
 class River extends AudioWorkletProcessor {
  // The first voice in each set is plucked. The second can bow or
  // breathe in Cantabile, sustain in Drone, or play offbeats in Pulse.
+ static get titleCount(){return qin.length} // includes the free setting at ID 0
  static preset(id,palette,size){
   // Cantabile chairs, size, tempo, texture, density, variation, ornament, space.
   const [silk,parts,bpm,weave,density,variation,ornament,space]=[null,

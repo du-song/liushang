@@ -20,6 +20,10 @@ static void tick_panel(uint32_t frames){
     if(ls.v.reset==LS_ERASE)ls_reset_finish(1,0);
 #endif
 }
+EX int title_count(void){return LS_TITLES;}
+EX uint32_t start_mode(int id,int palette,int playback,int english){
+    return ls_has_title(id)?ls_mode(id,palette,playback,english):0;
+}
 EX int boot(uint32_t seed,uint32_t mode){int rate=start();ls_cached_scene=-1;display_frames=idle_frames=0;ls_init(seed,mode);return rate;}
 EX void input(int kind,int id,int value){
     idle_frames=0;

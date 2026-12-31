@@ -41,7 +41,7 @@ static void wash(int a,int b,uint32_t lo,uint32_t hi){
 }
 // Eight pigments per score: ink, half ink, vapour, ground, paper, cinnabar,
 // light and a mineral accent. 0..191 watercolour, 192..220 warm, 221..223 seal, 224..255 mineral.
-static const uint32_t pigments[16][8]={
+static const uint32_t pigments[][8]={
  {0x092629,0x29544d,0x7a9b81,0xd5cf9f,0xfff5d7,0xb23620,0xffc56c,0x4d9982},
  {0x241920,0x574047,0x888387,0xc6c2bc,0xf4e7d9,0x9b1b21,0xffb69a,0xfbebe0},
  {0x0e2425,0x2b5451,0x759888,0xd8ce9e,0xffedc7,0xaa321b,0xffba59,0x367e86},
@@ -1809,8 +1809,9 @@ uint8_t *ink_motion(uint32_t tick){
     moving=0;
     return paper;
 }
+enum { INK_TITLES=sizeof pigments/sizeof *pigments };
 uint8_t *ink_draw(int id,int stage,uint32_t seed){
-    id=bound(id,0,15);season=bound(stage,0,4);
+    id=bound(id,0,INK_TITLES-1);season=bound(stage,0,4);
     clear_motion();subject=id;flight.n=0;
     flipped=(seed&1u)==0;
     uint32_t key=seed^(0x9e3779b9u*(unsigned)(id+1));
