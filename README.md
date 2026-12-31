@@ -2,7 +2,7 @@
 
 流觞是为 M-VAVE FM-1 打造的即兴合奏固件。它与[丝竹固件](https://github.com/du-song/fm1-sizhu)共用[丝竹声音合成引擎](https://github.com/du-song/sizhu)。当前版本的配器菜单提供 22 种音色，每个声部都可以单独换乐器。
 
-从《曲水流觞》和十三首借古曲目中选一首，让一至四件乐器即兴合奏。你弹一句，它会接着答。喜欢这一版，就按 **ARP** 显示二维码，用手机扫码后点播放。想逐音编辑四轨乐句，可以去[四轨编曲](https://sizhu.org/s)。
+从《曲水流觞》和十五首借古曲目中选一首，让一至四件乐器即兴合奏。你弹一句，它会接着答。喜欢这一版，就按 **ARP** 显示二维码，用手机扫码后点播放。想逐音编辑四轨乐句，可以去[四轨编曲](https://sizhu.org/s)。
 
 LiuShang is improvisation firmware for the M-VAVE FM-1. It shares the [SiZhu Sound Synthesis Engine](https://github.com/du-song/sizhu) with [SiZhu firmware](https://github.com/du-song/fm1-sizhu). Choose one of 14 themes and let up to four instruments improvise. The current version offers 22 instrument sounds to choose from across the four parts. Play a phrase and listen for an answer. Press **ARP** and scan the QR code to replay that take on your phone.
 

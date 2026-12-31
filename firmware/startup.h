@@ -3,6 +3,7 @@
 // all 32 bits, including zero. No transport, mutes or transient controls.
 #pragma once
 #include <stdint.h>
+enum { LS_TITLES=16 };
 #define LS_FORMAT 0x4c530100u
 // Playback and language belong to this device only, never to a rendition.
 enum { LS_REPEAT, LS_ROAM, LS_NEXT_TITLE, LS_PLAYBACK_COUNT };
@@ -10,7 +11,7 @@ enum { LS_REPEAT, LS_ROAM, LS_NEXT_TITLE, LS_PLAYBACK_COUNT };
 static inline unsigned ls_playback(uint32_t mode){return (mode>>6)&3u;}
 static inline int ls_valid_mode(uint32_t mode){
     return (mode&~(LS_ENGLISH|255u))==LS_FORMAT && ls_playback(mode)<LS_PLAYBACK_COUNT &&
-           (mode&15)<14 && ((mode>>4)&3)<3;
+           ((mode>>4)&3)<3;
 }
 static inline uint32_t ls_mode(int id,int palette,int playback,int english){
     return LS_FORMAT|(unsigned)id|((unsigned)palette<<4)|((unsigned)playback<<6)|(english?LS_ENGLISH:0u);

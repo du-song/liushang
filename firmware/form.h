@@ -18,6 +18,9 @@ static const LS_Note *ls_phrase_notes(void){
 static int ls_subject(int id,int b){
     return b==3||b==24||((id==1||id==12)&&b==13);
 }
+static int ls_sunset_landing(int b){
+    return b==8||b==17||b==23||b==28;
+}
 static int ls_answer_line(int b){
     return b==6||b==12||b==16||b==19||b==21;
 }

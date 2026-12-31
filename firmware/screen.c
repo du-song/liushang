@@ -10,7 +10,7 @@ static const uint16_t washes[][5]={
     {0xefbd, 0x4391, 0x4351, 0x3b30, 0x1147}
 };
 #include "font.h"
-static const char *const ls_titles[]={"曲水流觞","梅花三弄","渔樵问答","平沙落雁","良宵引","箕山秋月","秋塞吟","流水","酒狂","潇湘水云","广陵散","普庵咒","阳关三叠","阳春白雪"};
+static const char *const ls_titles[]={"曲水流觞","梅花三弄","渔樵问答","平沙落雁","良宵引","箕山秋月","秋塞吟","流水","酒狂","潇湘水云","广陵散","普庵咒","阳关三叠","阳春白雪","夕阳箫鼓","神人畅"};
 static const char *const ls_modes[]={"单曲循环","主题漫游","下一主题"};
 static const char *const ls_modes_en[]={"Repeat","Roam","Next theme"};
 static const char *const ls_styles[]={"弦歌","长吟","击节"};
@@ -24,7 +24,7 @@ static const char *const ls_instruments[54]={
 static const char *const ls_titles_en[]={
     "Drifting Cups","Three Blooms","Oar & Axe","Geese Alight","Night Prelude",
     "Autumn Moon","Border Lament","Flowing Water","Drunken Revelry","River Mist",
-    "Hidden Blade","Temple Chant","Westward","Spring Snow"
+    "Hidden Blade","Temple Chant","Westward","Spring Snow","River at Dusk","Sacred Dance"
 };
 static const char *const ls_styles_en[]={"Cantabile","Drone","Pulse"};
 static const char *const ls_labels_en[]={"Fidelity","Density","Variation","Ornament"};

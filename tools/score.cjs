@@ -9,7 +9,7 @@ require('../web/player.js')
 const source=require('../web/source.json')
 const notes=[], rows=[], presets=[], ranges=[], defaults=[]
 for(let z=0;z<54;z++) ranges.push(River.range(z))
-for(let id=0;id<14;id++){
+for(let id=0;id<16;id++){
  const preset=pal=>id?River.preset(id,pal):{...River.preset(7,pal),bpm:[72,60,100][pal??0]}
  const p=preset()
  defaults.push(p.palette)

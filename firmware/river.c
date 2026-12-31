@@ -8,6 +8,7 @@ typedef struct { uint16_t index; uint8_t length,count,lead; } LS_Line;
 #include "score.h"
 #include "slot.h"
 #include "ls_voices.h"
+_Static_assert(sizeof ls_default==LS_TITLES,"score titles out of sync");
 _Static_assert(LS_VOICES==sizeof ls_range/sizeof *ls_range,"voice ranges out of sync");
 
 enum { L_FX, L_SCL, L_ENV, L_LFO, L_EDIT, L_GLO, L_HOME, L_SAVE, L_ARP,
@@ -79,11 +80,11 @@ static const LS_Preset *ls_preset(void){return &ls_sets[ls.v.now.id*3+ls.v.now.p
 typedef struct {uint8_t count,patch[7];} LS_Options;
 static const LS_Options *ls_options(const LS_Take *c,int part){
     static const LS_Options pluck={5,{0,4,5,6,11}},answer={4,{1,15,18,2}},
-        wind={3,{2,18,20}},colour={5,{22,10,6,11,12}},
+        silk={4,{2,18,20,0}},wind={3,{2,18,20}},colour={5,{22,10,6,11,12}},
         drone={7,{53,20,35,22,41,39,33}},low={6,{53,20,35,22,41,39}},
         offbeat={4,{52,6,10,33}},drum={3,{27,42,29}};
     static const LS_Options *const bank[3][4]={
-        {&pluck,&answer,&wind,&colour},
+        {&pluck,&answer,&silk,&colour},
         {&pluck,&drone,&wind,&colour},
         {&pluck,&offbeat,&low,&drum}
     };
@@ -200,7 +201,7 @@ static void ls_regen(void){
 }
 #include "arrangement.h"
 // Evaluate a lead attack without side effects, also used on direct seeks.
-static int ls_pitch(int j){
+static int ls_written_pitch(int j){
     LS_View *v=&ls.v;
     const LS_Take *c=&v->now;
     const LS_Reading *d=&ls_reading;
@@ -210,6 +211,9 @@ static int ls_pitch(int j){
     }
     const LS_Note *e=ls_phrase_notes()+j;
     int k=e->key,i=e->a,b=v->bar,role=ls_roll(i,7);
+    // Vary the approach and timing, but preserve each shared cadence.
+    if(c->id==14&&c->knob[0]&&ls_sunset_landing(b)&&j+3>=ls.line.count)
+        return ls_fit(k,c->patch[v->lead]);
     int strike=c->knob[0]&&c->id==10&&ls_double_strike(b)&&j<2;
     int inner=!ls_subject(c->id,b)&&!strike&&j&&j+1<ls.line.count;
     if(inner&&b<29&&role<c->knob[2]*(120-c->knob[0])/100)
@@ -219,6 +223,25 @@ static int ls_pitch(int j){
     if(!j&&d->linked)k=d->previous;
     if(inner&&d->lift&&b>=18&&b<23&&role>=65)k=ls_move(k,d->lift);
     return ls_fit(k,c->patch[v->lead]);
+}
+// A turn inside a run of repeated notes, and a gentler register for
+// isolated octave breaks. Use the unmodified neighbours so a direct
+// seek, a remembered call and the sounding line make the same choice.
+static int ls_pitch(int j){
+    const LS_Take *c=&ls.v.now;
+    int k=ls_written_pitch(j),n=ls.line.count;
+    if(c->id<14||!c->knob[0]||!j||j+1>=n)return k;
+    if(c->id==14&&ls_sunset_landing(ls.v.bar)&&j+3>=n)return k;
+    int before=ls_written_pitch(j-1),after=ls_written_pitch(j+1);
+    if(k==before&&k==after){
+        int dir=((ls.v.bar+j)&1)?1:-1;
+        int z=c->patch[ls.v.lead],turn=ls_move(k,dir);
+        return turn==ls_fit(turn,z)?turn:ls_move(k,-dir);
+    }
+    int lo=before<after?before:after,hi=before>after?before:after;
+    if(k>lo+12&&k>hi+6)k-=12;
+    if(k<hi-12&&k<lo-6)k+=12;
+    return ls_fit(k,c->patch[ls.v.lead]);
 }
 #include "phrase_memory.h"
 #include "direction.h"
@@ -412,7 +435,7 @@ static void ls_grid(void){
                 }
                 ls.passes++;
                 if(v->playback==LS_ROAM)ls_regen();
-                else if(v->playback==LS_NEXT_TITLE)ls_title(ls_wrap(v->now.id+1,14));
+                else if(v->playback==LS_NEXT_TITLE)ls_title(ls_wrap(v->now.id+1,LS_TITLES));
                 else {ls_clear();ls.grid=0;ls.brushCount=0;ls_locate(0);}
             }else{v->bar++;v->chapter=ls_section(v->bar);}
         }
@@ -564,7 +587,7 @@ static void ls_turn(int encoder,int delta){
         ls_clear();ls.grid=0;c->palette=newPal;
         ls_arrange();ls_patch_all();ls_locate(v->bar);
     }else if(encoder==2){
-        int id=ls_wrap((v->queuedId<0?c->id:v->queuedId)+delta,14);
+        int id=ls_wrap((v->queuedId<0?c->id:v->queuedId)+delta,LS_TITLES);
         if(!v->play)ls_title(id);
         else {v->queuedBar=-1;v->queuedId=id==c->id?-1:id;}
         v->toast=0;
@@ -666,7 +689,7 @@ static void ls_button(int b,int down){
     }
 }
 static int ls_read_slot(LS_Take *c,const LS_Slot *slot){
-    if(!ls_unpack(c,slot)||c->id>=14)return 0;
+    if(!ls_unpack(c,slot)||c->id>=LS_TITLES)return 0;
     for(int j=0;j<4;j++)if(ls_option_index(c,j)<0)return 0;
     return 1;
 }

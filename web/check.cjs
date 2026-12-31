@@ -359,7 +359,7 @@ for(const origin of [1,2,3]){
   memory:66,vol:[72,75,68,74],space:30,ambient:0,mute:[],fidelity:100}
  let checked=0
  for(const [palette,voices] of sets.entries())for(const size of [2,3,4])
- for(const song of [false,true])for(let origin=0;origin<=13;origin++)
+ for(const song of [false,true])for(let origin=0;origin<=15;origin++)
  for(const free of [false,true])for(const weave of [0,1,2,3]){
   const cfg={...base,song,size,palette,voices,origin,live:size-1,free,weave}
   p.message({type:'init',cfg,run:true})
@@ -438,7 +438,7 @@ for(const origin of [1,2,3]){
  const r=new River({processorOptions:opt})
  let checked=0
  for(const palette of [1,2])for(const song of [true,false])for(const bpm of [44,58,112,132]){
-  for(let origin=0;origin<=13;origin++){
+  for(let origin=0;origin<=15;origin++){
    const voices=palette===1?[4,20,18,12]:[5,52,20,27]
    const cfg={...base,palette,song,origin,bpm,size:palette+1,voices}
    r.message({type:'init',cfg,run:true})
@@ -558,7 +558,7 @@ for(const origin of [1,2,3]){
  const shape=q=>lead(q).slice(0,3).map(e=>e.k-lead(q)[0].k)
  const beats=q=>lead(q).slice(0,3).map(e=>e.b-e.a)
  let handoffs=0,distinct=0
- for(let origin=1;origin<=13;origin++){
+ for(let origin=1;origin<=15;origin++){
   const middles=new Set()
   for(let i=0;i<24;i++){
    const cfg={...base,origin,seed:Math.imul(i,18228719)>>>0}
@@ -569,6 +569,13 @@ for(const origin of [1,2,3]){
     assert(score.filter(q=>q.story.title==='回转').every(q=>lead(q).at(-1).k%12===lead(score[3])[0].k%12))
    }else if(origin===12){
     assert.deepEqual(lead(score[3]).map(e=>[e.k%12,e.a]),lead(score[13]).map(e=>[e.k%12,e.a]))
+   }else if(origin===14){
+    const landings=[8,17,23,28].map(j=>lead(score[j]))
+    for(const line of landings)assert.deepEqual(line.slice(-3).map(e=>e.k%12),[0,7,5])
+    assert.equal(new Set(landings.map(l=>l.slice(-3).map(e=>e.b-e.a).join())).size,4)
+   }else if(origin===15){
+    assert.equal(new Set([4,5,6,8].map(j=>beats(score[j]).join())).size,4)
+    assert(lead(score[21]).length>lead(score[17]).length)
    }else{
     assert.deepEqual(shape(score[1]),shape(score[9]))
     assert.deepEqual(beats(score[1]),beats(score[9]))
@@ -607,7 +614,7 @@ for(const origin of [1,2,3]){
  const shape=keys=>keys.slice(1).map((k,i)=>Math.sign(k-keys[i]))
  const line=q=>q.events.filter(e=>!e.role).map(e=>[e.k,e.b-e.a])
  let checked=0,free
- for(let origin=1;origin<=13;origin++){
+ for(let origin=1;origin<=15;origin++){
   const ref=River.reading(origin),meter=River.meter(origin)
   for(const fidelity of [0,1,25,50,70,75,99,100]){
    const cfg={...base,origin,fidelity,song:true}
@@ -661,7 +668,7 @@ for(const origin of [1,2,3]){
    assert.equal(hits,fidelity)
   }
  }
- console.log('Thirteen titles, subject development and Flow phrases',checked)
+ console.log('Fifteen titles, subject development and Flow phrases',checked)
 }
 
 // Song presets, spotlight gestures, and the one-player route use the same
@@ -670,12 +677,12 @@ for(const origin of [1,2,3]){
  const p=new River({processorOptions:opt})
  const base={seed:427,offset:2,lead:0,scene:0,memory:67,fidelity:70,mute:[],ambient:0,live:0,song:true}
  let checked=0
- for(let origin=1;origin<=13;origin++){
+ for(let origin=1;origin<=15;origin++){
   const stock=River.preset(origin),cfg={...base,origin,...stock}
-  assert.equal(stock.size,[0,2,2,3,2,2,3,4,4,3,4,4,2,4][origin])
-  assert.equal(stock.bpm,[0,66,80,62,68,54,60,80,108,56,92,52,64,118][origin])
-  assert.equal(stock.palette,[8,10,13].includes(origin)?2:[5,9,11].includes(origin)?1:0)
-  assert.equal(stock.voices[stock.first],[0,4,6,0,4,4,15,0,5,4,4,4,4,5][origin])
+  assert.equal(stock.size,[0,2,2,3,2,2,3,4,4,3,4,4,2,4,4,4][origin])
+  assert.equal(stock.bpm,[0,66,80,62,68,54,60,80,108,56,92,52,64,118,72,84][origin])
+  assert.equal(stock.palette,[8,10,13,15].includes(origin)?2:[5,9,11].includes(origin)?1:0)
+  assert.equal(stock.voices[stock.first],[0,4,6,0,4,4,15,0,5,4,4,4,4,5,5,4][origin])
   for(let i=0;i<40;i++){
    const c={...cfg,offset:i%11,seed:Math.imul(i+1,2758881)>>>0}
    p.message({type:'init',cfg:c,run:true})
@@ -721,7 +728,7 @@ for(const origin of [1,2,3]){
  const line=q=>q.events.filter(e=>!e.role)
  const shape=q=>line(q).map(e=>[e.a,e.b,e.k])
  let jumps=0,offbeats=0,checks=0
- for(let origin=1;origin<=13;origin++)for(let n=0;n<100;n++){
+ for(let origin=1;origin<=15;origin++)for(let n=0;n<100;n++){
   const cfg={song:true,scene:0,origin,offset:n%11,seed:Math.imul(n+1,2758881)>>>0,
    fidelity:70,memory:67,ambient:0,mute:[],...River.preset(origin)}
   cfg.lead=cfg.first

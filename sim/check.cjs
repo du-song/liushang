@@ -40,7 +40,7 @@ turn(2,1);button(10);turn(2,1);assert.equal(S(2),8);button(6);advance(4*44100);a
 turn(2,1);advance(10*44100);assert.equal(S(2),9);button(10)
 for(let i=0;i<12;i++){button(11);button(7);button(7);if(S(41))button(7)}
 assert.equal(S(11),8)
-for(let id=0;id<14;id++){
+for(let id=0;id<16;id++){
  for(const fidelity of [0,44,75,100]){
   const c=panel(4200+id)
   c.input(0,2,id)
@@ -57,7 +57,7 @@ for(let id=0;id<14;id++){
   c.input(1,10,1);assert.equal(c.status(3),0)
  }
 }
-console.log('56 complete forms, transport, answer, mutes, ambience and eight fixed slots OK')
+console.log('64 complete forms, transport, answer, mutes, ambience and eight fixed slots OK')
 function render(id,seed=72100,seconds=10){
  const c=panel(seed)
  c.input(0,2,id);c.input(1,10,1)
@@ -74,7 +74,7 @@ function render(id,seed=72100,seconds=10){
  console.log('DSP',id,c.status(5),'BPM, RMS',rms.toFixed(3),'peak',(peak/32768).toFixed(3))
  return hash
 }
-for(let id=0;id<14;id++)render(id)
+for(let id=0;id<16;id++)render(id)
 assert.equal(render(7,13,4),render(7,13,4))
 assert.notEqual(render(7,13,4),render(7,257,4))
 
@@ -166,7 +166,7 @@ console.log('Live octave independent of SAVE and REC, OCT wrap, overwrite guard,
 // ends of the keyboard where the former range folding aliased A and H.
 const whites=[0,2,4,6,7,9,11,12,14,16,18,19,21,23,24,26]
 const whiteMask=whites.reduce((mask,k)=>mask|1<<k,0)
-for(let id=0;id<14;id++){
+for(let id=0;id<16;id++){
  const c=panel(0,0x4c530140|id)
  for(let z=0;z<5;z++){
   if(z)choose(c,0,1)
@@ -328,10 +328,10 @@ assert.deepEqual(levels(rec),vol.map(v=>v-2))
 assert.deepEqual(patches(rec),picked)
 console.log('HOME from stopped, playing, auto fade, book, mixer and help, REC threshold and independent knob rows OK')
 const instruments=new Set()
-for(let id=0;id<14;id++)for(let pal=0;pal<3;pal++){
+for(let id=0;id<16;id++)for(let pal=0;pal<3;pal++){
  const c=panel(57,0x4c530140|pal<<4|id)
  const initial=patches(c),unchanged=()=>[0,2,3,4,5,6,7,8,9,14,15,16,17,18,24,25,26,27].map(c.status)
- const choices=[[5,4,3,5],[5,7,3,5],[5,4,6,3]][pal]
+ const choices=[[5,4,4,5],[5,7,3,5],[5,4,6,3]][pal]
  for(const page of [0,1]){
   if(page)home(c)
   tap(c,4)
@@ -393,7 +393,7 @@ assert.deepEqual([0,3,4,8].map(voice.status),playTime)
 assert(!voice.status(22))
 tap(voice,5);assert.equal(voice.status(9),0)
 tap(voice,7);assert.equal(voice.status(9),2);tap(voice,5);assert.equal(voice.status(9),0)
-console.log('EDIT rows, GLO return, 22 instruments in both languages across 42 arrangements, muted parts, silent changes, live keys, recall and transport OK')
+console.log('EDIT rows, GLO return, 22 instruments in both languages across 48 arrangements, muted parts, silent changes, live keys, recall and transport OK')
 const playSweep=(c,frames,expected=8,releaseAt=Infinity)=>{
  const notes=[]
  let last=0
@@ -410,7 +410,7 @@ const playSweep=(c,frames,expected=8,releaseAt=Infinity)=>{
  assert(!c.status(22)&&!c.status(23))
  return notes
 }
-for(let id=0;id<14;id++)for(let pal=0;pal<3;pal++){
+for(let id=0;id<16;id++)for(let pal=0;pal<3;pal++){
  const mode=0x4c530140|id|pal<<4,seed=560+id
  const c=panel(seed,mode),ref=panel(seed,mode)
  c.input(4,0,1)
@@ -499,7 +499,7 @@ assert.deepEqual(quick,mid.slice(0,4));assert.deepEqual(manual.slice(0,mid.lengt
 const ranges=fs.readFileSync('.build/score.h','utf8').split(/ls_range\[\d+\]\[3\]=\{/)[1]
  .split('};')[0].trim().split('\n').map(line=>line.match(/\d+/g).map(Number))
 let strokes=0
-for(let id=0;id<14;id++){
+for(let id=0;id<16;id++){
  const c=panel(218,0x4c530100|id)
  for(let z=0;z<5;z++){
   if(z)choose(c,0,1)
@@ -533,7 +533,7 @@ for(let id=0;id<14;id++){
   }
  }
 }
-assert.equal(strokes,840)
+assert.equal(strokes,16*4*3*5)
 assert.equal(Math.min(...manual.map(x=>x[1])),40)
 assert.equal(Math.max(...manual.map(x=>x[1])),72)
 console.log(strokes,'held strokes: pitches and lamps, turns, 40/160 BPM, five instruments, three octaves OK')
@@ -556,9 +556,9 @@ for(let i=0;i<1400;i++){
  loudest=Math.max(loudest,peak)
 }
 assert(loudest>1000&&loudest<16384&&tail<10)
-console.log('42 arrangements: eight-note opening, fixed seal, fades, interruptions, instrument labels and levels OK')
+console.log('48 arrangements: eight-note opening, fixed seal, fades, interruptions, instrument labels and levels OK')
 const imageHashes=new Set()
-for(let id=0;id<14;id++){
+for(let id=0;id<16;id++){
  for(const key of [1,3,5,8,10]){
   const a=panel(72100)
   if(id)a.input(0,2,id)
@@ -599,7 +599,7 @@ for(let id=0;id<14;id++){
   assert.notDeepEqual(lcd(a).slice(0,240*28),art.slice(0,240*28))
  }
 }
-assert.equal(imageHashes.size,70)
+assert.equal(imageHashes.size,16*5)
 const watch=panel(), blind=panel()
 for (const p of [watch,blind])p.input(1,10,1)
 for(let i=0;i<3000;i++){
@@ -608,4 +608,4 @@ for(let i=0;i<3000;i++){
  const pcm=p=>new Int32Array(p.memory.buffer,p.process_audio(),256)
  assert.deepEqual(pcm(watch),pcm(blind))
 }
-console.log('70 RGB565 scenes, idle, controls and audio with/without LCD OK')
+console.log('80 RGB565 scenes, idle, controls and audio with/without LCD OK')
