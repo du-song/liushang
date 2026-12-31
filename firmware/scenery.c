@@ -56,7 +56,7 @@ static const uint32_t pigments[16][8]={
  {0x111a2a,0x354559,0x728998,0xc7cfc8,0xffeed3,0xb64618,0xffc06e,0x486475},
  {0x301d1e,0x684332,0xb5794a,0xe5b97f,0xffeac1,0x8e311f,0xffb35c,0x778246},
  {0x122d31,0x406b58,0x8caf83,0xe3dfc6,0xfffcf2,0xb14140,0xffb9ad,0xabbd57},
- {0x191928,0x54405b,0xaf665c,0xf2b375,0xffebbb,0xba4725,0xffd78f,0x729697},
+ {0x061927,0x104455,0x10233c,0x708a9c,0xffd69b,0x812953,0xfff9f4,0xffe17a},
  {0x07191e,0x244142,0x526b63,0xa19a76,0xe1cd91,0xbf3519,0xffab3d,0x967837}
 };
 static void palette(int id){
@@ -1501,58 +1501,157 @@ static void running_water(int t){
         if(d>6&&d<64)span(a,a+3+i%5,level+5+d,182-d/2);
     }
 }
-// A low pavilion, the last colour in the sky and a lit cabin drifting
-// through its reflection. Keep both banks outside the moving channel.
-static void evening_reach(int s){
-    level=146+s;
-    int x=54+wind/2;
-    sky(42+season*5,177);
-    for(int j=0;j<31;j++){
-        int a=roll(250)-25,y=38+roll(63);
-        span(a,a+9+roll(52),y,bound(60+y+trem(8),80,178));
+// Close to the surface, the sky is only seen in reflection. The flower
+// has its own ink ramp, independent of both the water and the leaf washes.
+static void lotus_leaf(int x,int y,int w,int h,int lean,int ink){
+    int cx=x+w/6,cy=y-h/6;
+    for(int u=-w;u<=w;u++){
+        int rim=h;
+        while(rim*rim*w*w+u*u*h*h>w*w*h*h)rim--;
+        int k=wave(u*4+air)/20+wave(u*11)/36;
+        int top=y+u*lean/64-rim+k,foot=top+2*rim-k+wave(u*7)/22;
+        int shade=ink+wave(u*3)/10+wave(u*11)/23;
+        for(int v=top;v<=foot;v++){
+            if(v<cy&&ia(u-w/6-(cy-v))<(cy-v)/6)continue;
+            int d=shade+(cy-v)*12/h+wave(v*2+u)/13+trem(3);
+            if(v==top)d+=18;
+            if(foot-v<2)d-=8;
+            speck(x+u,v,bound(d,1,70));
+        }
     }
-    ridge(130,65,113,166,205,119,2);
-    ridge(140,50,101,160,41,100,1);
-    ridge(147,63,68,125,253,90,2);
-    veil(129,110,81,15,30);
-    lake(165,53,diffuse_water,0);
-    bank(0,108,level+3,19,55);
-    bank(1,61,level+7,31,38);
-    for(int j=0;j<10;j++){
-        int a=roll(93);
-        pine(a,level-3,11+roll(21),trem(7),22+roll(27));
+    for(int j=0;j<15;j++){
+        int a=j*17+wind,dx=wave(a)*w/72,dy=wave(a+64)*h/75+dx*lean/64;
+        int px=mixi(cx,x+dx,5,9),py=mixi(cy,y+dy,5,9)+trem(3);
+        int c=ink+8+trem(4);
+        line(cx,cy,px,py,c);
+        line(px,py,x+dx,y+dy,c-3);
+        for(int i=0;i<4;i++){
+            int u=mixi(px,x+dx,i,4),v=mixi(py,y+dy,i,4);
+            line(u,v,u+dx/10+trem(4),v+dy/7+trem(3),c-4);
+        }
     }
-    ibox(x-24,level-8,48,8,27);
-    hall(x,level-9,24,14,1);
-    hall(x,level-23,17,10,1);
-    for(int j=0;j<16;j++){
-        int a=x+trem(18),y=level+5+roll(16);
-        span(a,a+roll(9),y,roll(3)?70:200);
+    dot(cx,cy,2,ink+13);
+    for(int j=0;j<5;j++){
+        int px=cx+trem(w/2),py=cy+trem(h/3);
+        int r=j<2?2:1;
+        dot(px,py+1,r,ink-4);dot(px,py,r,ink+19);
+        speck(px,py-1,217);speck(px+1,py,66);
     }
-    bank(1,62,239,46,14);
-    pine(232,212,82,-29,12);
-    reeds(0,15);
-    flock(118+wind,68-s*4,4,1,21);
 }
-static void evening_oars(int t){
-    int x=114+wave(t/3+air)/2+season*5,y=level+32+wave(t*3)/52;
-    for(int j=0;j<13;j++){
-        int u=j*33+t*3+air;
-        int a=136+wave(u)/3+j%4*3;
-        span(a,a+5+wave(u+48)/16,level+7+3*j,201+wave(u+64)/7);
+// A petal is painted from its base to a pointed tip. A curved centre
+// rib pulls the thin streaks of carmine along with the fold.
+static void lotus_petal(int x,int y,int dx,int dy,int width,int curl,int tint){
+    int d=dx*dx+dy*dy;
+    int len=ia(dx)+ia(dy);
+    len-=((ia(dx)<ia(dy)?ia(dx):ia(dy))*9)/16;
+    for(int v=(dy<0?dy:0)-width;v<=(dy>0?dy:0)+width;v++)
+    for(int u=(dx<0?dx:0)-width;u<=(dx>0?dx:0)+width;u++){
+        int t=(u*dx+v*dy)*64/d;
+        if((unsigned)t>64)continue;
+        int arc=t*(64-t);
+        int w=width*(arc+115)*(83-t)/3456;
+        int a=(v*dx-u*dy)*16/len-curl*arc/64;
+        if(ia(a)>w)continue;
+        int c=tint+(a*6)/(w+1)-t*t*t/14200+arc/490;
+        if(ia(a)+12>=w)c-=5;
+        if(a>-6&&a<6)c+=3;
+        if(t>15&&(a+1280)%41<6)c-=3;
+        speck(x+u,y+v,bound(c+trem(1),192,220));
     }
-    for(int j=0;j<4;j++)span(x-20+j*3,x+20-j*3,y+j,9+j*4);
-    line(x-22,y-3,x-20,y,6);line(x+21,y-3,x+19,y,6);
-    ibox(x-11,y-7,18,7,28);ibox(x-7,y-6,6,6,207);
-    span(x-12,x+8,y-8,14);span(x-9,x+6,y-9,20);
-    line(x+4,y-7,x+4,y,11);
-    int oar=x+20+wave(t*5)/12;
-    line(x+9,y-7,oar,y+6,6);
-    for(int j=0;j<6;j++){
-        int a=x-5+wave(11*j+t*7)/14;
-        span(a-j/2,a+2+j/2,y+5+2*j,206-j);
+}
+static void lotus_stem(int x,int y,int bend){
+    for(int j=0;j+y<242;j++){
+        int u=x+j*bend/128+j*(155-j)/900;
+        span(u-1,u+1,j+y,13);
+        speck(u-1,j+y,44+trem(6));
+        if(!roll(5))speck(u+2,j+y,9);
     }
-    span(oar-3,oar+4,y+7,177);
+}
+static void lotus_flower(int x,int y,int opening){
+    for(int j=-2;j<=2;j++)
+        lotus_petal(x,y,j*(14+opening)+trem(4),-48+ia(j)*6+trem(4),12,-j*2,210+trem(2));
+    for(int sign=-1;sign<=1;sign+=2){
+        lotus_petal(x,y,sign*(47+opening),-15+trem(5),8,-6*sign,214);
+        lotus_petal(x,y,sign*18,-40+trem(4),12,-4*sign,216);
+    }
+    oval(x,y-16,12,5,228);
+    for(int j=0;j<39;j++){
+        int px=x+trem(14),py=y-16-roll(7);
+        line(x+(px-x)*2/3,y-8,px,py,226+roll(8));
+        speck(px,py,234+roll(6));
+    }
+    for(int sign=-1;sign<=1;sign+=2){
+        lotus_petal(x,y,sign*37,2+trem(4),7,3*sign,211);
+        lotus_petal(x,y+2,sign*31,-23+trem(5),10,3*sign,214);
+    }
+    lotus_petal(x,y+5,-18,-13,8,-2,212);
+    lotus_petal(x-1,y+5,10,-18,9,4,217);
+}
+static void evening_lotus(int s){
+    wash(0,32,0x061927,0x104455);
+    wash(33,71,0x19505b,0x77a397);
+    wash(72,104,0x10233c,0x244568);
+    wash(105,144,0x294967,0x708a9c);
+    wash(145,162,0x728b9e,0xb8a2a2);
+    wash(163,178,0xbca09c,0xf39560);
+    wash(179,191,0xf79961,0xffd587);
+    wash(192,204,0x812953,0xd67d99);
+    wash(205,220,0xdc8da6,0xfff9f4);
+    wash(224,239,0x962f12,0xffdf94);
+    for(int j=0;j<240;j++){
+        int mid=78+wind+wave(4*j+air)/7+wave(17*j)/6;
+        int shine=38+s*5;
+        int base=122-(s==4?11:0)-ia(j-shine)*3/10+wave(j*3)/10+trem(4);
+        for(int u=0;u<240;u++){
+            int a=bound(76-ia(u-mid)*9/10-ia(j-shine)*4/5,0,76);
+            speck(u,j,bound(base+a+wave(j*25+u/4)/10+trem(2),79,188));
+        }
+    }
+    for(int j=0;j<1300;j++){
+        int u=roll(240),v=roll(240);
+        int c=paper[v*240+u]+trem(17);
+        span(u,u+roll(22),v,bound(c,79,190));
+    }
+    for(int j=0;j<31;j++){
+        int a=roll(250)-5,b=roll(32);
+        if(ia(a-80)>43)oval(a,b,5+roll(17),1+roll(3),94+roll(20));
+    }
+    int x=159+wind/2-s*2,y=125+wave(s*60)/10;
+    lotus_leaf(238,48,55,13,-8,37);
+    lotus_leaf(-16,95,43,12,4,29);
+    lotus_stem(x,y,-21);
+    lotus_leaf(209,156,61,23,-13,31);
+    lotus_stem(38,145,34);
+    lotus_petal(38,147,6,-34,7,-1,208);
+    lotus_petal(38,147,10,-26,6,1,213);
+    line(37,148,32,138,32);line(38,147,46,140,38);
+    lotus_flower(x,y,s);
+    lotus_leaf(25,198,83,33,15,28);
+    lotus_leaf(198,228,103,46,-13,21);
+    lotus_leaf(-10,262,101,42,-14,11);
+}
+static void lotus_flight(int t){
+    // Four wings flicker over the strip of gilded water.
+    int x=77+wave(t*2+air)/3,y=85+wave(t*3)/7+wave(t*7)/20;
+    int bow=wave(t*33)/12;
+    for(int sign=-1;sign<=1;sign+=2){
+        int dx=sign*12;
+        line(x,y,x+dx,y-8+bow,219);
+        line(x+dx,y-8+bow,x+dx/2,y-2+bow/2,187);
+        line(x,y,x+dx,y+2+bow,215);
+        line(x+dx,y+2+bow,x+dx/2,y+3+bow/2,188);
+    }
+    line(x,y,x-10,y+14,193);line(x-1,y,x-10,y+12,225);
+    dot(x,y,2,193);dot(x+1,y-2,1,7);speck(x+1,y-3,238);
+    for(int i=0;i<22;i++){
+        int f=air+i*63+t*4,a=79+wind/2+wave(f)/3;
+        int v=31+i*5+wave(f+16)/48;
+        int b=a+4+wave(f+48)/19;
+        for(int u=a;u<=b;u++){
+            int base=scene_pixel(u,v);
+            if(base>84&&base<192)speck(u,v,(v>91?151:175)+wave(f+100)/6);
+        }
+    }
 }
 // Three worn courses of stone. The bronze bowl is anchored in the
 // top course, sparks and flame share the same wind.
@@ -1679,7 +1778,7 @@ static void landscape(int id,int k,int s){
     case 11:temple(s);break;
     case 12:westward(s);break;
     case 13:spring(s);break;
-    case 14:evening_reach(s);break;
+    case 14:evening_lotus(k);break;
     case 15:sanctuary(s);break;
     default:cliffs(s);break;
     }
@@ -1704,7 +1803,7 @@ uint8_t *ink_motion(uint32_t tick){
     case 8:breeze(t);break;
     case 10:storm(t);break;
     case 11:case 12:case 13:drifting(t);break;
-    case 14:evening_oars(t);break;
+    case 14:lotus_flight(t);break;
     case 15:altar_fire(t);break;
     }
     moving=0;
