@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-only
-"""Create the two additional offline archives with explicit file lists and permissions."""
+"""Create the additional offline archives with explicit file lists and permissions."""
 from pathlib import Path
 from zipfile import ZipFile, ZipInfo, ZIP_DEFLATED
 import json
@@ -11,8 +11,12 @@ def package(name, contents):
             data = Path(source).read_bytes()
             if machine:
                 assert data[:4] == b'\x7fELF' and int.from_bytes(data[18:20], 'little') == machine
-                library = 'libSDL-1.2.so.0' if 'Onion' in name else 'libSDL2-2.0.so.0'
-                assert library in subprocess.check_output(['readelf', '-d', source], text=True)
+                deps = subprocess.check_output(['readelf', '-d', source], text=True)
+                if 'Garlic' in name:
+                    assert 'NEEDED' not in deps
+                else:
+                    library = 'libSDL-1.2.so.0' if 'Onion' in name else 'libSDL2-2.0.so.0'
+                    assert library in deps
             elif target.endswith('.json'):
                 json.loads(data)
             elif target.endswith('.sh'):
@@ -42,4 +46,10 @@ package('LiuShang-Onion.zip', {
     'App/LiuShang/launch.sh': ('miaui/onion/launch.sh', 0o755, 0),
     'App/LiuShang/liushang': ('.build/liushang.onion', 0o755, 40),
     **docs('App/LiuShang/')
+})
+
+package('LiuShang-Garlic.zip', {
+    'ROMS/PORTS/LiuShang.sh': ('miaui/garlic/LiuShang.sh', 0o755, 0),
+    'ROMS/PORTS/LiuShang/liushang': ('.build/liushang.garlic', 0o755, 40),
+    **docs('ROMS/PORTS/LiuShang/')
 })

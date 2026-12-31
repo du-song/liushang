@@ -12,7 +12,7 @@ if [[ ${1:-} == desktop ]]; then
     exit
 fi
 cross="${SDK:-$PWD/.build/sdk}/bin/arm-buildroot-linux-gnueabihf-"
-flags+=(-marm -mcpu=cortex-a9 -mfpu=neon-fp16 -mfloat-abi=hard)
+flags+=(-DMIAUI_DEVICE -marm -mcpu=cortex-a9 -mfpu=neon-fp16 -mfloat-abi=hard)
 "${cross}gcc" "${flags[@]}" miaui/main.c -o .build/liushang-arm -lSDL2 -lm
 "${cross}gcc" "${flags[@]}" -DMIAUI_TEST miaui/main.c -o .build/miaui-test -lSDL2 -lm
 mkdir -p .build/miaui-test-data
@@ -24,4 +24,6 @@ mkdir -p "$pak" dist
 cp miaui/launch.sh miaui/README.md LICENSE "$pak/"
 chmod 755 "$pak/launch.sh" "$pak/liushang"
 (cd .build/miaui && zip -q -FS ../../dist/LiuShang-MiaUI.zip Ports/LiuShang.pak/{launch.sh,liushang,README.md,LICENSE})
-python3 -c "from PIL import Image; Image.open('.build/miaui-test-data/listen.bmp').save('dist/LiuShang-MiaUI.png')"
+for lang in '' -en; do
+    python3 -c "from PIL import Image; Image.open('.build/miaui-test-data/listen$lang.bmp').save('dist/LiuShang-MiaUI$lang.png')"
+done

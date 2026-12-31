@@ -5,14 +5,15 @@ here=$(cd "$(dirname "$0")" && pwd) || exit 1
 XDG_DATA_HOME=${XDG_DATA_HOME:-$HOME/.local/share}
 for controlfolder in /opt/system/Tools/PortMaster /opt/tools/PortMaster \
     "$XDG_DATA_HOME/PortMaster" /roms/ports/PortMaster /mnt/mmc/MUOS/PortMaster \
-    /mnt/SDCARD/Apps/PortMaster/PortMaster /var/data/PortMaster /PortMaster "$here/PortMaster"; do
+    /mnt/SDCARD/Apps/PortMaster/PortMaster /var/data/PortMaster /userdata/roms/ports/PortMaster \
+    /mnt/SDCARD/Persistent/portmaster/PortMaster "${EMU_DIR:-/PortMaster}" /PortMaster "$here/PortMaster"; do
     [ -f "$controlfolder/control.txt" ] && break
 done
 if [ ! -f "$controlfolder/control.txt" ]; then echo 'Install PortMaster first' >&2; exit 1; fi
 source "$controlfolder/control.txt"
 [ -f "$controlfolder/mod_${CFW_NAME}.txt" ] && source "$controlfolder/mod_${CFW_NAME}.txt"
 get_controls
-GAMEDIR="/$directory/ports/liushang"
+GAMEDIR="${HM_PORTS_DIR:-/$directory/ports}/liushang"
 [ -d "$GAMEDIR" ] || GAMEDIR="$here/liushang"
 cd "$GAMEDIR" || exit 1
 case "${DEVICE_ARCH:-$(uname -m)}" in

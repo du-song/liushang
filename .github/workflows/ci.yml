@@ -49,10 +49,10 @@ jobs:
         if: github.event_name != 'release'
         with:
           name: LiuShang-MiaUI
-          path: dist/LiuShang-MiaUI.*
+          path: dist/LiuShang-MiaUI*
           if-no-files-found: error
           overwrite: true
-      - name: Cross-build and test PortMaster and OnionOS
+      - name: Cross-build and test PortMaster, OnionOS and GarlicOS
         if: github.event_name != 'release'
         run: |
           bash miaui/variants.sh
@@ -60,10 +60,11 @@ jobs:
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
         if: github.event_name != 'release'
         with:
-          name: LiuShang-PortMaster-Onion
+          name: LiuShang-PortMaster-Onion-Garlic
           path: |
             dist/liushang.zip
             dist/LiuShang-Onion.zip
+            dist/LiuShang-Garlic.zip
           if-no-files-found: error
           overwrite: true
       - name: Build and exercise the RemoteFM1 package with wasm3
@@ -91,7 +92,7 @@ jobs:
           mkdir web-inputs
           cp .build/score.h .build/host-files web-inputs/
           if [[ "$GITHUB_EVENT_NAME" != release ]]; then
-            cp dist/LiuShang-MiaUI.{zip,png} dist/liushang.zip dist/LiuShang-Onion.zip web-inputs/
+            cp dist/LiuShang-MiaUI.{zip,png} dist/LiuShang-MiaUI-en.png dist/liushang.zip dist/LiuShang-Onion.zip dist/LiuShang-Garlic.zip web-inputs/
           fi
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
         if: github.event_name != 'pull_request'

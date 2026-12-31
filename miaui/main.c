@@ -1,5 +1,12 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-#ifdef ONION
+#include <fcntl.h>
+#ifdef GARLIC
+#include <sys/ioctl.h>
+#include <sys/mman.h>
+#include <linux/fb.h>
+#include <linux/input.h>
+#include <sound/asound.h>
+#elif defined(ONION)
 #include <SDL/SDL.h>
 #else
 #include <SDL2/SDL.h>
@@ -25,7 +32,7 @@ static void resume_profile(void){
         p.mode=ls_mode(0,ls_default[0],LS_ROAM,0);
         p.seed=(uint32_t)time(NULL);
     }
-    boot(p.seed,p.mode&~LS_ENGLISH);
+    boot(p.seed,p.mode);
     if(f&&!storage_error&&!ls_restore_book(&p.book))storage_error=1;
     saved_revision=ls.v.revision;
 }
@@ -54,11 +61,15 @@ static void stereo_block(int16_t samples[256]){
     for(int i=0;i<256;i++)samples[i]=ls_bound(block[i]*2/3,-32768,32767);
 }
 
-#ifdef ONION
+#ifdef GARLIC
+#include "garlic.h"
+#elif defined(ONION)
 #include "onion.h"
 #else
 #ifdef PORTMASTER
 #include "controller.h"
+#else
+#include "power.h"
 #endif
 static void event(const SDL_Event *e,uint32_t now){
     static const SDL_Keycode bindings[BUTTONS]={
@@ -79,6 +90,7 @@ static void event(const SDL_Event *e,uint32_t now){
         for(int i=0;i<BUTTONS;i++)if(bindings[i]&&bindings[i]==e->key.keysym.sym)
             button(i,e->type==SDL_KEYDOWN,now);
         break;
+    case SDL_APP_WILLENTERBACKGROUND:lost_focus();save_profile();break;
     case SDL_WINDOWEVENT:
         if(e->window.event!=SDL_WINDOWEVENT_FOCUS_LOST)break;
         // Drop unfinished holds without triggering save or regenerate.
@@ -142,7 +154,18 @@ int main(void){
     while(!quitting){
         uint32_t now=SDL_GetTicks();
         SDL_Event e;
-        while(SDL_PollEvent(&e))event(&e,now);
+        while(!quitting&&SDL_PollEvent(&e)){
+#ifndef PORTMASTER
+            if(power_release(&e)){
+                sleep_until_power(audio,renderer);
+                now=SDL_GetTicks();
+                last=now-50;
+                continue;
+            }
+#endif
+            event(&e,now);
+        }
+        if(quitting)break;
         if(refill(audio)<0)goto done;
         update_controls(now);
         if(saved_revision!=ls.v.revision)save_profile();

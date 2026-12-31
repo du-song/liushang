@@ -14,12 +14,16 @@ static void capture(const char *path){
     SDL_FreeSurface(screen);
 }
 int main(void){
-    assert(SDL_Init(SDL_INIT_AUDIO)==0);
+    assert(SDL_Init(SDL_INIT_AUDIO|SDL_INIT_EVENTS)==0);
     SDL_AudioSpec spec={.freq=FS,.format=AUDIO_S16SYS,.channels=2,.samples=512};
     SDL_AudioDeviceID audio=SDL_OpenAudioDevice(NULL,0,&spec,NULL,0);
     assert(audio);
     boot(12345,ls_mode(0,0,LS_ROAM,0));
     capture("listen.bmp");
+    press(MENU);press(DOWN);press(DOWN);press(DOWN);press(A);press(B);
+    assert(view==LISTEN&&ls.v.english);
+    save_profile();ls.v.english=0;resume_profile();assert(ls.v.english);
+    capture("listen-en.bmp");
     press(A);assert(ls.v.play);
     assert(refill(audio)==0&&SDL_GetQueuedAudioSize(audio)>0);
     int sound=0;
@@ -28,6 +32,21 @@ int main(void){
         for(int j=0;j<256;j++)sound|=block[j];
     }
     assert(sound);
+    // Sleep mid-note with a queued button press. Only the second Power
+    // release may wake the app. It must not resume playback or open a menu.
+    press(B);button(LEFT,1,0);assert(ls.v.whites);
+    FILE *light=fopen(BACKLIGHT,"w");assert(light);fputs("0",light);fclose(light);
+    assert(blank_backlight());assert(!blank_backlight());assert(set_blank('0'));
+    SDL_Event e={.type=SDL_KEYDOWN};e.key.keysym.scancode=SDL_SCANCODE_POWER;
+    assert(!power_release(&e));
+    e.type=SDL_KEYUP;assert(power_release(&e));
+    SDL_Event noise={.type=SDL_JOYBUTTONDOWN};noise.jbutton.button=B;
+    assert(SDL_PushEvent(&noise)==1&&SDL_PushEvent(&e)==1);
+    sleep_until_power(audio,NULL);
+    assert(!ls.v.play&&!ls.v.whites&&!held[LEFT]&&view==LIVE&&!quitting);
+    assert(!SDL_GetQueuedAudioSize(audio)&&!storage_error);
+    light=fopen(BACKLIGHT,"r");assert(light&&fgetc(light)=='0');fclose(light);
+    press(B);press(A);assert(ls.v.play);
     press(RIGHT);assert(ls.v.queuedId==1);
     press(A);assert(!ls.v.play&&ls.v.now.id==1);
     press(R1);press(X);
@@ -53,7 +72,10 @@ int main(void){
     button(MENU,1,0);press(VOL_UP);button(MENU,0,1);assert(view==LISTEN);
     press(MENU);press(UP);press(UP);press(A);
     capture("share.bmp");assert(view==SHARE&&strlen(share_url())>32);
-    press(B);press(DOWN);press(A);assert(quitting);
+    press(B);press(DOWN);capture("exit-en.bmp");press(A);assert(quitting);
+    quitting=0;e.type=SDL_QUIT;assert(SDL_PushEvent(&e)==1);
+    sleep_until_power(audio,NULL);assert(quitting);
+    light=fopen(BACKLIGHT,"r");assert(light&&fgetc(light)=='0');fclose(light);
     SDL_CloseAudioDevice(audio);SDL_Quit();
-    puts("ARM audio, controls, profile, QR and exit passed");
+    puts("ARM audio, controls, profile, QR, sleep, wake and OS exit passed");
 }

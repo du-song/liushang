@@ -2,7 +2,7 @@
 
 LiuShang is improvisation firmware for the M-VAVE FM-1. Choose one of 16 themes and let up to four instruments play together. Turn on **Call and response**, play two or three notes and pause for a beat. The ensemble answers.
 
-[Improvise](https://sizhu.org/#loom) · [Simulator](https://sizhu.org/#sim-ls) · [Playing guide](https://sizhu.org/en/#guide-l) · [Handhelds · MiaUI / PortMaster / OnionOS](https://sizhu.org/miaui/) · [简体中文](#简体中文)
+[Improvise](https://sizhu.org/#loom) · [Simulator](https://sizhu.org/#sim-ls) · [Playing guide](https://sizhu.org/en/#guide-l) · [Handhelds · PortMaster / MiaUI / OnionOS / GarlicOS](https://sizhu.org/miaui/) · [简体中文](#简体中文)
 
 ![LiuShang switches from Listening to Reply alongside falling plum petals, flying geese and rain over the river](docs/liushang.gif)
 
@@ -73,7 +73,7 @@ CI tests the firmware, RemoteFM1 package and WebAssembly simulator. It publishes
 
 流觞是 M-VAVE FM-1 的即兴合奏固件。选《曲水流觞》或十五首借古曲目中的一首，让一至四件乐器合奏。打开「即兴应答」，弹两三个音，停一拍，听它接下一句。
 
-[在线即兴](https://sizhu.org/#loom) · [模拟器](https://sizhu.org/#sim-ls) · [演奏手册](docs/firmware.md) · [掌机版 · MiaUI / PortMaster / OnionOS](https://sizhu.org/miaui/) · [掌机按键与构建](miaui/README.md) · [源码包](https://sizhu.org/Liushang-source.zip)
+[在线即兴](https://sizhu.org/#loom) · [模拟器](https://sizhu.org/#sim-ls) · [演奏手册](docs/firmware.md) · [掌机版 · PortMaster / MiaUI / OnionOS / GarlicOS](https://sizhu.org/miaui/) · [掌机按键与构建](miaui/README.md) · [源码包](https://sizhu.org/Liushang-source.zip)
 
 按 **PLAY** 起奏，短按 **REC** 重新演绎，长按回到上一版。按 **ARP** 显示二维码，扫码后点「播放」从引子听起。网页版点「分享」即可复制链接。
 

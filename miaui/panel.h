@@ -20,7 +20,7 @@ static void label(int x,int y,const char *s,uint16_t color){
             int a=glyphs[i][j*24+k];
             if(a)frame[y+j][x+k]=ls_blend(frame[y+j][x+k],color,a);
         }
-        x+=c<128?14:22;
+        x+=widths[i];
     }
 }
 static void hint(int line,const char *keycap,const char *action,int active){
@@ -29,6 +29,7 @@ static void hint(int line,const char *keycap,const char *action,int active){
     label(490,y,keycap,active?JADE:GOLD);
     label(541,y,action,active?JADE:PAPER);
 }
+#define LOCAL(zh,en) (v->english?(en):(zh))
 static void panel(void){
     LS_View *v=&ls.v;
     if(view!=LISTEN)idle_frames=0;
@@ -41,25 +42,27 @@ static void panel(void){
     band(58,2,LINE);band(428,2,LINE);
     const char *titles[]={"流觞","跟弹","编曲","收藏","菜单","分享"};
     const char *groups[]={"编曲","音量","乐器","空间"};
-    label(492,18,view==EDIT?groups[group]:titles[view],PAPER);
-    label(580,18,v->play?"播放":"暂停",GOLD);
+    const char *titles_en[]={"Listen","Live","Arrange","Saves","Menu","Share"};
+    const char *groups_en[]={"Arrange","Levels","Voices","Space"};
+    label(490,18,view==EDIT?LOCAL(groups,groups_en)[group]:LOCAL(titles,titles_en)[view],PAPER);
+    label(580,18,LOCAL(v->play?"播放":"暂停",v->play?"Play":"Pause"),GOLD);
 #if defined(PORTMASTER) || defined(ONION)
-    const char *footer="长按SELECT";
+    const char *footer=LOCAL("长按SELECT","Hold SELECT");
 #else
-    const char *footer="MENU  菜单";
+    const char *footer=LOCAL("MENU  菜单","MENU  Options");
 #endif
     char value[20];
     if(view==LISTEN){
-        hint(0,"A",v->play?"暂停":"播放",0);
-        hint(1,"←→","选曲",0);
-        hint(2,"↑↓","速度",0);
-        hint(3,"L/R","织体",0);
-        hint(4,"L2","环境",0);
-        hint(5,"R2","拂弦",held[R2]);
-        hint(6,"X","再演绎",0);
-        hint(7,"Y","编曲",0);
-        hint(8,"B","跟弹",0);
-        label(490,393,"SELECT 收藏",PAPER);
+        hint(0,"A",v->play?LOCAL("暂停","Pause"):LOCAL("播放","Play"),0);
+        hint(1,"←→",LOCAL("选曲","Theme"),0);
+        hint(2,"↑↓",LOCAL("速度","Tempo"),0);
+        hint(3,"L/R",LOCAL("织体","Texture"),0);
+        hint(4,"L2",LOCAL("环境","Ambience"),0);
+        hint(5,"R2",LOCAL("拂弦","Strum"),held[R2]);
+        hint(6,"X",LOCAL("再演绎","New take"),0);
+        hint(7,"Y",LOCAL("编曲","Arrange"),0);
+        hint(8,"B",LOCAL("跟弹","Live keys"),0);
+        label(490,393,LOCAL("SELECT 收藏","SELECT  Saves"),PAPER);
     }else if(view==LIVE){
         static const char *caps[]={"←","↓","↑","→","Y","X","A","R2"};
         for(int i=0;i<8;i++){
@@ -67,44 +70,52 @@ static void panel(void){
             snprintf(value,sizeof value,"%c%d","CCDDEFFGGAAB"[pitch%12],pitch/12-1);
             hint(i,caps[i],value,held[keys[i]]);
         }
-        hint(8,"L/R","八度",0);hint(9,"L2","拂弦",held[L2]);
-        footer="B  返回";
+        hint(8,"L/R",LOCAL("八度","Octave"),0);hint(9,"L2",LOCAL("拂弦","Strum"),held[L2]);
+        footer=LOCAL("B  返回","B  Back");
     }else if(view==EDIT){
+        const char *knobs_en[]={"Faith","Dens","Var","Orn"};
+        const char *spaces_en[]={"Verb","Size","Echo","Shim"};
         for(int i=0;i<4;i++){
             if(group==0||group==3){
                 int n=group==0?v->now.knob[i]:ls_fx_position(&v->now,i);
                 snprintf(value,sizeof value,"%d",n);
-                hint(i,group?ls_spaces[i]:ls_labels[i],group&&!v->now.fx[i]?"自动":value,row==i);
+                hint(i,group?LOCAL(ls_spaces,spaces_en)[i]:LOCAL(ls_labels,knobs_en)[i],group&&!v->now.fx[i]?LOCAL("自动","Auto"):value,row==i);
             }else{
                 char track[4];
                 snprintf(track,sizeof track,"T%d",i+1);
                 snprintf(value,sizeof value,"%d",v->now.level[i]);
-                hint(i,track,v->now.muted>>i&1?"静音":i>=v->now.parts?"预选":
-                    group==1?value:"参与",row==i);
+                hint(i,track,v->now.muted>>i&1?LOCAL("静音","Mute"):i>=v->now.parts?LOCAL("预选","Preset"):
+                    group==1?value:LOCAL("参与","On"),row==i);
             }
         }
-        if(group==2)label(490,224,ls_part_name(&v->now,row,0),GOLD);
-        hint(5,"←→","调整",0);
-        hint(6,"L/R","换页",0);hint(7,"↑↓","选择",0);
-        hint(8,"A","静音",0);hint(9,"X","合奏",0);
-        footer="B  返回";
+        if(group==2)label(490,224,ls_part_name(&v->now,row,v->english),GOLD);
+        hint(5,"←→",LOCAL("调整","Adjust"),0);
+        hint(6,"L/R",LOCAL("换页","Page"),0);hint(7,"↑↓",LOCAL("选择","Select"),0);
+        hint(8,"A",LOCAL("静音","Mute"),0);hint(9,"X",LOCAL("合奏","Reset"),0);
+        footer=LOCAL("B  返回","B  Back");
     }else if(view==BOOK){
-        hint(0,"←→","选位",0);hint(1,"A",v->confirm?"确认覆盖":"存入",0);
+        hint(0,"←→",LOCAL("选位","Slot"),0);hint(1,"A",v->confirm?LOCAL("确认覆盖","Replace"):LOCAL("存入","Save"),0);
         if(ls_occupied(v)){
-            hint(2,"A","长按读取",0);
-            hint(3,"Y","分享",0);
+            hint(2,"A",LOCAL("长按读取","Hold: load"),0);
+            hint(3,"Y",LOCAL("分享","Share"),0);
         }
-        footer="B  返回";
+        footer=LOCAL("B  返回","B  Back");
     }else if(view==OPTIONS){
-        snprintf(value,sizeof value,"%d 声部",v->now.parts);
-        const char *items[]={ls_modes[v->playback],value,v->now.answer?"应答开":"应答关","二维码","退出"};
-        for(int i=0;i<5;i++)hint(i,i==row?"→":"",items[i],i==row);
-        hint(8,"↑↓","选择",0);hint(9,"A","确认",0);
-        footer="B  返回";
+        snprintf(value,sizeof value,LOCAL("%d 声部","%d voices"),v->now.parts);
+        const char *items[]={LOCAL(ls_modes,ls_modes_en)[v->playback],value,
+            LOCAL(v->now.answer?"应答开":"应答关",v->now.answer?"Reply on":"Reply off"),
+            LOCAL("English","中文"),LOCAL("二维码","QR code"),LOCAL("退出到系统","Exit to OS")};
+        for(int i=0;i<6;i++){
+            hint(i,i==row?"→":"","",i==row);
+            label(520,78+i*35,items[i],i==row?JADE:PAPER);
+        }
+        hint(8,"↑↓",LOCAL("选择","Select"),0);hint(9,"A",LOCAL("确认","OK"),0);
+        footer=LOCAL("B  返回","B  Back");
     }else{
-        label(490,90,"扫码打开",PAPER);
-        label(490,128,"这次演绎",PAPER);
-        footer="B  返回";
+        label(490,90,LOCAL("扫码打开","Scan to open"),PAPER);
+        label(490,128,LOCAL("这次演绎","this take"),PAPER);
+        footer=LOCAL("B  返回","B  Back");
     }
-    label(490,444,storage_error?"仅本次有效":footer,storage_error?GOLD:PALE);
+    label(490,444,storage_error?LOCAL("仅本次有效","Save error"):footer,storage_error?GOLD:PALE);
 }
+#undef LOCAL

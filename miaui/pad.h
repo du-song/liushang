@@ -80,13 +80,14 @@ static void pad_action(int id,int down,uint32_t now){
         return;
     }
     if(view==OPTIONS){
-        if(id==UP||id==DOWN)row=ls_wrap(row+(id==UP?-1:1),5);
+        if(id==UP||id==DOWN)row=ls_wrap(row+(id==UP?-1:1),6);
         if(id==A){
             if(row==0)tap(L_SEQ);
             if(row==1)tap(L_ENV);
             if(row==2)tap(L_SCL);
-            if(row==3){previous_view=view;tap(L_ARP);view=SHARE;}
-            if(row==4)quitting=1;
+            if(row==3)ls.v.english^=1;
+            if(row==4){previous_view=view;tap(L_ARP);view=SHARE;}
+            if(row==5)quitting=1;
         }
         return;
     }

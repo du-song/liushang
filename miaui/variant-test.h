@@ -4,7 +4,18 @@
 #endif
 int main(void){
     boot(12345,ls_mode(0,0,LS_ROAM,0));
-#ifdef ONION
+#ifdef GARLIC
+    struct fb_var_screeninfo v={.xres=640,.yres=480,.yoffset=960,.bits_per_pixel=16,
+        .red.offset=11,.green.offset=5};
+    struct fb_fix_screeninfo f={.line_length=1280,.smem_len=1280*1440};
+    assert(valid_screen(&v,&f));v.yoffset++;assert(!valid_screen(&v,&f));
+    garlic_event((PadEvent){.type=EV_ABS,.code=ABS_HAT0X,.value=-1},0);assert(held[LEFT]);
+    garlic_event((PadEvent){.type=EV_ABS,.code=ABS_HAT0X},1);assert(!held[LEFT]);
+    garlic_event((PadEvent){.type=EV_ABS,.code=ABS_RZ,.value=255},1);assert(held[R2]);
+    garlic_event((PadEvent){.type=EV_ABS,.code=ABS_RZ},1);assert(!held[R2]);
+    garlic_event((PadEvent){.type=EV_KEY,.code=0x130,.value=1},2);
+    garlic_event((PadEvent){.type=EV_KEY,.code=0x130},3);
+#elif defined(ONION)
     assert(onion_key(SDLK_LCTRL)==B&&onion_key(SDLK_BACKSPACE)==R2);
     button(onion_key(SDLK_SPACE),1,0);button(A,0,1);
     Uint8 out[512];
@@ -33,9 +44,16 @@ int main(void){
     assert(sound);
     button(SELECT,1,10);button(SELECT,0,12);
     assert(view==BOOK);
+#ifdef GARLIC
+    garlic_event((PadEvent){.type=EV_KEY,.code=0x13c,.value=1},100);
+    garlic_event((PadEvent){.type=EV_KEY,.code=0x13c},120);
+#else
     button(SELECT,1,100);update_controls(802);button(SELECT,0,803);
+#endif
     assert(view==OPTIONS);
     panel();assert(frame[20][500]&&frame[200][300]);
     lost_focus();assert(!ls.v.play);
-    puts("Mapped controls, stereo, menu hold and render OK");
+    button(UP,1,900);button(UP,0,901);
+    button(A,1,902);button(A,0,903);assert(quitting);
+    puts("Mapped controls, stereo, menu, render and OS exit OK");
 }

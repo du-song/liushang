@@ -53,3 +53,9 @@ variant aarch64 aarch64 aarch64-linux-gnu 2.17
 variant armhf arm arm-linux-gnueabihf 2.19
 variant x86_64 x86_64 x86_64-linux-gnu 2.17
 variant onion arm arm-linux-gnueabihf 2.19
+
+# GarlicOS runs its own uClibc userspace. Use only the kernel ABI.
+garlic=(-target arm-linux-musleabihf -mcpu=cortex_a9 -static -DGARLIC)
+"${ZIG:-zig}" cc "${flags[@]}" "${garlic[@]}" miaui/main.c -o .build/liushang.garlic -lm
+"${ZIG:-zig}" cc "${flags[@]}" "${garlic[@]}" -DVARIANT_TEST -UNDEBUG miaui/main.c -o .build/check-garlic -lm
+qemu-arm -cpu cortex-a9 .build/check-garlic
