@@ -24,7 +24,7 @@
 <h2 id="how">从《曲水流觞》开始</h2>
 <section id="guideZh">
 <p>点「开机拂弦」预览真机开场。左下角先亮起「流觞」朱印，山水随弦声淡入。随时按键或转动旋钮就能接手。</p>
-<p>首次打开选中《曲水流觞》，默认主题漫游。下次恢复选曲、织体、播放方式和种子，按 PLAY 从引子开始。按 HOME 回到全画，再按打开一屏速查。长按 HOME 或 Esc 0.7 秒切换中英文，下次自动恢复。速查中按 HOME 关闭。播放时静置五秒也会回到全画。碰一下旋钮或按键即可唤回面板。左边五颗黑键可以选段，试试切到「高潮」，再按住 LFO，让乐队只留主奏。松手，伴奏会跟着原来的拍子回来。</p>
+<p>首次打开选中《曲水流觞》，默认主题漫游。下次恢复选曲、织体、播放方式和种子，按 PLAY 从引子开始。按 HOME 回到全画，再按打开一屏速查。长按 HOME 或 Esc 0.7 秒切换中英文，下次自动恢复。速查中按 HOME 关闭。播放时静置五秒也会回到全画。碰一下旋钮或按键即可唤回面板。左边五颗黑键可以选段，试试切到「高潮」，再按 LFO 给合奏添一层雨声。</p>
 <h3>选曲与配器</h3>
 <dl>
 <dt>PRESETS</dt><dd>《曲水流觞》与十五首借古。演奏中预选，下一句换曲并恢复推荐设置。HOME 取消预选。</dd>
@@ -33,13 +33,13 @@
 <dt>K1 – K4</dt><dd>守意、疏密、变化、技法。技法调到零即可关闭。</dd>
 <dt>EDIT</dt><dd>按一次调音量，再按换乐器。转 K1–K4 改亮起的那一行，四列对应四个声部。换乐器时不会自动发声。换曲或切换织体后恢复推荐配器。</dd>
 <dt>GLO</dt><dd>回到编曲，调守意、疏密、变化、技法，保留音量和乐器。电脑上 1 对应 EDIT，2 对应 GLO，Esc 对应 HOME。</dd>
-<dt>ENV / FX</dt><dd>轮换一至四声部。短按 FX 切换环境声，默认关闭。</dd>
+<dt>ENV / LFO</dt><dd>ENV 轮换一至四声部。LFO 或 Shift 切换雨声、泉水、竹林或关闭，默认关闭。</dd>
 </dl>
 <h3>即兴</h3>
 <dl>
 <dt>白键 / SCL</dt><dd>16 个白键连续跨三个八度。OCT 只移手弹和拂弦的音区，不随收藏保存。两端可能超出乐器的常用音区。开启应答时，播放中弹两个以上的音，松手一拍听回应。电脑白键依次为 A–L、Z–M。</dd>
 <dt>黑键</dt><dd>电脑黑键依次为 Q–P 和 [。从左至右选五段，再往右切换四个声部、恢复合奏。最右黑键或 [ 拂弦，轻点四音，按住连续往返，松手收音。范围随乐器和八度调整。</dd>
-<dt>长按 FX</dt><dd>转 K1–K4 调混响、大小、回声、泛音。金点表示自动跟随。再长按 FX 恢复推荐，GLO 回编曲。手调结果随收藏和二维码保存。</dd>
+<dt>FX</dt><dd>按一下进入空间设置，转 K1–K4 调混响、大小、回声、泛音。金点表示自动跟随。长按 FX 恢复推荐，GLO 回编曲。手调结果随收藏和二维码保存。</dd>
 <dt>ARP</dt><dd>显示当前演绎的二维码。选中已有收藏时，分享该槽位。扫码或点「打开播放页」从引子听起。离线使用时请保留同目录下的 l.html。再按 ARP 返回，HOME 回全画。电脑上按 4。</dd>
 <dt>SEQ</dt><dd>切换主题漫游、下一主题和单曲循环。播放方式只在本机保存。</dd>
 <dt>REC</dt><dd>短按「再演绎」换新种子，按住 0.7 秒切回上一版。键盘 5 用法相同。REC 不录音。</dd>
@@ -60,13 +60,13 @@
 <dt>MASTER / SELECT</dt><dd>Adjust volume or tempo. Drag vertically, scroll, or focus a knob and use the arrow keys.</dd>
 <dt>K1 – K4</dt><dd>Control fidelity to the theme, density, variation and ornament. Turn ornament down to zero to disable it.</dd>
 <dt>EDIT / GLO</dt><dd>Tap EDIT (1) for part volumes, then again for instruments. Turn K1–K4 to edit the highlighted row. GLO (2) restores the arrangement controls.</dd>
-<dt>Hold FX</dt><dd>Turn K1–K4 for space, size, echo and shimmer. Gold dots follow the score. Hold FX again to reset. GLO returns to arranging. Saved takes and QR codes include these settings.</dd>
-<dt>ENV / FX</dt><dd>Cycle through one to four parts. Tap FX for rain, spring water, bamboo or silence.</dd>
+<dt>FX</dt><dd>Tap to open effects. Turn K1–K4 for space, size, echo and shimmer. Gold dots follow the score. Hold FX to reset. GLO returns to arranging. Saved takes and QR codes include these settings.</dd>
+<dt>ENV / LFO</dt><dd>ENV cycles through one to four parts. Tap LFO or Shift for rain, spring water, bamboo or off. Ambience starts off.</dd>
 </dl>
 <h3>Play and share</h3>
 <dl>
 <dt>White keys / SCL</dt><dd>Play along on the white keys or A–L followed by Z–M. With SCL lit, play at least two notes and pause for a beat to hear a reply. OCT shifts only your playing and the strum.</dd>
-<dt>Black keys</dt><dd>Use Q–P and [ from left to right. Keys 1–5 select sections. Keys 6–9 mute individual parts. Key 10 restores them all. Tap key 11 ([) for four notes or hold to keep strumming. Hold LFO (Shift) to hear the lead alone.</dd>
+<dt>Black keys</dt><dd>Use Q–P and [ from left to right. Keys 1–5 select sections. Keys 6–9 mute individual parts. Key 10 restores them all. Tap key 11 ([) for four notes or hold to keep strumming.</dd>
 <dt>SEQ / REC</dt><dd>SEQ cycles through Roam, Next theme and Repeat. The choice stays on this device. Tap REC (5) for a new take or hold for the previous one.</dd>
 <dt>SAVE</dt><dd>Tap SAVE (3). Choose one of eight slots with OCT or the arrow keys. Tap to save, tap again to confirm replacement, or hold for 0.7 seconds to load. Slots stay in this browser.</dd>
 <dt>Reset</dt><dd>Stop playback, tap SAVE, tap and release REC, then hold REC for two seconds. Release early or press another key to cancel. This permanently clears all eight simulator slots and startup memory in this browser only.</dd>

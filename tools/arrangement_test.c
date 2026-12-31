@@ -75,8 +75,8 @@ static uint32_t check(int title,int palette,uint32_t seed,int density){
 static void pedal_controls(void){
     begin(9,1,123);
     advance();assert(key[1]==41);
-    ls_button(L_LFO,1);advance();assert(!key[1]);
-    ls_button(L_LFO,0);advance();assert(key[1]==41);
+    ls_button(L_LFO,1);advance();assert(key[1]==41&&!attack[1]&&ls.v.now.ambient==1);
+    ls_button(L_LFO,0);advance();assert(key[1]==41&&!attack[1]&&ls.v.now.ambient==1);
     ls_mute(1);advance();assert(!key[1]);
     ls_mute(1);advance();assert(key[1]==41);
     ls_turn(4,-64);advance();assert(!key[1]);
@@ -579,7 +579,7 @@ static void spatial_score(void){
         LS_Take take=ls.v.now;
         // Every mix of manual steps and automatic controls, including the
         // precise arrangement of each preset and all mute/answer bits.
-        for(int n=0;n<8*8*8*6;n++){
+        for(int n=0;n<8*8*8*8;n++){
             LS_Take again={0};
             LS_Slot slot;
             take.muted=n&15;take.answer=(n>>4)&1;
@@ -618,7 +618,7 @@ static void spatial_score(void){
     ls_turn(0,7);
     for(int j=0;j<60;j++)ls_tick(128);
     assert(ls.bus.bpm==115&&ls.bus.mix==90);
-    puts("Space: 147456 slot round trips, 48 contours, shimmer, drum and drone sends, strum release, tempo OK");
+    puts("Space: 196608 slot round trips, 48 contours, shimmer, drum and drone sends, strum release, tempo OK");
 }
 int main(void){
     spatial_score();

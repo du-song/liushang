@@ -64,7 +64,7 @@ function localize(en){
 const helpEn={1:'K1–K4 adjust volume · EDIT again for instruments',2:'OCT − / + select · Tap SAVE to store, hold to load · HOME exits',3:'K1–K4 change instruments · GLO returns to arranging',4:'Tap HOME for the guide · Hold for 中文',5:'Hold HOME for 中文',6:'Scan to listen · ARP to return',7:'Gold dots follow the score · Hold FX to reset · GLO to arrange'}
 function message(){
  let active=state[0]&1024
- const help=english?helpEn:{1:'转 K1–K4 调音量　·　再按 EDIT 换乐器',2:'OCT − / + 选位　·　短按 SAVE 存入，长按读取　·　HOME 退出',3:'转 K1–K4 换乐器　·　GLO 回到编曲',4:'按 HOME 查看速查　·　Hold HOME for English',5:'Hold HOME for English',6:'扫码听这一版　·　再按 ARP 返回',7:'金点随曲变化　·　再长按 FX 恢复推荐　·　GLO 回到编曲'}
+ const help=english?helpEn:{1:'转 K1–K4 调音量　·　再按 EDIT 换乐器',2:'OCT − / + 选位　·　短按 SAVE 存入，长按读取　·　HOME 退出',3:'转 K1–K4 换乐器　·　GLO 回到编曲',4:'按 HOME 查看速查　·　Hold HOME for English',5:'Hold HOME for English',6:'扫码听这一版　·　再按 ARP 返回',7:'金点随曲变化　·　长按 FX 恢复推荐　·　GLO 回到编曲'}
  const warning=bookLocked?(english?'Could not load favorites. Original kept. New saves last only for this session.':'无法读取收藏，原数据已保留。新收藏仅本次有效'):''
  $('#hint').textContent=failure||warning||help[state[9]]||hover||(english?
   (state[21]?'Opening strum · Touch any control to take over':active?

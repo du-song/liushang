@@ -21,7 +21,7 @@ typedef struct {
     LS_Take now;
     uint32_t whites;
     LS_Slot shared;
-    uint8_t page,play,playback,shareReturn,thin,bar,step,length,chapter,lead;
+    uint8_t page,play,playback,shareReturn,bar,step,length,chapter,lead;
     uint8_t note[4],flash[4],msg,msgValue,selected,slots,pick,done;
     int8_t queuedId,queuedBar,oct;
     uint8_t listening,reply,confirm,savedSlot,brushKey,english,homeArt;
@@ -155,7 +155,7 @@ static void ls_clear(void){
 static void ls_flash(int t,int k){ls.v.note[t]=k; ls.v.flash[t]=12;}
 static void ls_sound(int t,int k,int vel,int ticks,int art){
     LS_Take *c=&ls.v.now;
-    if(t>=c->parts || (c->muted>>t&1) || (ls.v.thin&&t!=ls.v.lead))return;
+    if(t>=c->parts || (c->muted>>t&1))return;
     if(!t&&(ls.v.whites||ls.cascade||ls.v.reply))return;
     ls_quiet(t);
     ls_begin_note(t,ticks,art);
@@ -609,12 +609,11 @@ static void ls_tick(uint32_t frames){
     if(ls.v.saveTime&&(ls.v.saveTime+=frames)>LS_MS(700))ls_book_hold();
     LS_View *v=&ls.v;
     if(v->languageTime)v->languageTime=v->languageTime>frames?v->languageTime-frames:0;
-    // As with REC, a completed hold consumes the tap. Leave the take,
-    // pending selections, open slot, and QR snapshot alone.
+    // Turning a knob cancels the reset timer in ls_wake.
     if(ls.fxTime&&(ls.fxTime+=frames)>LS_MS(700)){
-        ls.fxTime=0;v->toast=0;
-        if(v->page==L_SPACE){ls_fx_reset(&v->now);ls_tip(L_FX_RESET,0);}
-        v->page=L_SPACE;
+        ls.fxTime=0;
+        ls_fx_reset(&v->now);
+        ls_tip(L_FX_RESET,0);
     }
     if(ls.homeTime&&(ls.homeTime+=frames)>LS_MS(700)){
         ls.homeTime=0;
@@ -756,23 +755,13 @@ static void ls_button(int b,int down){
         if(down){ls_reset_cancel();return;}
     }
     if(down&&b==L_REC&&v->page==L_BOOK){
-        int ready=!v->play&&!ls.homeTime&&!v->saveTime&&!v->whites&&!ls.cascade&&!v->thin;
+        int ready=!v->play&&!ls.homeTime&&!v->saveTime&&!v->whites&&!ls.cascade;
         v->saveTime=v->confirm=ls.recTime=0;
         if(ready){v->reset=LS_TAP;v->resetTime=0;}
         return;
     }
-    if(b==L_LFO&&(!down||v->page!=L_BOOK)){
-        v->thin=down;
-        if(down)for(int t=0;t<4;t++)if(t!=v->lead)ls_quiet(t);
-    }
     if(!down){
-        if(b==L_FX&&ls.fxTime){
-            ls.fxTime=0;
-            v->now.ambient=(v->now.ambient+1)%4;
-            ls_space(ls_preset()->space,ls_ambience[v->now.ambient],2);
-            if(ls.bus.bpm)ls_fx_apply(&ls.bus);
-            ls_tip(L_AMB,v->now.ambient);
-        }
+        if(b==L_FX)ls.fxTime=0;
         if(b==L_HOME&&ls.homeTime){
             v->page=v->homeArt?L_HELP:L_ART;
             v->toast=0;v->queuedId=v->queuedBar=-1;
@@ -821,7 +810,16 @@ static void ls_button(int b,int down){
         return;
     }
     switch(b){
-    case L_FX:ls.fxTime=1;break;
+    case L_FX:
+        v->page=L_SPACE;v->toast=0;
+        ls.fxTime=1;
+        break;
+    case L_LFO:
+        v->now.ambient=(v->now.ambient+1)%4;
+        ls_space(ls_preset()->space,ls_ambience[v->now.ambient],2);
+        if(ls.bus.bpm)ls_fx_apply(&ls.bus);
+        ls_tip(L_AMB,v->now.ambient);
+        break;
     case L_SCL:
         v->now.answer^=1;
         if(v->reply)ls_live(0);
@@ -892,7 +890,8 @@ static uint32_t ls_lamps(const LS_View *v){
     return keys;
 }
 static uint32_t ls_buttons(const LS_View *v){
-    return (v->now.ambient||v->page==L_SPACE)|(v->now.answer<<1)|(v->thin<<3)|((v->page==L_MIX||v->page==L_PATCH)<<L_EDIT)|
+    return ((v->page==L_SPACE)<<L_FX)|(v->now.answer<<L_SCL)|((v->now.ambient!=0)<<L_LFO)|
+        ((v->page==L_MIX||v->page==L_PATCH)<<L_EDIT)|
         ((v->page==L_NORMAL)<<L_GLO)|((v->page==L_HELP)<<L_HOME)|
         ((v->reset>=LS_ASK)<<L_REC)|((v->page==L_BOOK)<<7)|((v->page==L_SHARE)<<L_ARP)|((v->playback!=LS_REPEAT)<<9)|(v->play<<10)|
         ((v->oct<0||v->page==L_BOOK)<<12)|((v->oct>0||v->page==L_BOOK)<<13);

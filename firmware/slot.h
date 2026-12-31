@@ -4,7 +4,7 @@
 // boundary. Multi-byte fields are LE.
 #pragma once
 #include "startup.h"
-enum { LS_LAYOUT=1, LS_RENDERER=2 };
+enum { LS_LAYOUT=1, LS_RENDERER=2, LS_FX_STEPS=7 };
 static void ls_put32(uint8_t *dst,uint32_t v){
     for(int i=0;i<4;i++){dst[i]=v&255u;v>>=8;}
 }
@@ -46,9 +46,14 @@ static void ls_pack(LS_Slot *slot,const LS_Take *t){
         p[18+j]=t->patch[j];
     }
     if(ls_custom_fx(t)){
-        // 31 bits: three 5-bit knobs, 21 x 6 fidelity/shimmer pairs,
-        // three 3-bit spatial controls. Split at the mute and answer flags.
-        uint32_t q=(ls_knob_code(0,t->knob[0])*6u+t->fx[3])<<15;
+        // K1 and shimmer share 7 bits. The two intermediate shimmer
+        // positions (38 and 53) use the spare bit in the flags byte.
+        // This keeps every previously shared sound at its original level.
+        unsigned pos=ls_knob_code(0,t->knob[0]),shim=t->fx[3];
+        int middle=shim==5||shim==6;
+        if(middle)p[9]|=0x80;
+        unsigned pair=middle?pos*2+(shim-5):pos*6+(shim==7?5:shim);
+        uint32_t q=pair<<15;
         for(int i=0;i<3;i++){
             q|=(uint32_t)ls_knob_code(i+1,t->knob[i+1])<<(5*i);
             q|=(uint32_t)t->fx[i]<<(22+3*i);
@@ -66,9 +71,10 @@ static int ls_unpack(LS_Take *t,const LS_Slot *slot){
     uint32_t a=ls_get32(p+10),b=ls_get32(p+14);
     t->seed=ls_get32(p+3);t->id=p[7];t->bpm=p[8];
     t->palette=p[9]&3;t->parts=1+((p[9]>>3)&3);
-    if(p[9]&0x80u)return 0; // Reserved in layout 1.
+    int middle=p[9]&0x80;
     t->ambient=(p[9]>>5)&3;
     int spatial=p[9]&4;
+    if(middle&&!spatial)return 0;
     t->muted=a>>28;t->answer=spatial?(b>>28)&1:b>>28;
     if(t->palette>=3||t->bpm<40||t->bpm>160||t->answer>1)return 0;
     for(int j=0;j<4;j++){
@@ -81,8 +87,11 @@ static int ls_unpack(LS_Take *t,const LS_Slot *slot){
     if(spatial){
         uint32_t q=(a&0x0fffffffu)|((b>>29)<<28);
         unsigned pair=(q>>15)&127;
-        if(pair>=126)return 0;
-        t->knob[0]=(pair/6)*5;t->fx[3]=pair%6;
+        unsigned radix=middle?2:6;
+        if(pair>=21*radix)return 0;
+        t->knob[0]=(pair/radix)*5;
+        unsigned step=pair%radix;
+        t->fx[3]=middle?5+step:step==5?7:step;
         for(int i=0;i<3;i++){
             t->fx[i]=(q>>(22+3*i))&7;
             t->knob[i+1]=ls_knob_value(i+1,(q>>(5*i))&31);

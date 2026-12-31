@@ -68,14 +68,15 @@ function main(){
   const seed=i===0?0:i===47?0xffffffff:i*15793
   const p=panel(seed,0x4c530100|i%16|(i/16|0)<<4|(i%3)<<6)
   p.input(0,0,4);p.input(0,5,-3)
-  if(i%2)tap(p,0)
+  if(i%2)tap(p,3)
   if(i%3)tap(p,1)
   tap(p,4);p.input(0,4,-7);tap(p,4);p.input(0,3,1);tap(p,5)
   if(i%2){
    const amb=p.status(12)
-   p.input(1,0,1);p.advance(30870);p.input(1,0,0)
+   tap(p,0)
    assert.equal(p.status(9),7);assert.equal(p.status(12),amb)
    for(let j=0;j<4;j++)p.input(0,3+j,(i+j)%3?-2:3)
+   p.input(5,3,(i>>1)%8)
    // Wait for the live glides before comparing with the QR player's start.
    p.advance(44100)
    tap(p,5)
@@ -89,7 +90,7 @@ function main(){
   good=Buffer.from(new Uint8Array(p.memory.buffer,p.slot_data(),22))
   assert.equal(good.readUInt16LE(1),2)
   assert.equal(token,protect(good))
-  assert.equal(good[0],1);assert.equal(good[9]&128,0)
+  assert.equal(good[0],1);assert.equal(!!(good[9]&128),[5,6].includes(p.status(50)))
   const peer=panel(515,0x4c530100|((i+1)%3)<<6)
   new Uint8Array(peer.memory.buffer,peer.slot_data(),22).set(good)
   assert(peer.open_take());assert.equal(peer.status(45),(i+1)%3)

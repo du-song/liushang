@@ -27,7 +27,7 @@ const first=S(4)
 button(7);button(7);assert.equal(S(11),1)
 button(11);assert.notEqual(S(4),first);input(1,11,1);advance(31000);input(1,11,0);assert.equal(S(4),first)
 turn(2,1);assert.deepEqual([S(2),S(5),S(6),S(7)],[8,108,2,4])
-button(0);turn(2,2);assert.deepEqual([S(5),S(6),S(12)],[92,2,1])
+button(3);turn(2,2);assert.deepEqual([S(5),S(6),S(12)],[92,2,1])
 button(7);button(12);input(1,7,1);advance(30870);input(1,7,0)
 assert.equal(S(4),first);assert.equal(S(12),0)
 button(10);advance(500);pad(0);advance(5000);pad(4);advance(36000)
@@ -102,7 +102,7 @@ const book=panel(0)
 tap(book,7);assert.equal(book.status(39),1);tap(book,12);assert.equal(book.status(39),8)
 loadSlot(book);assert.equal(book.status(9),2);assert(!book.status(40))
 tap(book,13);assert.equal(book.status(39),1);tap(book,6)
-tap(book,0);tap(book,1);tap(book,9);tap(book,12)
+tap(book,3);tap(book,1);tap(book,9);tap(book,12)
 book.input(0,0,19);book.input(0,6,-7)
 tap(book,4);book.input(0,3,-5);choose(book,1,1);book.input(2,13,1)
 const take=params(book);assert.equal(book.status(45),2)
@@ -644,23 +644,52 @@ for(let i=0;i<3000;i++){
 }
 console.log('80 RGB565 scenes, idle, controls and audio with/without LCD OK')
 
-// FX has independent tap and hold actions. Manual overrides belong to the take.
+// LFO changes only ambience. FX opens on key-down and a hold resets the four sends.
 {
  const c=panel(123),steps=()=>[47,48,49,50].map(c.status)
  const fx=frames=>{c.input(1,0,1);c.advance(frames);c.input(1,0,0)}
  const original=params(c)
- fx(30869);assert.equal(c.status(12),1)
- fx(30870);assert.equal(c.status(9),7);assert.equal(c.status(12),1)
+ assert.equal(c.status(51),2)
+ for(let i=0;i<4;i++){
+  for(let level=0;level<128;level++){
+   c.input(7,i,level);assert.equal(c.status(24+i),level)
+  }
+  c.input(7,i,original[11+i])
+ }
+ const lights=()=>c.status(0)&9
+ assert.equal(lights(),0)
+ c.input(1,3,1);c.advance(44100)
+ assert.equal(c.status(12),1);assert.equal(lights(),8)
+ c.input(1,3,0);assert.equal(c.status(9),0)
+ for(const sound of [2,3,0,1]){
+  tap(c,3);assert.equal(c.status(12),sound);assert.equal(lights(),sound?8:0)
+ }
+ c.input(1,0,1);assert.equal(c.status(9),7);assert.equal(lights(),9)
+ c.input(1,0,0);assert.equal(c.status(12),1)
  for(let j=0;j<4;j++)c.input(0,3+j,64)
- assert.deepEqual(steps(),[7,7,7,5])
+ assert.deepEqual(steps(),[7,7,7,7])
  assert.deepEqual(params(c).slice(7,11),original.slice(7,11))
+ fx(30869);assert.deepEqual(steps(),[7,7,7,7])
+ for(const sound of [2,3,0,1]){
+  tap(c,3);assert.equal(c.status(9),7);assert.equal(lights(),sound?9:1)
+  assert.deepEqual(steps(),[7,7,7,7])
+ }
+ // Preserve both inserted shimmer positions on disk, including bit 7.
+ for(const step of [5,6,7]){
+  const source=panel(),sink=panel()
+  source.input(5,3,step);tap(source,7);tap(source,7)
+  slotData(sink).set(slotData(source));assert(sink.slot_load())
+  tap(sink,7);tap(sink,12);loadSlot(sink)
+  assert.equal(sink.status(50),step)
+ }
  tap(c,7);tap(c,7)
  const copy=panel()
  slotData(copy).set(slotData(c).slice());assert(copy.slot_load())
  tap(copy,7);tap(copy,12);loadSlot(copy)
  assert.deepEqual([params(copy),[47,48,49,50].map(copy.status)],[params(c),steps()])
- tap(c,11);assert.deepEqual(steps(),[7,7,7,5])
- fx(30870)
+ tap(c,11);assert.deepEqual(steps(),[7,7,7,7])
+ c.input(1,0,1);c.input(0,3,-1);c.advance(44100);c.input(1,0,0)
+ assert.deepEqual(steps(),[6,7,7,7])
  for(let j=0;j<4;j++)c.input(0,3+j,-64)
  assert.deepEqual(steps(),[1,1,1,1])
  fx(30870);assert.deepEqual(steps(),[0,0,0,0]);assert.equal(c.status(12),1)
@@ -668,6 +697,7 @@ console.log('80 RGB565 scenes, idle, controls and audio with/without LCD OK')
  c.input(0,1,1);assert.deepEqual(steps(),[0,0,0,0])
  c.input(0,3,1);c.input(0,2,1);assert.deepEqual(steps(),[0,0,0,0])
  tap(c,5);assert.equal(c.status(9),0)
- tap(c,7);fx(44100);assert.equal(c.status(9),2)
- console.log('FX tap, hold, page, recall, reset, regeneration and ambience isolation OK')
+ assert.equal(lights(),8)
+ tap(c,7);fx(44100);tap(c,3);assert.equal(c.status(9),2);assert.equal(c.status(12),1)
+ console.log('LFO ambience, FX page, independent LEDs, recall, safe reset and regeneration OK')
 }

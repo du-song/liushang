@@ -171,7 +171,7 @@ static void ls_partners(int energy,int density){
     if(c->id==11&&c->knob[0]&&c->palette==1&&c->patch[3]==12&&
        (b==2||b==8||b==14||b==22||b==28)&&i==ls_phrase_notes()[ls.line.count-1].a)
         ls_sound(3,b==22?60:53,58,left,0);
-    if(style==LS_ALONE||t>=c->parts||t==v->lead||!ls.idx||v->thin)return;
+    if(style==LS_ALONE||t>=c->parts||t==v->lead||!ls.idx)return;
     int fixed=density>=12&&((c->id==2&&b>=5&&b<=8)||(c->id==3&&b==3)||b==13||b==24);
     if(density<26&&!fixed&&ls_roll(0,73)>=density*100/26)return;
     const LS_Note *line=ls_phrase_notes();
@@ -238,7 +238,7 @@ static void ls_pedal(int energy){
     LS_View *v=&ls.v;
     const LS_Take *c=&v->now;
     int z=c->patch[1],b=v->bar,root=ls_scale(-5);
-    if(!c->knob[1]||c->parts<2||(c->muted&2)||v->thin||b==29||
+    if(!c->knob[1]||c->parts<2||(c->muted&2)||b==29||
        (c->id==9&&c->knob[0]&&b==28)){
         ls_quiet(1);return;
     }
@@ -350,7 +350,7 @@ static void ls_pulse(int energy,int density){
     int b=v->bar,theme=c->knob[0],blade=c->id==10&&theme,wine=c->id==8&&theme;
     int i=v->step,left=v->length-i,root=ls_scale(-5);
     int drums=c->parts==4&&!(c->muted&8);
-    if(c->parts==1||v->thin||(blade&&(!b||b==13||b==17||b==23||b>=28))||
+    if(c->parts==1||(blade&&(!b||b==13||b==17||b==23||b>=28))||
        (wine&&(b==9||b==13||b==17||b==21)))return;
     // A two- or four-phrase drum role. The clock continues during a
     // withdrawal. The plucked pair and bass can still carry the metre.

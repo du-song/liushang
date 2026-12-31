@@ -29,10 +29,14 @@ EX void input(int kind,int id,int value){
     else if(kind==3){ls_wake();ls_opening_skip();}
     else if(kind==4&&value)ls_opening_start();
     // The listening page has absolute sliders, unlike FM-1 encoders.
-    else if(kind==5&&(unsigned)id<4&&value>=0&&value<=(id==LS_SHIM?5:7))
+    else if(kind==5&&(unsigned)id<4&&value>=0&&value<=LS_FX_STEPS)
         ls_fx_set(&ls.v.now,id,value);
     else if(kind==6&&(unsigned)id<4&&value>=0&&value<=100)
         ls_arrange_knob(id,(value+2)/5);
+    else if(kind==7&&(unsigned)id<4&&(unsigned)value<=127){
+        ls.v.now.level[id]=value;
+        ls_volume(id,value);
+    }
 }
 static LS_Book transfer;
 EX uint8_t *slot_data(void){ls_copy_book(&transfer);return (uint8_t *)&transfer;}
@@ -42,7 +46,7 @@ EX int slot_load(void){
     // Ignore that preference on import only. Share links remain strict.
     for(int i=0;i<LS_PLACES;i++){
         uint8_t *p=transfer.slot[i].bytes;
-        if((transfer.mask>>i&1)&&p[0]==1&&p[1]==2&&!p[2])p[9]&=0x7fu;
+        if((transfer.mask>>i&1)&&p[0]==1&&p[1]==2&&!p[2]&&!(p[9]&4))p[9]&=0x7fu;
     }
     return ls_restore_book(&transfer);
 }
@@ -99,7 +103,7 @@ EX uint32_t status(int index){
     case 41:return v->confirm;case 42:return v->revision;
     case 43:return v->now.answer;case 44:return v->oct+1;
     case 47:case 48:case 49:case 50:return v->now.fx[index-47];
-    case 51:return 1; // absolute listening controls
+    case 51:return 2; // absolute arrangement + volume, LFO ambience, seven FX steps
     case 52:case 53:case 54:case 55:return ls_fx_position(&v->now,index-52);
     case 45:return v->playback;case 46:return ls.passes;
     default:return 0;

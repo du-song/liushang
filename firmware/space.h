@@ -10,9 +10,9 @@ static const LS_Room ls_rooms[]={
     {83,17,0}, {51,14,0}, {82,15,0}, {86,23,0}  // west, snow, dusk, dance
 };
 _Static_assert(sizeof ls_rooms/sizeof *ls_rooms==LS_TITLES,"space score");
-static const uint8_t ls_fx_steps[4][7]={
+static const uint8_t ls_fx_steps[4][LS_FX_STEPS]={
     {0,19,35,50,65,85,112}, {14,30,53,74,90,105,122},
-    {0,9,18,28,40,57,82}, {0,4,10,24,70}
+    {0,9,18,28,40,57,82}, {0,4,10,24,38,53,70}
 };
 static int ls_fx_base(const LS_Take *c,int i){
     if(c->fx[i])return ls_fx_steps[i][c->fx[i]-1];
@@ -29,7 +29,7 @@ static void ls_fx_reset(LS_Take *c){
     for(int i=0;i<4;i++)c->fx[i]=0;
 }
 static int ls_fx_position(const LS_Take *c,int i){
-    int last=i==LS_SHIM?4:6;
+    const int last=LS_FX_STEPS-1;
     if(c->fx[i])return (c->fx[i]-1)*100/last;
     int base=ls_fx_base(c,i);
     const uint8_t *values=ls_fx_steps[i];
@@ -48,7 +48,7 @@ static void ls_fx_set(LS_Take *c,int i,int step){
     c->fx[i]=step;
 }
 static void ls_fx_turn(LS_Take *c,int i,int delta){
-    int n=i==LS_SHIM?5:7,step=c->fx[i];
+    int n=LS_FX_STEPS,step=c->fx[i];
     if(!step){
         // First detent goes to the adjacent value in the requested direction.
         int base=ls_fx_base(c,i);

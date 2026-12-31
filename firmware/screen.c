@@ -185,7 +185,7 @@ static void ls_picture(const LS_View *v,int uboot,int idle,uint32_t tick){
         ls_open_ui=ls_fade(v->opening,LS_MS(LS_ART_MS),LS_MS(LS_OPEN_MS));
     }
     ls_clean=!uboot&&(v->homeArt||v->page==L_ART||v->page==L_HELP||
-             (idle&&v->play&&v->page==L_NORMAL&&!v->toast&&!v->thin&&!v->listening&&
+             (idle&&v->play&&v->page==L_NORMAL&&!v->toast&&!v->listening&&
               !v->reply&&v->queuedId<0&&v->queuedBar<0));
     if(first)ls_reveal=ls_clean?6:0;
     else if(elapsed){
@@ -240,8 +240,8 @@ static void ls_help(int en){
         {"PRESETS","换曲","EDIT","音量"},
         {"SELECT","速度","再按","乐器"},
         {"ALGO","织体","ENV","声部"},
-        {"REC","再演绎","FX","环境"},
-        {"长按REC","上一版","按住LFO","独奏"},
+        {"REC","再演绎","FX","空间"},
+        {"长按REC","上一版","LFO","环境音"},
         {"SAVE","存取","SCL","应答"},
         {"ARP","二维码","OCT","八度"},
         {"SEQ","续播","MASTER","总音量"},
@@ -252,8 +252,8 @@ static void ls_help(int en){
         {"PRESETS","Piece","EDIT","Volume"},
         {"SELECT","Tempo","EDIT x2","Instrument"},
         {"ALGO","Style","ENV","Parts"},
-        {"REC","New take","FX","Ambience"},
-        {"Hold REC","Previous","Hold LFO","Solo"},
+        {"REC","New take","FX","Space"},
+        {"Hold REC","Previous","LFO","Ambience"},
         {"SAVE","Save/load","SCL","Reply"},
         {"ARP","QR code","OCT","Octave"},
         {"SEQ","Mode","MASTER","Volume"},
@@ -261,30 +261,32 @@ static void ls_help(int en){
     };
     const uint16_t ink=0x0925,light=0xffdb,key=0xf569,rule=0x334b;
     ls_box(0,0,240,240,ink);
-    ls_box(0,0,240,26,0x11e8);ls_box(0,4,3,18,0xe309);
+    // The language hint and the quick guide use the same column stops.
+    const int left=6,action=en?61:72,right=en?126:127,label=en?180:192;
     if(en){
-        ls_latin_text(7,5,0,"Hold FX",ls_body,key);
-        ls_latin_text(61,5,0,"Space",ls_body,light);
-        ls_latin_text(117,5,0,"Hold HOME",ls_body,key);
-        ls_text(201,5,"中文",0,light);
+        ls_latin_text(left,5,0,"Hold FX",ls_narrow,key);
+        ls_latin_text(action,5,0,"Reset",ls_narrow,light);
     }else{
-        ls_text(7,5,"长按FX",0,key);ls_text(65,5,"空间",0,light);
-        ls_latin_text(232,5,-1,"Hold HOME  English",ls_body,key);
+        ls_text(left,5,"长按FX",0,key);ls_text(action,5,"恢复",0,light);
     }
+    ls_latin_text(right,5,0,"Hold HOME",ls_narrow,key);
+    if(en)ls_text(label,5,"中",0,light);
+    else ls_latin_text(label,5,0,"ENG",ls_narrow,light);
+    ls_box(8,24,224,1,rule);
     ls_box(120,31,1,161,rule);
     ls_box(8,196,224,1,rule);
     for(int j=0;j<10;j++){
         int y=30+j*18+(j==9?9:0);
         if(y>=ls_top+16||y+16<=ls_top)continue;
         if(en){
-            ls_latin_text(6,y,0,guide[j][0],ls_narrow,key);
-            ls_latin_text(61,y,0,guide[j][1],ls_narrow,light);
-            ls_latin_text(126,y,0,guide[j][2],ls_narrow,key);
-            ls_latin_text(180,y,0,guide[j][3],ls_narrow,light);
+            ls_latin_text(left,y,0,guide[j][0],ls_narrow,key);
+            ls_latin_text(action,y,0,guide[j][1],ls_narrow,light);
+            ls_latin_text(right,y,0,guide[j][2],ls_narrow,key);
+            ls_latin_text(label,y,0,guide[j][3],ls_narrow,light);
             continue;
         }
-        ls_text(6,y,rows[j][0],0,key);ls_text(72,y,rows[j][1],0,light);
-        ls_text(127,y,rows[j][2],0,key);ls_text(192,y,rows[j][3],0,light);
+        ls_text(left,y,rows[j][0],0,key);ls_text(action,y,rows[j][1],0,light);
+        ls_text(right,y,rows[j][2],0,key);ls_text(label,y,rows[j][3],0,light);
     }
     if(en){
         ls_latin_text(6,219,0,"Black 6-9",ls_narrow,key);
@@ -443,12 +445,11 @@ static void ls_draw(const LS_View *v,const LS_Take *choice,int top,uint16_t *buf
         ls_caption(132,166,en,filled?"长按读取":"HOME 退出",filled?"Hold to load":"HOME  Exit",light);
         if(v->saveTime&&filled)
             ls_box(132,184,60*v->saveTime/LS_MS(700),2,orange);
-    }else if(uboot||v->thin||v->queuedId>=0||v->queuedBar>=0||v->listening||v->reply||
+    }else if(uboot||v->queuedId>=0||v->queuedBar>=0||v->listening||v->reply||
             (v->toast&&v->msg!=L_KNOB&&v->msg!=L_TEMPO)){
         const char *a="",*b="";
         int number=-1;
         if(uboot){a="UBOOT";number=uboot;}
-        else if(v->thin)a=(en?"Solo":"留白");
         else if(v->queuedId>=0){a=(en?"Next":"下句");b=(en?ls_titles_en:ls_titles)[v->queuedId];}
         else if(v->queuedBar>=0){a=(en?"Next":"下句");b=(en?ls_stages_en:ls_stages)[ls_section(v->queuedBar)];}
         else if(v->listening)a=(en?"Listening":"聆听");
