@@ -89,6 +89,6 @@ async function panel(location={protocol:'file:'}){
  const b=await panel();assert.equal(b.st()[11],1)
  await b.tap('3');await b.tap('ArrowLeft')
  await b.key('3',true);b.block(32);await b.key('3',false);assert.equal(b.st()[4],seed)
- await b.key('[',true);assert(b.st()[22]);b.block(22);await b.key('[',false);b.block(22);assert(!b.st()[22])
+ await b.key('[',true);assert(b.st()[22]);b.block(140);assert(b.st()[22]&&b.st()[23]);await b.key('[',false);b.block(22);assert(!b.st()[22])
  console.log('Bundled simulator key events, A/H + S/J lamps and sound, 3 save, refresh, arrows and hold to load, [ brush OK')
 })().catch(e=>{console.error(e.message,e.stack.split('\n').filter(l=>l.length<180).slice(-6));process.exit(1)})

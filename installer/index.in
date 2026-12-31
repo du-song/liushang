@@ -166,7 +166,7 @@ footer span{flex-wrap:wrap}
 <dt data-en="Artwork">画面</dt><dd data-en="Controls fade after five seconds of playback. HOME cancels a pending selection or closes the guide. Hold HOME for 0.7 seconds to switch languages.">播放时静置 5 秒看全画。HOME 取消预选，速查中按 HOME 回全画</dd>
 <dt data-en="White keys">白键</dt><dd data-en="Play a pentatonic scale on the first part.">弹五声音阶，临时接管第一声部</dd>
 <dt data-en="Black 1–5">黑键 1–5</dt><dd data-en="Cue intro, theme, variation, climax or return. Tap again to cancel.">从左到右选引子、呈示、变奏、高潮、回归。再按一次取消预选</dd>
-<dt data-en="Black 6–11">黑键 6–11</dt><dd><b>6–9</b> <span data-en="Mute parts">分别静音或恢复四个声部</span>　<b>10</b> <span data-en="Restore all">恢复合奏</span>　<b>11</b> <span data-en="Strum, hold to extend">轻点拂弦，按住延展</span></dd>
+<dt data-en="Black 6–11">黑键 6–11</dt><dd><b>6–9</b> <span data-en="Mute parts">分别静音或恢复四个声部</span>　<b>10</b> <span data-en="Restore all">恢复合奏</span>　<b>11</b> <span data-en="Tap for four notes, hold to keep strumming">轻点四音，按住连续拂弦</span></dd>
 <dt>SAVE</dt><dd data-en="Choose one of eight slots with OCT − / +. Tap SAVE to store or hold for 0.7 seconds to load.">OCT − / + 选位，短按 SAVE 存入，长按 0.7 秒读取。8 槽断电保留</dd>
 </dl>
 </section>

@@ -511,7 +511,69 @@ static void new_pieces(void){
     }
     puts("River at Dusk and Sacred Dance: 512 takes, shared landings and moving drum answers OK");
 }
+// A manual stroke must remain live without consuming the arrangement seed.
+// Advance the same clock as the audio driver, including off-beat presses.
+static void held_strums(void){
+    const unsigned seed=0x534e4f47u;
+    int count[3]={0};
+    for(int pal=0;pal<3;pal++){
+        ls_init(seed,ls_mode(0,pal,LS_REPEAT,0));
+        ls.v.now.bpm=86;
+        ls_pad(25,1);
+        int low=127,high=0,turns=0,prior=0,direction=0,shorter=0;
+        for(int i=0;i<44100*30;i+=128){
+            int k=ls.v.brushKey;
+            assert(ls.cascade&&ls.live&&k>=1&&k<=14);
+            if(k!=prior){
+                if(prior){
+                    int step=k-prior;
+                    assert(step==1||step==-1);
+                    if(direction&&step!=direction){
+                        turns++;shorter+=prior!=1&&prior!=14;
+                    }
+                    direction=step;
+                }
+                prior=k;
+                if(attack[0]<low)low=attack[0];
+                if(attack[0]>high)high=attack[0];
+                count[pal]++;
+            }
+            ls_tick(128);
+        }
+        assert(count[pal]>80&&turns>8&&shorter>1&&high-low>=10);
+        assert(ls.random==seed&&ls.v.now.seed==seed);
+        ls_pad(25,0);
+        for(int i=0;i<60;i++)ls_tick(128);
+        assert(!ls.cascade&&!ls.live&&!key[0]&&!ls.v.brushKey);
+    }
+    assert(count[1]<count[0]&&count[1]<count[2]);
+    for(int mode=0;mode<LS_PLAYBACK_COUNT;mode++){
+        begin(15,2,seed);ls.renderOnce=0;ls.v.playback=mode;
+        ls_locate(29);
+        for(int i=0;i<37;i++)ls_tick(128);
+        ls_pad(25,1);
+        int aligned=0,returned=0;
+        for(int i=0;i<44100*12;i+=128){
+            attack[0]=0;
+            ls_tick(128);
+            assert(ls.live&&ls.cascade&&ls.brushHeld);
+            if(ls.passes)returned++;
+            else if(attack[0]){
+                assert(ls.clock%(LS_UNIT/2)<128u*ls.v.now.bpm);
+                aligned++;
+            }
+        }
+        assert(aligned>12&&returned>512);
+        ls_pad(25,0);
+        for(int i=0;i<60;i++)ls_tick(128);
+        assert(!ls.cascade&&!ls.live);
+        ls_pad(25,1);ls_button(L_PLAY,1);
+        assert(!ls.cascade&&!ls.live&&!ls.brushHeld);
+    }
+    puts("Held strums: three textures, off-beat sync, automatic transitions, release and stop OK");
+}
 int main(void){
+    held_strums();
     new_pieces();
     performance();directions();
     phrase_memory();

@@ -485,11 +485,12 @@ for(const delay of [0,18200,78000]){
 const brush=panel()
 brush.input(4,0,1);brush.advance(12345);brush.input(2,25,1)
 assert.equal(brush.status(21),0)
-const manual=playSweep(brush,88200,18)
+const manual=playSweep(brush,44100*6,0,44100*5)
+assert(manual.length>18)
 assert.equal(manual[0][0],0);brush.input(2,25,0)
 const perform=(c,duration,count)=>{
  c.input(2,25,1);assert(c.status(22))
- return playSweep(c,88200,count,duration).map(pair=>pair[1])
+ return playSweep(c,duration+88200,count,duration).map(pair=>pair[1])
 }
 const quick=perform(panel(),0,4),mid=perform(panel(),24000,0)
 assert(mid.length>4&&mid.length<18)
@@ -515,19 +516,23 @@ for(let id=0;id<16;id++){
     const keys=[]
     c.input(0,0,form%2?64:-64);c.input(0,0,form%2?64:-64)
     c.input(2,25,1)
-    for(let n=0;n<88200&&c.status(23);n+=512){
+    for(let n=0;n<44100*4;n+=512){
+     assert(c.status(23))
      const j=pitches.indexOf(c.status(22))
      assert(j>=lo&&j<=hi)
      assert.equal(c.status(1)&whiteMask,1<<whites[j])
      if(keys.at(-1)!==j)keys.push(j)
      c.advance(512)
     }
-    c.input(2,25,0)
+    const last=c.status(22)
+    c.input(2,25,0);c.advance(4410)
+    assert.equal(c.status(22),last)
+    c.advance(2205)
     assert(!c.status(23)&&!c.status(22)&&!(c.status(1)&whiteMask))
     assert.equal(Math.min(...keys),lo);assert.equal(Math.max(...keys),hi)
-    assert.equal(keys.length,hi-lo+5)
+    assert(keys.length>hi-lo+5)
     assert(keys.every((j,k)=>!k||Math.abs(j-keys[k-1])===1))
-    forms.add(keys.join(','));strokes++
+    forms.add(keys.slice(0,4).join(','));strokes++
    }
    assert.equal(forms.size,4)
   }
@@ -538,7 +543,7 @@ assert.equal(Math.min(...manual.map(x=>x[1])),40)
 assert.equal(Math.max(...manual.map(x=>x[1])),72)
 console.log(strokes,'held strokes: pitches and lamps, turns, 40/160 BPM, five instruments, three octaves OK')
 const repeat=panel(),shapes=new Set()
-for(let i=0;i<4;i++)shapes.add(perform(repeat,80000,18).join(','))
+for(let i=0;i<4;i++)shapes.add(perform(repeat,80000,0).slice(0,4).join(','))
 assert.equal(shapes.size,4)
 tap(repeat,11);const unseen=panel();tap(unseen,11);assert.equal(repeat.status(4),unseen.status(4))
 repeat.input(2,25,1);repeat.advance(2000);repeat.input(2,0,1)
@@ -557,6 +562,21 @@ for(let i=0;i<1400;i++){
 }
 assert(loudest>1000&&loudest<16384&&tail<10)
 console.log('48 arrangements: eight-note opening, fixed seal, fades, interruptions, instrument labels and levels OK')
+// Sample the actual glyph colour and backing pixels in the header.
+function luminance(c){
+ const l=n=>n<=.04045?n/12.92:((n+.055)/1.055)**2.4
+ return .2126*l((c>>11)/31)+.7152*l((c>>5&63)/63)+.0722*l((c&31)/31)
+}
+for(let id=0;id<16;id++)for(let pal=0;pal<3;pal++)for(let en=0;en<2;en++){
+ const frame=lcd(panel(413,0x4c530100|id|pal<<4|en<<9))
+ const bg=luminance(frame[0])
+ let pixels=0
+ for(let y=en?5:16;y<(en?23:34);y++)for(let x=en?168:123;x<(en?232:160);x++){
+  if((luminance(frame[240*y+x])+.05)/(bg+.05)>=(id>=14?7:4.5))pixels++
+ }
+ assert(pixels>18,'unreadable texture label '+[id,pal,en,pixels])
+}
+console.log('Contrast OK for 96 Chinese and English texture labels')
 const imageHashes=new Set()
 for(let id=0;id<16;id++){
  for(const key of [1,3,5,8,10]){

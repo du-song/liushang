@@ -46,7 +46,9 @@ static const char *ls_part_name(const LS_Take *c,int t,int en){
 }
 static const char *const ls_stages[]={"引子","呈示","变奏","高潮","回归"};
 static const char *const ls_amb[]={"无","雨声","泉水","竹林"};
-static const int ls_colors[]={0,1,0,3,3,1,2,0,2,3,3,3,2,0};
+static const uint8_t ls_colors[]={0,1,0,3,3,1,2,0,2,3,3,3,2,0,3,0};
+_Static_assert(sizeof ls_colors/sizeof *ls_colors==sizeof ls_titles/sizeof *ls_titles,
+               "each title needs a control palette");
 static uint16_t *ls_px;
 static int ls_top;
 static void ls_box(int x,int y,int w,int h,uint16_t color){
@@ -289,6 +291,7 @@ static void ls_draw(const LS_View *v,const LS_Take *choice,int top,uint16_t *buf
     const LS_Take *c=&v->now;
     const uint16_t *p=washes[ls_colors[c->id]];
     const uint16_t ink=p[4],light=p[0],orange=0xfd08,dim=0xa5d5;
+    const uint16_t style=c->id>=14?0xd6fb:dim;
     int en=v->english;
     ls_top=top;ls_px=buf;
     if(v->page==L_SHARE&&!uboot){
@@ -324,12 +327,12 @@ static void ls_draw(const LS_View *v,const LS_Take *choice,int top,uint16_t *buf
     }else for(int i=0;i<16*240;i++)buf[i]=ink;
     if(top<48&&en){
         ls_latin_text(8,11,0,ls_titles_en[c->id],ls_title_font,light);
-        ls_latin_text(232,6,-1,ls_styles_en[c->palette],ls_body,dim);
+        ls_latin_text(232,6,-1,ls_styles_en[c->palette],ls_body,style);
         ls_number(200,25,c->bpm,light);
         ls_latin_text(232,25,-1,"BPM",ls_body,light);
     }else if(top<48){
         ls_text(8,11,ls_titles[c->id],1,light);
-        ls_text(123,16,ls_styles[c->palette],0,dim);
+        ls_text(123,16,ls_styles[c->palette],0,style);
         ls_number(197,16,c->bpm,light);
         ls_text(206,16,"BPM",0,light);
     }

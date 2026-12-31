@@ -32,13 +32,17 @@ typedef struct {
     uint8_t reply;
 } LS_Memory;
 typedef struct {
+    int32_t wait;
+    uint32_t shape;
+    int8_t origin;
+    uint8_t lo,hi,pos,start,goal,crossed,phase;
+} LS_Stroke;
+typedef struct {
     LS_View v;
     LS_Memory memory;
     LS_Take previous,book[LS_PLACES];
     uint8_t entering,brushForm,brushCount,brushHeld;
-    uint8_t brushLow,brushSpan;
-    int8_t brushOrigin;
-    uint32_t brushAge,brushUnit,brushNext;
+    LS_Stroke stroke;
     uint32_t random,grid,clock,interval,blink,passes;
     uint8_t renderOnce;
     uint32_t recTime,homeTime;
@@ -133,7 +137,7 @@ static void ls_clear(void){
         if(ls.sounding[t])ls_rest(t);
         ls_stop(t); ls.sounding[t]=ls.off[t]=ls.v.flash[t]=0;
     }
-    ls.cascade=ls.n=ls.delay=ls.echo=ls.live=ls.v.brushKey=0;
+    ls.cascade=ls.brushHeld=ls.n=ls.delay=ls.echo=ls.live=ls.v.brushKey=0;
     ls.v.opening=0;
     ls.v.listening=ls.v.reply=0; ls.v.whites=0;
 }
@@ -330,11 +334,16 @@ static void ls_brush_begin(int greeting){
     int lo=1,hi=14;
     while(lo<hi-4&&ls_white_pitch(v,lo+1)<r[0])lo++;
     while(hi>lo+4&&ls_white_pitch(v,hi-1)>r[1])hi--;
-    ls.brushOrigin=-4+5*v->oct;
-    ls.brushLow=lo;ls.brushSpan=hi-lo;
-    ls.cascade=ls.brushSpan+6; // Full pass, four notes for turns, note-off.
-    ls.brushAge=ls.brushNext=0;
-    ls.brushUnit=ls_bound(LS_UNIT/(2*v->now.bpm),LS_MS(52),LS_MS(105));
+    LS_Stroke *s=&ls.stroke;
+    s->origin=-4+5*v->oct;
+    s->lo=lo;s->hi=hi;
+    s->shape=ls_hash(shape+ls.brushCount*157u+v->bar*37u);
+    int reverse=ls.brushForm&1,inside=ls.brushForm>=2;
+    s->pos=s->start=reverse?hi-2*inside:lo+2*inside;
+    s->goal=reverse==inside?hi:lo;
+    s->crossed=!inside;
+    s->phase=s->wait=0;
+    ls.cascade=5;
 }
 // The opening stays an eight-note gesture in the instrument's usual register.
 static void ls_opening_note(int index,int velocity){
@@ -349,29 +358,100 @@ static void ls_opening_note(int index,int velocity){
     ls_live_velocity(velocity?ls_scale(d+paths[ls.brushForm][index]):0,velocity);
     ls.cascade--;
 }
-// A tap completes four notes. For a held stroke, ease into the turn and
-// let the return fade. Two contours lead in from just inside the first end.
-static void ls_brush_tick(uint32_t frames){
-    static const uint8_t pace[]={10,8,7,8,6,6,5,6,5,6,6,6,7,7,7,7,8,11};
-    static const uint8_t force[]={85,76,79,87,83,77,72,75,78,74,76,78,80,83,75,71,68,70};
-    ls.brushAge+=frames;
-    int span=ls.brushSpan,n=span+6-ls.cascade;
-    if(ls.cascade==1||(n>=4&&!ls.brushHeld)){
-        if(ls.brushAge>=ls.brushNext+LS_MS(125)){
-            ls_live(0);ls.cascade=ls.brushHeld=ls.v.flash[0]=0;
-        }
-    }else if(ls.brushAge>=ls.brushNext){
-        int offset=n-(ls.brushForm>=2?2:0);
-        if(offset<0)offset=-offset;
-        int turn=offset==span;
-        if(offset>span)offset=2*span-offset;
-        int key=ls.brushLow+((ls.brushForm&1)?span-offset:offset);
-        int last=ls.cascade==2;
-        ls_live_velocity(ls_scale(ls.brushOrigin+key),turn?87:last?70:force[n]);
-        ls.v.brushKey=key;
-        ls.cascade--;
-        ls.brushNext+=ls.brushUnit*(turn?14:last?11:pace[n])/8;
+// One continuous touch. Each sweep gets one draw, never a random pitch
+// per note. The first crossing reaches the far side, then some turns come
+// a few keys early. Always move at least three steps between later turns.
+static void ls_brush_turn(LS_Stroke *s){
+    s->shape=ls_hash(s->shape+0x9e3779b9u);
+    int span=s->hi-s->lo;
+    int back=s->goal>s->start;
+    int room=(back?s->goal-s->lo:s->hi-s->goal)-3;
+    int kind=(s->shape>>4)&7,inset=0;
+    int drone=ls.v.now.palette==1;
+    if(s->crossed&&room>0){
+        // A short answering sweep returns to the same register. Drone
+        // favours the lower strings, but still occasionally opens out.
+        int trim=drone?(back?3:7):6;
+        int limit=ls_bound(room,1,span*2/3);
+        if(kind<trim)inset=1+(int)((s->shape>>22)%limit);
+        if(drone&&!back&&kind<5&&inset<limit/2)inset=limit/2;
     }
+    s->start=s->goal;
+    s->goal=back?s->lo+inset:s->hi-inset;
+    s->crossed=1;
+}
+// Return a delay in audio frames for the free textures. In Pulse it is
+// measured in frames times BPM, the same units as the transport clock.
+static int ls_brush_interval(LS_Stroke *s,int *velocity){
+    const LS_Take *c=&ls.v.now;
+    int length=s->goal-s->start,at=s->pos-s->start;
+    if(length<0){length=-length;at=-at;}
+    int turn=at==length;
+    unsigned draw=s->shape;
+    int weight=(int)((draw>>9)%11)-5;
+    if(c->palette==2){
+        // Attack immediately even between beats. Join the next playable
+        // subdivision once, then carry fractional time across every turn.
+        int unit=LS_UNIT/2,phase=s->phase;
+        int accent=2+(int)((draw>>15)%5);
+        // Let a syncopated accent ring over the next subdivision,
+        // keeping the following downbeat available for the new attack.
+        int stretch=(draw>>20)&3;
+        int lean=phase==accent&&stretch&&at>1&&length-at>=2;
+        int beats=phase!=7&&(lean||(turn&&stretch!=1))?2:1;
+        int wait=unit*beats;
+        if(ls.cascade==5&&ls.v.play){
+            int skew=ls.clock%unit;
+            phase=((ls.grid?(ls.grid-1)*2:0)+ls.clock/unit)&7;
+            beats=skew>unit/3?2:1;
+            wait=unit*beats-skew;
+        }
+        *velocity=66+weight+(phase==0?23:phase==accent?15:phase%2?0:6)+(turn?4:0);
+        s->phase=(phase+beats)&7;
+        return wait;
+    }
+    // Move the crest within the stroke, with no discontinuity in pitch.
+    int crest=ls_bound(length*(3+(int)((draw>>16)%3))/8,1,length-1);
+    int rise=at<crest?at*12/crest:(length-at)*12/(length-crest);
+    int unit=ls_bound(LS_UNIT/(2*c->bpm),LS_MS(52),LS_MS(105));
+    if(c->palette==1){
+        // Long, softly connected swells with a little weight at the bottom.
+        *velocity=51+weight+rise+(s->hi-s->pos)/2;
+        int pace=33+(int)((draw>>20)%8)-rise;
+        if(turn)pace+=s->pos<s->start?25:10;
+        return unit*pace/16;
+    }
+    // Cantabile leans into a turn and breathes before the next pickup.
+    *velocity=67+weight+rise+(at==crest?7:0)+(turn?5:0);
+    int pace=19+(int)((draw>>20)%7)-rise*3/4;
+    if(turn)pace+=8+(int)((draw>>23)%18);
+    else if(at==crest&&((draw>>13)&3)==1)pace+=10;
+    return unit*pace/16;
+}
+static void ls_brush_release(void){
+    if(!ls.brushHeld)return;
+    ls.brushHeld=0;
+    if(ls.cascade==1)ls.stroke.wait=LS_MS(125);
+}
+static void ls_brush_tick(uint32_t frames){
+    LS_Stroke *s=&ls.stroke;
+    int tail=ls.cascade==1&&!ls.brushHeld;
+    s->wait-=(int32_t)frames*(ls.v.now.palette==2&&!tail?ls.v.now.bpm:1);
+    if(s->wait>0)return;
+    if(tail){
+        ls_live(0);ls.cascade=ls.v.flash[0]=0;
+        return;
+    }
+    int velocity;
+    s->wait+=ls_brush_interval(s,&velocity);
+    ls_live_velocity(ls_scale(s->origin+s->pos),velocity);
+    ls.v.brushKey=s->pos;
+    if(s->pos==s->goal)ls_brush_turn(s);
+    s->pos+=s->goal>s->pos?1:-1;
+    // Four guaranteed attacks, then stay at one until release. No counter
+    // or elapsed time grows with the duration of the held key.
+    if(ls.cascade>1)ls.cascade--;
+    if(ls.cascade==1&&!ls.brushHeld)s->wait=LS_MS(125);
 }
 // Sample time + 1 while opening. The transport, seed and phrase stay untouched.
 enum { LS_SEAL_MS=280, LS_ART_MS=1480, LS_OPEN_MS=2080 };
@@ -433,10 +513,14 @@ static void ls_grid(void){
                     // Offline export finishes here. Live playback always continues.
                     ls_clear();v->play=0;v->step=v->length-1;v->done=1;return;
                 }
+                int held=ls.cascade&&ls.brushHeld;
                 ls.passes++;
                 if(v->playback==LS_ROAM)ls_regen();
                 else if(v->playback==LS_NEXT_TITLE)ls_title(ls_wrap(v->now.id+1,LS_TITLES));
                 else {ls_clear();ls.grid=0;ls.brushCount=0;ls_locate(0);}
+                // A physical hold outlives an automatic restart. Re-evaluate
+                // the register in case Next Theme selected another player.
+                if(held){ls_brush_begin(0);ls_brush_tick(0);}
             }else{v->bar++;v->chapter=ls_section(v->bar);}
         }
     }
@@ -543,11 +627,11 @@ static void ls_pad(int k,int down){
     if(k<0||k>=27)return;
     if(down){ls_wake();ls_opening_skip();}
     for(int j=0;j<11;j++)if(k==ls_black[j]){
-        if(!down){if(j==10)ls.brushHeld=0;return;}
+        if(!down){if(j==10)ls_brush_release();return;}
         if(v->page==L_BOOK)return;
         if(j<5)ls_seek(ls_cut[j]);
         else if(j<10)ls_mute(j-5);
-        else if(!v->whites){
+        else if(!v->whites&&!ls.brushHeld){
             ls.n=v->reply=v->listening=0;
             ls_brush_begin(0);ls_brush_tick(0);
             ls_tip(L_CASCADE,0);
@@ -558,7 +642,7 @@ static void ls_pad(int k,int down){
     while(j<16&&ls_white[j]!=k)j++;
     if(j==16||(down&&v->page==L_BOOK))return;
     if(down){
-        if(v->reply||ls.cascade)ls.n=v->reply=ls.cascade=0;
+        if(v->reply||ls.cascade)ls.n=v->reply=ls.cascade=ls.brushHeld=0;
         int pitch=ls_white_pitch(v,j);
         ls.heldKey[j]=pitch; ls.lastWhite=j;v->whites|=1u<<j;
         ls_live(pitch);

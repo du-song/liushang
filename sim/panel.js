@@ -76,7 +76,7 @@ function localize(en){
   if(k>=0)el.querySelector('span').textContent=en?blacksEn[k]:blacks[k]
   el.setAttribute('aria-label',en?(
    k<0?'White key '+(white.indexOf(i)+1)+' · Play two notes and pause for a beat':
-   k<5?'Next phrase · '+blacksEn[k]:k<9?'Mute or restore part '+(k-4):k===9?'Restore all parts':'Hold for a longer strum · ['
+   k<5?'Next phrase · '+blacksEn[k]:k<9?'Mute or restore part '+(k-4):k===9?'Restore all parts':'Hold to keep strumming · ['
   ):el.dataset.zh)
  }
 }
@@ -238,7 +238,7 @@ for(let i=0;i<27;i++){
  const j=white.indexOf(i),k=black.indexOf(i),dark=k>=0
  const e=element($('#pads'),'button','pad'+(dark?' black':''),dark?'<span>'+blacks[k]+'</span><small>'+darkKeys[k]+'</small>':keys[j])
  e.id='p'+i;bind(e,2,i)
- tip(e,dark?k<5?'下一句进入「'+blacks[k]+'」':k<9?'切换声部 '+(k-4):k===9?'恢复合奏':'拂弦 · 轻点四音，按住延展，长按回折 · [':'白键 '+(j+1)+' · 弹两三个音，松手一拍')
+ tip(e,dark?k<5?'下一句进入「'+blacks[k]+'」':k<9?'切换声部 '+(k-4):k===9?'恢复合奏':'拂弦 · 轻点四音，按住往返，松手收音 · [':'白键 '+(j+1)+' · 弹两三个音，松手一拍')
  e.dataset.zh=e.getAttribute('aria-label')
 }
 function resize(){
