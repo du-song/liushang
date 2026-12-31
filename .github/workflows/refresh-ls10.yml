@@ -1,0 +1,103 @@
+name: Refresh verified LS10 assets
+on:
+  push:
+    branches: ["release/ls10-18f37d74f1"]
+permissions:
+  actions: read
+  contents: write
+jobs:
+  refresh:
+    if: github.repository == 'du-song/liushang'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 8
+    steps:
+      - name: Verify build 52989739634, stage assets and fast-forward ls10
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: python
+        run: |
+          """Refresh only the approved LS10 assets, with staging and a reversible name swap."""
+          import hashlib, json, os, pathlib, subprocess, sys
+          
+          repo='du-song/liushang'
+          head='18f37d74f18c39ceb11c4ebd8bcb3c67c65aaba8db90632532755500abffb6cb'
+          old='4aa28312583f48e83429c2d7e46b0f605953b8dc16961f766b05f62e5d20c4c0'
+          prior={
+          'liushang-10.rfm1':'3772ca9b4adbdf0f68cf1f14925ae9a18b8302ea6eee6fff114cea0eafe3b571',
+          'liushang-10.rfm1.sha256':'04f5a301844357a289c999c6a16bf2d34ab5f1ab25e21445334a46d6d2a2b315',
+          'liushang-ls10.fwsc':'43dded579687233db09766f296afbc8a926083e8fd7a007546f934a382e03df6'}
+          expected={"liushang-10.rfm1":"b27dff183904a581c39b670fe93be16c1d75e7957b1e009161f0b16fb7ccdb03","liushang-10.rfm1.sha256":"13a141ea15e59651f860bd1355d78860555e5d2f00e1d12215d54cf610b51618","liushang-ls10.fwsc":"36d4d9d51f37ffc40aae437672873598971dacbec05e1ef815124e5bde348dc7"}
+          def gh(*args):
+              return subprocess.check_output(['gh',*args])
+          def api(path,**fields):
+              args=['api','repos/'+repo+'/'+path]
+              if fields:
+                  args+=['-X','PATCH']
+                  for k,v in fields.items():
+                      args+=['-f',k+'='+v]
+              return json.loads(gh(*args))
+          def release():
+              r=api('releases/tags/ls10')
+              assert r['id']==505218666 and r['tag_name']=='ls10' and not any(r.get(f) for f in ('draft','prerelease','immutable'))
+              return r
+          def assets(r):
+              return {a['name']:a for a in r['assets']}
+          def check(s):
+              return api('git/ref/tags/ls10')['object']['sha']==s
+          def rename(a,name):
+              assert api('releases/assets/'+str(a['id']),name=name)['name']==name
+          def validate(a,m):
+              assert all(a[n]['digest']=='sha256:'+d and a[n]['state']=='uploaded' for n,d in m.items())
+          assert os.environ['GITHUB_REPOSITORY']==repo
+          run=api('actions/runs/52989739634')
+          assert run['head_sha']==head and run['head_branch']=='main' and run['conclusion']=='success' and run['event']=='push'
+          assert api('commits/main')['sha']==head and check(old)
+          r=release()
+          previous=assets(r)
+          assert set(previous)==set(prior)
+          validate(previous,prior)
+          gh('run','download','52989739634','-R',repo,'-n','tested-firmware')
+          os.chdir('publish')
+          assert set(os.listdir())==set(expected)==set(prior)
+          suffix='.'+head[:10]
+          for name,sha in expected.items():
+              path=pathlib.Path(name)
+              assert hashlib.sha256(path.read_bytes()).hexdigest()==sha
+              path.rename(name+suffix)
+          gh('release','upload','ls10','-R',repo,*[n+suffix for n in expected])
+          a=assets(release())
+          validate(a,prior)
+          validate(a,{n+suffix:d for n,d in expected.items()})
+          assert check(old) and api('commits/main')['sha']==head
+          swaps=[]
+          try:
+              for name in expected:
+                  rename(previous[name],name+'.previous')
+                  swaps.append((previous[name],name))
+                  rename(a[name+suffix],name)
+                  swaps.append((a[name+suffix],name+suffix))
+              validate(assets(release()),expected)
+              assert check(old)
+              api('git/refs/tags/ls10',sha=head)
+              assert check(head)
+          except Exception:
+              if check(old):
+                  for asset,name in reversed(swaps):
+                      rename(asset,name)
+              raise
+          print('Verified tag and release files',head,flush=True)
+          release_path='releases/505218666'
+          body=r['body'].split('## 实机测试')[0].strip()
+          notice="""**LS10 存储格式更新**　旧测试版收藏、备份和二维码无法直接导入。请先导出旧备份。重装时选择「重新安装」。[存储与扫码格式](https://github.com/du-song/liushang/blob/ls10/docs/storage.md)
+          
+          **LS10 storage update**　Earlier test builds used a different format. Export old takes before reinstalling. This build cannot import earlier saves, backups or QR links. Select Reinstall if LS10 is already installed."""
+          assert release()['body']==r['body']
+          api(release_path,body=notice+'\n\n'+body+'\n',target_commitish=head)
+          final=assets(release())
+          validate(final,expected)
+          assert check(head)
+          for name,a in previous.items():
+              assert final[name+'.previous']['id']==a['id']
+              gh('api','-X','DELETE','repos/'+repo+'/releases/assets/'+str(a['id']))
+          validate(assets(release()),expected)
+          print('LS10 refreshed')
