@@ -153,6 +153,15 @@ static void ls_picture(const LS_View *v,int uboot,int idle,uint32_t tick){
     static uint32_t last_seed,previous;
     if(v->page==L_SHARE&&!uboot){
         qr_prepare(&v->shared);
+        // Freeze the landscape of the shared take, even in the slot browser.
+        const uint8_t *bytes=v->shared.bytes;
+        int scene=LS_TITLES*5+bytes[7]; // separate from all five live chapters
+        uint32_t seed=ls_get32(bytes+3);
+        if(ls_cached_scene!=scene||last_seed!=seed){
+            ink_draw(bytes[7],0,seed);
+            ls_cached_scene=scene;
+            last_seed=seed;
+        }
         ls_art_visible=0;
         previous=tick;
         return;
@@ -287,6 +296,44 @@ static void ls_help(int en){
     ls_text(96,219,"10",0,key);ls_text(118,219,"合奏",0,light);
     ls_text(168,219,"11",0,key);ls_text(190,219,"拂弦",0,light);
 }
+// An ivory sheet reserved for the QR matrix, with four clear modules on each side.
+static void ls_share_card(const LS_View *v,int top,uint16_t *buf){
+    enum { scale=4, origin=(240-QR_N*scale)/2, margin=origin-4*scale };
+    const int id=v->shared.bytes[7],en=v->english;
+    const uint16_t sheet=0xffdc,ink=0x0925;
+    for(int y=top;y<top+16;y++){
+        uint16_t *row=buf+(y-top)*240;
+        for(int x=0;x<240;x++)row[x]=sheet;
+        // Let the painting fade into the paper before the code's quiet zone.
+        for(int edge=0;edge<margin;edge++){
+            int alpha=4+(edge*28)/(margin-1);
+            int left=paper[y*240+edge],right=paper[y*240+239-edge];
+            row[edge]=left>=221&&left<=223?ink_table[left]:ls_blend(ink_table[left],sheet,alpha);
+            row[239-edge]=ls_blend(ink_table[right],sheet,alpha);
+        }
+        if(y>=origin&&y<240-origin){
+            const uint8_t *code=qr_cell[(y-origin)/scale];
+            for(int i=0;i<QR_N;i++)if(code[i]&1)
+                for(int k=0;k<scale;k++)row[origin+i*scale+k]=ink;
+        }
+    }
+    if(en)ls_latin_text(0,7,240,ls_titles_en[id],ls_title_font,ink);
+    else{
+        const char *name=ls_titles[id];
+        int n=0;
+        while(name[n])n++;
+        ls_text((240-24*(n/3))/2,6,name,LS_LARGE,ink);
+    }
+    if(en){
+        ls_latin_text(37,215,77,"Scan to play",ls_body,ink);
+        ls_latin_text(135,215,70,"ARP  Back",ls_body,ink);
+    }else{
+        ls_text(46,215,"扫码聆听",LS_SMALL,ink);
+        ls_text(134,215,"ARP 返回",LS_SMALL,ink);
+    }
+    ls_box(120,221,3,3,0xb304);
+}
+
 static void ls_draw(const LS_View *v,const LS_Take *choice,int top,uint16_t *buf,int uboot){
     const LS_Take *c=&v->now;
     const uint16_t *p=washes[ls_colors[c->id]];
@@ -295,17 +342,7 @@ static void ls_draw(const LS_View *v,const LS_Take *choice,int top,uint16_t *buf
     int en=v->english;
     ls_top=top;ls_px=buf;
     if(v->page==L_SHARE&&!uboot){
-        // 37 modules at five physical pixels, plus 27/28 white pixels.
-        // Leave the quiet zone untouched, including at the corners.
-        for(int i=0;i<16*240;i++)buf[i]=0xffff;
-        for(int y=top;y<top+16;y++){
-            if(y<27||y>=27+QR_N*5)continue;
-            const uint8_t *row=qr_cell[(y-27)/5];
-            for(int x=0;x<QR_N;x++)if(row[x]&1){
-                uint16_t *p=buf+(y-top)*240+27+x*5;
-                for(int j=0;j<5;j++)p[j]=0;
-            }
-        }
+        ls_share_card(v,top,buf);
         return;
     }
     if(v->page==L_HELP&&!uboot){ls_help(en);return;}

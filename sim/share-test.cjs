@@ -85,6 +85,17 @@ async function main(){
  tap(a,8);frame(a);assert.notEqual(url(a),frozen)
  tap(a,6);assert.equal(a.status(9),4)
  tap(a,8);tap(a,8);assert.equal(a.status(9),4)
+ // An occupied slot must show its own title, landscape and code. Exiting
+ // restores the current theme, even if it changed after the save.
+ for(const language of [0,512]){
+  const saved=panel(55,0x4c530140|language)
+  tap(saved,8);const expected=frame(saved);tap(saved,8)
+  tap(saved,7);tap(saved,7);saved.input(0,2,1)
+  const now=frame(saved)
+  tap(saved,7);tap(saved,12);tap(saved,8)
+  assert.deepEqual(frame(saved),expected)
+  tap(saved,8);tap(saved,5);assert.deepEqual(frame(saved),now)
+ }
  const c=panel(75)
  tap(c,7);tap(c,7);tap(c,11);const seed=c.status(4)
  tap(c,7);tap(c,12);assert.equal(c.status(39),1)
@@ -120,10 +131,14 @@ async function main(){
    assert.equal(url(peer),link)
    tap(peer,8)
   }
-  for(let j=0;j<240*240;j++){
-   const x=j%240,y=j/240|0
-   if(x<27||y<27||x>=212||y>=212)assert.equal(pixels[j],65535)
-   else assert.equal(pixels[j],pixels[j-(y-27)%5*240-(x-27)%5])
+  // The 37 x 37 matrix and the 4-module quiet zone must be free of artwork.
+  for(let y=30;y<210;y++)for(let x=30;x<210;x++){
+   const j=y*240+x
+   if(x<46||y<46||x>=194||y>=194)assert.equal(pixels[j],0xffdc)
+   else{
+    assert(pixels[j]===0xffdc||pixels[j]===0x0925)
+    assert.equal(pixels[j],pixels[j-(y-46)%4*240-(x-46)%4])
+   }
   }
   const {controls,render}=listener('#'+token)
   assert(!controls.music.hidden&&controls.error.hidden)
