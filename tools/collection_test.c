@@ -46,7 +46,7 @@ int main(void){
         LS_Take take=ls.v.now;take.seed=0xff000001u+i;ls_pack(&all.slot[i],&take);
     }
     restore(&all,crc,2,1);restore(&all,crc,1,2);
-    LS_Book broken=all;broken.slot[7].bytes[7]=14;
+    LS_Book broken=all;broken.slot[7].bytes[7]=255;
     restore(&broken,crc,2,0);
     ls.v.play=1;restore(&all,crc,3,0);ls.v.play=0;
     ls.v.revision++;restore(&all,crc,3,0);ls_handled++;
