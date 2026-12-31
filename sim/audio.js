@@ -19,6 +19,7 @@ function synth(module,seed,send,mode=0,book=null,take=null){
  function frame(){
   const lcd=new Uint16Array(s.memory.buffer,take?s.painting():s.display(),57600).slice()
   const state=Array.from({length:29},(_,i)=>s.status(i))
+  if(state[9]===7)for(let i=0;i<4;i++)state[15+i]=s.status(52+i)
   const bytes=new Uint8Array(s.memory.buffer)
   const names=(take&&!named)||state[9]===1||state[28]?Array.from({length:4},(_,i)=>{
    const ptr=s.part_name(i)

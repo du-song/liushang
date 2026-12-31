@@ -32,6 +32,7 @@ static void ls_patch(int t,int z,int pan){
     if(z!=52&&z!=53&&z!=27&&z!=29&&z!=42)track->p[P_E5]=0;
 }
 #include "river.c"
+#include "space_bus.h"
 #include "receive.h"
 #define INK_STORAGE cv_px
 static volatile uint32_t ls_activity;
@@ -64,7 +65,7 @@ static void ls_audio(uint32_t n){
         ls_reset_cancel();
         // The update path already sends all notes off. Never resume a partial greeting.
         ls_open_pending=0;
-        ls.homeTime=ls.recTime=ls.v.saveTime=ls.cascade=ls.brushHeld=ls.live=ls.v.brushKey=0;
+        ls.fxTime=ls.homeTime=ls.recTime=ls.v.saveTime=ls.cascade=ls.brushHeld=ls.live=ls.v.brushKey=0;
         if(ls.v.opening)ls.v.opening=ls.v.flash[0]=0;
         return;
     }

@@ -13,9 +13,9 @@ _Static_assert(LS_VOICES==sizeof ls_range/sizeof *ls_range,"voice ranges out of 
 
 enum { L_FX, L_SCL, L_ENV, L_LFO, L_EDIT, L_GLO, L_HOME, L_SAVE, L_ARP,
        L_SEQ, L_PLAY, L_REC, L_DOWN, L_UP };
-enum { L_NORMAL, L_MIX, L_BOOK, L_PATCH, L_ART, L_HELP, L_SHARE };
+enum { L_NORMAL, L_MIX, L_BOOK, L_PATCH, L_ART, L_HELP, L_SHARE, L_SPACE };
 enum { L_NONE,L_AMB,L_RESPONSE,L_SIZE,L_LAST,L_SAVED,L_FLOW,L_MUTED,
-       L_OCT,L_CASCADE,L_TEMPO,L_NEW,L_RECALL,L_KNOB,L_TEMP,L_CLEARED,L_RESET_ERR };
+       L_OCT,L_CASCADE,L_TEMPO,L_NEW,L_RECALL,L_KNOB,L_TEMP,L_CLEARED,L_RESET_ERR,L_FX_RESET };
 enum { LS_IDLE, LS_TAP, LS_ASK, LS_HOLD, LS_ERASE };
 typedef struct {
     LS_Take now;
@@ -40,6 +40,12 @@ typedef struct {
     uint8_t lo,hi,pos,start,goal,crossed,phase;
 } LS_Stroke;
 typedef struct {
+    uint8_t rev[4],dly[4],size,shim,bpm,div,mix,feedback;
+} LS_Bus;
+typedef struct {
+    LS_Bus bus;
+    uint32_t fxTime,fxClock;
+    uint8_t pressure;
     LS_View v;
     LS_Memory memory;
     LS_Take previous,book[LS_PLACES];
@@ -62,6 +68,7 @@ static void ls_home_cancel(void){
     ls.homeTime=ls.v.homeArt=ls.v.languageTime=0;
 }
 static void ls_wake(void){
+    ls.fxTime=0;
     ls_home_cancel();
     if(ls.v.page==L_ART||ls.v.page==L_HELP||ls.v.page==L_SHARE)ls.v.page=L_NORMAL;
     ls_art_visible=0;
@@ -128,6 +135,7 @@ static int ls_move(int k,int steps){
 static void ls_tip(int msg,int value){
     ls.v.msg=msg; ls.v.msgValue=value; ls.v.toast=44100u*3u/2u;
 }
+#include "space.h"
 #include "form.h"
 #include "performance.h"
 static void ls_quiet(int t){
@@ -140,6 +148,7 @@ static void ls_clear(void){
         ls_stop(t); ls.sounding[t]=ls.off[t]=ls.v.flash[t]=0;
     }
     ls.cascade=ls.brushHeld=ls.n=ls.delay=ls.echo=ls.live=ls.v.brushKey=0;
+    ls.pressure=0;
     ls.v.opening=0;
     ls.v.listening=ls.v.reply=0; ls.v.whites=0;
 }
@@ -156,7 +165,7 @@ static void ls_sound(int t,int k,int vel,int ticks,int art){
 static void ls_arrange(void){
     LS_Take *c=&ls.v.now;
     const LS_Preset *p=ls_preset();
-    c->parts=p->parts;c->muted=0;
+    c->parts=p->parts;c->muted=0;ls_fx_reset(c);
     for(int i=0;i<4;i++){
         c->level[i]=p->level[i];c->patch[i]=p->patch[i];
     }
@@ -175,7 +184,9 @@ static void ls_apply_part(int t){
 }
 static void ls_patch_all(void){
     for(int t=0;t<4;t++)ls_apply_part(t);
+    // Preserve the original sends for the opening strum.
     ls_space(ls_preset()->space,ls_ambience[ls.v.now.ambient],2);
+    ls.bus.bpm=0;ls.fxClock=0;
 }
 static int ls_section(int bar){
     int i=0;
@@ -321,7 +332,7 @@ static void ls_choose_part(int t,int delta){
     }
     c->patch[t]=z;
     ls_apply_part(t);
-    ls_space(ls_preset()->space,ls_ambience[v->now.ambient],2);
+    if(ls.bus.bpm)ls_fx_apply(&ls.bus);
 }
 // Gesture choice has its own clock and counter. It cannot draw a new take.
 static void ls_brush_begin(int greeting){
@@ -446,6 +457,7 @@ static void ls_brush_tick(uint32_t frames){
     }
     int velocity;
     s->wait+=ls_brush_interval(s,&velocity);
+    ls.pressure=ls_bound(ls.pressure+24,0,76);
     ls_live_velocity(ls_scale(s->origin+s->pos),velocity);
     ls.v.brushKey=s->pos;
     if(s->pos==s->goal)ls_brush_turn(s);
@@ -599,6 +611,11 @@ static void ls_tick(uint32_t frames){
     if(v->languageTime)v->languageTime=v->languageTime>frames?v->languageTime-frames:0;
     // As with REC, a completed hold consumes the tap. Leave the take,
     // pending selections, open slot, and QR snapshot alone.
+    if(ls.fxTime&&(ls.fxTime+=frames)>LS_MS(700)){
+        ls.fxTime=0;v->toast=0;
+        if(v->page==L_SPACE){ls_fx_reset(&v->now);ls_tip(L_FX_RESET,0);}
+        v->page=L_SPACE;
+    }
     if(ls.homeTime&&(ls.homeTime+=frames)>LS_MS(700)){
         ls.homeTime=0;
         v->english^=1;
@@ -622,6 +639,7 @@ static void ls_tick(uint32_t frames){
     }
     if(v->opening){ls_opening_tick(frames);return;}
     if(ls.cascade)ls_brush_tick(frames);
+    ls_fx_tick(frames);
     if(!v->play)return;
     ls.clock+=frames*v->now.bpm;
     if(ls.clock>=ls.interval){
@@ -683,6 +701,15 @@ static void ls_pad(int k,int down){
         }else if(!v->whites){ls_live(0);v->flash[0]=0;ls.delay=4;}
     }
 }
+// Keep the score's exact recommended value on its nearest detent. Moving
+// one notch away and back recovers the same take, including its QR code.
+static void ls_arrange_knob(int i,int pos){
+    LS_Take *c=&ls.v.now;
+    const LS_Preset *p=ls_preset();
+    int original=i==0?(c->id?70:25):i==1?p->density:i==2?p->variation:p->ornament;
+    pos=ls_bound(pos,0,20);
+    c->knob[i]=pos==(original+2)/5?original:5*pos;
+}
 static void ls_turn(int encoder,int delta){
     LS_View *v=&ls.v;
     LS_Take *c=&v->now;
@@ -704,13 +731,15 @@ static void ls_turn(int encoder,int delta){
         v->toast=0;
     }else{
         int i=encoder-3;
-        if(v->page==L_PATCH){
+        if(v->page==L_SPACE){
+            ls_fx_turn(c,i,delta);
+        }else if(v->page==L_PATCH){
             ls_choose_part(i,delta);
         }else if(v->page==L_MIX){
             c->level[i]=ls_bound(c->level[i]+2*delta,0,127);
             ls_volume(i,c->level[i]);
         }else{
-            c->knob[i]=ls_bound(c->knob[i]+delta*2,0,100);
+            ls_arrange_knob(i,(c->knob[i]+2)/5+delta);
         }
         v->selected=i;ls_tip(L_KNOB,0);
     }
@@ -737,6 +766,13 @@ static void ls_button(int b,int down){
         if(down)for(int t=0;t<4;t++)if(t!=v->lead)ls_quiet(t);
     }
     if(!down){
+        if(b==L_FX&&ls.fxTime){
+            ls.fxTime=0;
+            v->now.ambient=(v->now.ambient+1)%4;
+            ls_space(ls_preset()->space,ls_ambience[v->now.ambient],2);
+            if(ls.bus.bpm)ls_fx_apply(&ls.bus);
+            ls_tip(L_AMB,v->now.ambient);
+        }
         if(b==L_HOME&&ls.homeTime){
             v->page=v->homeArt?L_HELP:L_ART;
             v->toast=0;v->queuedId=v->queuedBar=-1;
@@ -750,6 +786,7 @@ static void ls_button(int b,int down){
         return;
     }
     ls_opening_skip();
+    if(b!=L_FX)ls.fxTime=0;
     if(b!=L_REC)ls.recTime=0;
     if(b!=L_SAVE)v->saveTime=v->confirm=0;
     if(b==L_HOME){
@@ -784,9 +821,7 @@ static void ls_button(int b,int down){
         return;
     }
     switch(b){
-    case L_FX:
-        v->now.ambient=(v->now.ambient+1)%4;ls_space(ls_preset()->space,ls_ambience[v->now.ambient],2);
-        ls_tip(L_AMB,v->now.ambient);break;
+    case L_FX:ls.fxTime=1;break;
     case L_SCL:
         v->now.answer^=1;
         if(v->reply)ls_live(0);
@@ -857,7 +892,7 @@ static uint32_t ls_lamps(const LS_View *v){
     return keys;
 }
 static uint32_t ls_buttons(const LS_View *v){
-    return (!!v->now.ambient)|(v->now.answer<<1)|(v->thin<<3)|((v->page==L_MIX||v->page==L_PATCH)<<L_EDIT)|
+    return (v->now.ambient||v->page==L_SPACE)|(v->now.answer<<1)|(v->thin<<3)|((v->page==L_MIX||v->page==L_PATCH)<<L_EDIT)|
         ((v->page==L_NORMAL)<<L_GLO)|((v->page==L_HELP)<<L_HOME)|
         ((v->reset>=LS_ASK)<<L_REC)|((v->page==L_BOOK)<<7)|((v->page==L_SHARE)<<L_ARP)|((v->playback!=LS_REPEAT)<<9)|(v->play<<10)|
         ((v->oct<0||v->page==L_BOOK)<<12)|((v->oct>0||v->page==L_BOOK)<<13);

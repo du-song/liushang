@@ -4,7 +4,7 @@
 
 从《曲水流觞》和十五首借古曲目中选一首，让一至四件乐器即兴合奏。你弹一句，它会接着答。喜欢这一版，就按 **ARP** 显示二维码，用手机扫码后点播放。想逐音编辑四轨乐句，可以去[四轨编曲](https://sizhu.org/s)。
 
-LiuShang is improvisation firmware for the M-VAVE FM-1. It shares the [SiZhu Sound Synthesis Engine](https://github.com/du-song/sizhu) with [SiZhu firmware](https://github.com/du-song/fm1-sizhu). Choose one of 14 themes and let up to four instruments improvise. The current version offers 22 instrument sounds to choose from across the four parts. Play a phrase and listen for an answer. Press **ARP** and scan the QR code to replay that take on your phone.
+LiuShang is improvisation firmware for the M-VAVE FM-1. It shares the [SiZhu Sound Synthesis Engine](https://github.com/du-song/sizhu) with [SiZhu firmware](https://github.com/du-song/fm1-sizhu). Choose one of 16 themes and let up to four instruments improvise. The current version offers 22 instrument sounds to choose from across the four parts. Play a phrase and listen for an answer. Press **ARP** and scan the QR code to replay that take on your phone.
 
 [在线即兴](https://sizhu.org/l) · [在线模拟器](https://sizhu.org/#sim-l) · [下载离线包](https://sizhu.org/LiuShang-offline.zip) · [源码包](https://sizhu.org/Liushang-source.zip)
 
@@ -14,6 +14,7 @@ LiuShang is improvisation firmware for the M-VAVE FM-1. It shares the [SiZhu Sou
 
 - 转动 **PRESETS** 换曲，短按 **REC** 重新演绎，长按回到上一版。
 - **EDIT** 按一次调音量，再按换乐器。转 **K1–K4** 调整高亮行。按 **GLO** 回到编曲控制。
+- 短按 **FX** 换环境声。长按 **FX** 后用 **K1–K4** 调混响、大小、回声和泛音，再长按恢复推荐。收藏和二维码会记住调整。
 - 按 **HOME** 回到全画，在全画中再按查看一屏速查。长按 **HOME** 0.7 秒切换中英文。模拟器也可长按 **Esc**。
   Hold **HOME** for 0.7 seconds to switch to English. In the simulator, hold **Esc**.
 - 点左边五颗黑键选段，下一句转入。最右黑键轻点拂弦，按住延展。按住 **LFO**，让伴奏暂时退场。

@@ -33,12 +33,13 @@
 <dt>K1 – K4</dt><dd>守意、疏密、变化、技法。技法调到零即可关闭。</dd>
 <dt>EDIT</dt><dd>按一次调音量，再按换乐器。转 K1–K4 改亮起的那一行，四列对应四个声部。换乐器时不会自动发声。换曲或切换织体后恢复推荐配器。</dd>
 <dt>GLO</dt><dd>回到编曲，调守意、疏密、变化、技法，保留音量和乐器。电脑上 1 对应 EDIT，2 对应 GLO，Esc 对应 HOME。</dd>
-<dt>ENV / FX</dt><dd>轮换一至四声部 / 环境声。默认关闭，可选雨、泉、竹林。</dd>
+<dt>ENV / FX</dt><dd>轮换一至四声部。短按 FX 切换环境声，默认关闭。</dd>
 </dl>
 <h3>即兴</h3>
 <dl>
 <dt>白键 / SCL</dt><dd>16 个白键连续跨三个八度。OCT 只移手弹和拂弦的音区，不随收藏保存。两端可能超出乐器的常用音区。开启应答时，播放中弹两个以上的音，松手一拍听回应。电脑白键依次为 A–L、Z–M。</dd>
 <dt>黑键</dt><dd>电脑黑键依次为 Q–P 和 [。从左至右选五段，再往右切换四个声部、恢复合奏。最右黑键或 [ 拂弦，轻点四音，按住连续往返，松手收音。范围随乐器和八度调整。</dd>
+<dt>长按 FX</dt><dd>转 K1–K4 调混响、大小、回声、泛音。金点表示自动跟随。再长按 FX 恢复推荐，GLO 回编曲。手调结果随收藏和二维码保存。</dd>
 <dt>ARP</dt><dd>显示当前演绎的二维码。选中已有收藏时，分享该槽位。扫码或点「打开播放页」从引子听起。离线使用时请保留同目录下的 l.html。再按 ARP 返回，HOME 回全画。电脑上按 4。</dd>
 <dt>SEQ</dt><dd>切换主题漫游、下一主题和单曲循环。播放方式只在本机保存。</dd>
 <dt>REC</dt><dd>短按「再演绎」换新种子，按住 0.7 秒切回上一版。键盘 5 用法相同。REC 不录音。</dd>
@@ -59,7 +60,8 @@
 <dt>MASTER / SELECT</dt><dd>Adjust volume or tempo. Drag vertically, scroll, or focus a knob and use the arrow keys.</dd>
 <dt>K1 – K4</dt><dd>Control fidelity to the theme, density, variation and ornament. Turn ornament down to zero to disable it.</dd>
 <dt>EDIT / GLO</dt><dd>Tap EDIT (1) for part volumes, then again for instruments. Turn K1–K4 to edit the highlighted row. GLO (2) restores the arrangement controls.</dd>
-<dt>ENV / FX</dt><dd>Cycle through one to four parts or add rain, spring water or bamboo ambience.</dd>
+<dt>Hold FX</dt><dd>Turn K1–K4 for space, size, echo and shimmer. Gold dots follow the score. Hold FX again to reset. GLO returns to arranging. Saved takes and QR codes include these settings.</dd>
+<dt>ENV / FX</dt><dd>Cycle through one to four parts. Tap FX for rain, spring water, bamboo or silence.</dd>
 </dl>
 <h3>Play and share</h3>
 <dl>

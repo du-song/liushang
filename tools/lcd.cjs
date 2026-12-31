@@ -46,9 +46,11 @@ function controls(){
  const read=()=>new Uint16Array(p.memory.buffer,p.display(),240*240).slice()
  tap(4);const volume=read()
  tap(4);const instrument=read()
+ p.input(1,0,1);p.advance(30870);p.input(1,0,0);p.input(0,5,1)
+ const space=read()
  tap(6);p.advance(44100);read()
  tap(6)
- return png([volume,instrument,read()])
+ return png([volume,instrument,space,read()])
 }
 fs.writeFileSync('.build/controls.png',controls())
 

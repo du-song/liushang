@@ -24,9 +24,9 @@ try{
 }catch{bookLocked=true}
 const turns=[['SELECT','速度','转动调整每分钟拍数'],['ALGORITHM','织体','切换弦歌、长吟、击节'],['PRESETS','选曲','转动换曲 · 演奏中等到下句切换'],['K1','守意','保留母题的程度'],['K2','疏密','伴奏的疏密'],['K3','变化','展开时旋律的变化幅度'],['K4','技法','长音上的点染 · 归零关闭'],['MASTER','音量','总音量']]
 const actions=[
- ['FX','环境','无、雨声、泉水、竹林'],['SCL','应答','开启后弹两音，停一拍听回应'],['ENV','声部','轮换一至四声部'],
+ ['FX','环境','短按切换环境声，长按调空间'],['SCL','应答','开启后弹两音，停一拍听回应'],['ENV','声部','轮换一至四声部'],
  ['LFO','留白','按住只留主奏，松开恢复'],['EDIT','配器','按一次调音量，再按换乐器 · 1'],['GLO','编曲','回到编曲，调守意、疏密、变化、技法 · 2'],
- ['HOME','全画','回全画，再按查看速查，长按切换中英文 · Esc'],['SAVE','存取','OCT 选位，再按存入，长按读取 · 3'],['ARP','分享','显示二维码 · 再按返回 · 4'],
+ ['HOME','','回全画，再按查看速查，长按切换中英文 · Esc'],['SAVE','存取','OCT 选位，再按存入，长按读取 · 3'],['ARP','分享','显示二维码 · 再按返回 · 4'],
  ['SEQ','播放方式','切换主题漫游、下一主题和单曲循环'],['PLAY','播放','播放或暂停 · 空格'],['REC','再演绎','短按再演绎，长按回到上一版 · 5'],
  ['OCT −','','降低八度'],['OCT +','','升高八度']]
 const titles=['曲水流觞','梅花三弄','渔樵问答','平沙落雁','良宵引','箕山秋月','秋塞吟','流水','酒狂','潇湘水云','广陵散','普庵咒','阳关三叠','阳春白雪','夕阳箫鼓','神人畅']
@@ -49,9 +49,9 @@ const turnsEn=[
  ['Fidelity','How closely the melody follows its theme'],['Density','How often the other parts join in'],
  ['Variation','How far the melody develops'],['Ornament','Set to zero for plain notes'],['Volume','Master volume']]
 const actionsEn=[
- ['Ambience','Off, rain, spring or bamboo'],['Reply','Play two notes and pause for a beat'],['Parts','Cycle through one to four parts'],
+ ['Ambience','Tap for ambience, hold for space'],['Reply','Play two notes and pause for a beat'],['Parts','Cycle through one to four parts'],
  ['Solo','Hold to hear the lead alone'],['Mix','Tap for volume, tap again for instruments · 1'],['Arrange','Return to arrangement controls · 2'],
- ['Art','Show artwork or quick guide. Hold to switch language · Esc'],['Slots','Choose with OCT, tap to save, hold to load · 3'],['Share','Show or hide the QR code · 4'],
+ ['','Show artwork or quick guide. Hold to switch language · Esc'],['Slots','Choose with OCT, tap to save, hold to load · 3'],['Share','Show or hide the QR code · 4'],
  ['Mode','Cycle through Roam, Next theme and Repeat'],['Play','Play or pause · Space'],['New take','Tap for a new take, hold for the previous one · 5'],
  ['','Octave down'],['','Octave up']]
 const blacksEn=['Intro','Theme','Var.','Climax','Return','1','2','3','4','All','Strum']
@@ -88,10 +88,10 @@ function localize(en){
   ):el.dataset.zh)
  }
 }
-const helpEn={1:'K1–K4 adjust volume · EDIT again for instruments',2:'OCT − / + select · Tap SAVE to store, hold to load · HOME exits',3:'K1–K4 change instruments · GLO returns to arranging',4:'Tap HOME for the guide · Hold for 中文',5:'Tap HOME for artwork · Hold for 中文',6:'Scan to listen · ARP to return'}
+const helpEn={1:'K1–K4 adjust volume · EDIT again for instruments',2:'OCT − / + select · Tap SAVE to store, hold to load · HOME exits',3:'K1–K4 change instruments · GLO returns to arranging',4:'Tap HOME for the guide · Hold for 中文',5:'Hold HOME for 中文',6:'Scan to listen · ARP to return',7:'Gold dots follow the score · Hold FX to reset · GLO to arrange'}
 function message(){
  let active=state[0]&1024
- const help=english?helpEn:{1:'转 K1–K4 调音量　·　再按 EDIT 换乐器',2:'OCT − / + 选位　·　短按 SAVE 存入，长按读取　·　HOME 退出',3:'转 K1–K4 换乐器　·　GLO 回到编曲',4:'按 HOME 查看速查　·　Hold HOME for English',5:'按 HOME 返回全画　·　Hold HOME for English',6:'扫码听这一版　·　再按 ARP 返回'}
+ const help=english?helpEn:{1:'转 K1–K4 调音量　·　再按 EDIT 换乐器',2:'OCT − / + 选位　·　短按 SAVE 存入，长按读取　·　HOME 退出',3:'转 K1–K4 换乐器　·　GLO 回到编曲',4:'按 HOME 查看速查　·　Hold HOME for English',5:'Hold HOME for English',6:'扫码听这一版　·　再按 ARP 返回',7:'金点随曲变化　·　再长按 FX 恢复推荐　·　GLO 回到编曲'}
  const warning=bookLocked?(english?'Could not load favorites. Original kept. New saves last only for this session.':'无法读取收藏，原数据已保留。新收藏仅本次有效'):''
  $('#hint').textContent=failure||warning||help[state[9]]||hover||(english?
   (state[21]?'Opening strum · Touch any control to take over':active?
@@ -147,10 +147,18 @@ function paint(data){
  $$('.action').forEach(el=>el.classList.toggle('lit',!!(state[0]>>el.dataset.k&1)))
  $$('.pad').forEach(el=>el.classList.toggle('lit',!!(state[1]>>el.dataset.k&1)))
  $('#b10 small').textContent=state[0]&1024?(english?'Pause':'暂停'):(english?'Play':'播放')
- $('#b6 small').textContent=state[9]===4||data.full?(english?'Guide':'速查'):(english?'Art':'全画')
+ $('#b6 small').textContent=state[9]===4||data.full?(english?'Guide':'速查'):''
  $('#welcome').disabled=!!(state[0]&1024||state[9]||state[21]||state[22]||state[23])
  for(let i=0;i<4;i++){
-  const knob=$('#e'+(i+3)),label=data.names?decodeName.decode(data.names[i]):english?turnsEn[i+3][0]:turns[i+3][1]
+  const knob=$('#e'+(i+3))
+  if(state[9]===7){
+   const label=(english?['Space','Size','Echo','Shimmer']:['混响','大小','回声','泛音'])[i]
+   knob.style.setProperty('--rot',(state[15+i]*2.6-130)+'deg')
+   knob.querySelector('small').textContent=label
+   knob.setAttribute('aria-label','K'+(i+1)+' · '+label)
+   continue
+  }
+  const label=data.names?decodeName.decode(data.names[i]):english?turnsEn[i+3][0]:turns[i+3][1]
   knob.querySelector('small').textContent=label
   knob.setAttribute('aria-label',turns[i+3][0]+' · '+(english?(state[28]?'Instrument · '+label:data.names?label+' volume':turnsEn[i+3][1]):state[28]?'换乐器 · '+label:data.names?label+'音量':turns[i+3][2]))
  }
@@ -239,7 +247,7 @@ turns.forEach(([label,cn,help],i)=>{
  e.onpointerdown=ev=>{ev.preventDefault();e.setPointerCapture(ev.pointerId);y=ev.clientY}
  e.onpointermove=ev=>{
   if(!e.hasPointerCapture(ev.pointerId))return
-  const choosing=i>=3&&i<=6&&state[28]
+  const choosing=i>=3&&i<=6&&(state[28]||state[9]===7)
   let step=i===1||i===2||choosing?19:4,d=Math.trunc((y-ev.clientY)/step)
   if(d){y-=d*step;e.adjust(d)}
  }

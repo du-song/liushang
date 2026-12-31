@@ -14,6 +14,8 @@ static const char *const ls_titles[]={"曲水流觞","梅花三弄","渔樵问�
 static const char *const ls_modes[]={"单曲循环","主题漫游","下一主题"};
 static const char *const ls_modes_en[]={"Repeat","Roam","Next theme"};
 static const char *const ls_styles[]={"弦歌","长吟","击节"};
+static const char *const ls_spaces[]={"混响","大小","回声","泛音"};
+static const char *const ls_spaces_en[]={"Space","Size","Echo","Shim"};
 static const char *const ls_labels[]={"守意","疏密","变化","技法"};
 static const char *const ls_instruments[54]={
     [0]="古筝",[1]="二胡",[2]="竹笛",[4]="古琴",[5]="琵琶",[6]="阮",
@@ -261,11 +263,12 @@ static void ls_help(int en){
     ls_box(0,0,240,240,ink);
     ls_box(0,0,240,26,0x11e8);ls_box(0,4,3,18,0xe309);
     if(en){
-        ls_latin_text(7,5,0,"HOME  Art",ls_body,light);
+        ls_latin_text(7,5,0,"Hold FX",ls_body,key);
+        ls_latin_text(61,5,0,"Space",ls_body,light);
         ls_latin_text(117,5,0,"Hold HOME",ls_body,key);
         ls_text(201,5,"中文",0,light);
     }else{
-        ls_text(7,5,"HOME 全画",0,light);
+        ls_text(7,5,"长按FX",0,key);ls_text(65,5,"空间",0,light);
         ls_latin_text(232,5,-1,"Hold HOME  English",ls_body,key);
     }
     ls_box(120,31,1,161,rule);
@@ -381,10 +384,14 @@ static void ls_draw(const LS_View *v,const LS_Take *choice,int top,uint16_t *buf
             if(i<=v->chapter)ls_box(x,210,here&&!v->done?2+37*((v->bar-ls_cut[i])*v->length+v->step)/n:39,3,here?orange:dim);
         }
         for(int i=0;i<4;i++){
-            int x=4+59*i,n=c->knob[i];
+            int x=4+59*i,n=c->knob[i],sp=v->page==L_SPACE;
+            if(sp){
+                n=ls_fx_position(c,i);
+                if(!c->fx[i])ls_box(x+3,223,3,3,orange);
+            }
             uint16_t fg=v->toast&&v->msg==L_KNOB&&v->selected==i?orange:light;
-            if(en)ls_latin_text(x,216,54,ls_labels_en[i],ls_narrow,fg);
-            else ls_text(x+12,216,ls_labels[i],LS_SMALL,fg);
+            if(en)ls_latin_text(x,216,54,sp?ls_spaces_en[i]:ls_labels_en[i],ls_narrow,fg);
+            else ls_text(x+12,216,sp?ls_spaces[i]:ls_labels[i],LS_SMALL,fg);
             int width=n==100?52:n?ls_bound((52*n+50)/100,1,51):0;
             ls_box(x+1,234,52,3,p[3]);ls_box(x+1,234,width,3,fg);
         }
@@ -447,6 +454,7 @@ static void ls_draw(const LS_View *v,const LS_Take *choice,int top,uint16_t *buf
         else if(v->listening)a=(en?"Listening":"聆听");
         else if(v->reply)a=(en?"Reply":"应答");
         else switch(v->msg){
+        case L_FX_RESET:a=(en?"Space restored":"恢复推荐空间");break;
         case L_AMB:a=(en?"Ambience":"环境");b=(en?ls_amb_en:ls_amb)[v->now.ambient];break;
         case L_RESPONSE:a=(en?"Reply":"应答");b=v->now.answer?(en?"On":"开"):(en?"Off":"关");break;
         case L_SIZE:a=(en?"Parts":"声部");number=c->parts;break;

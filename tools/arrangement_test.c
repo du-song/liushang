@@ -21,6 +21,7 @@ static void ls_volume(int t,int v){assert(t>=0&&t<4&&v>=0&&v<=127);levels[t]=v;}
 static void ls_patch(int t,int z,int pan){(void)z;(void)pan;ls_stop(t);memset(control[t],0,sizeof control[t]);}
 static void ls_space(int amount,int scene,int level){(void)amount;(void)scene;(void)level;}
 #include "../firmware/river.c"
+static void ls_fx_apply(const LS_Bus *bus){(void)bus;}
 
 static void begin(int title,int palette,uint32_t seed){
     ls_init(seed,ls_mode(title,palette,LS_REPEAT,0));
@@ -572,7 +573,55 @@ static void held_strums(void){
     }
     puts("Held strums: three textures, off-beat sync, automatic transitions, release and stop OK");
 }
+static void spatial_score(void){
+    for(int id=0;id<LS_TITLES;id++)for(int pal=0;pal<3;pal++){
+        begin(id,pal,7513);
+        LS_Take take=ls.v.now;
+        // Every mix of manual steps and automatic controls, including the
+        // precise arrangement of each preset and all mute/answer bits.
+        for(int n=0;n<8*8*8*6;n++){
+            LS_Take again={0};
+            LS_Slot slot;
+            take.muted=n&15;take.answer=(n>>4)&1;
+            for(int j=0;j<4;j++)take.fx[j]=(n>>(3*j))&7;
+            ls_pack(&slot,&take);
+            assert(ls_unpack(&again,&slot));
+            assert(!memcmp(&take,&again,sizeof take));
+        }
+        ls_fx_tick(128);
+        assert(ls.bus.bpm==take.bpm);
+        if(pal==2){
+            assert(!ls.bus.dly[3]&&!ls.bus.dly[2]);
+            if(id==8||id==10||id==15)assert(ls.bus.div==(id==8?10:id==10?2:4));
+        }
+        if(pal==1)assert(!ls.bus.dly[1]&&ls.bus.rev[1]<ls.bus.rev[0]);
+        int glints=0,size=0;
+        for(int k=0;ls.v.play&&k<900;k++){
+            ls_grid();
+            for(int j=0;j<24;j++)ls_fx_tick(256);
+            if(ls.bus.shim)glints++;
+            if(ls.v.bar==21)size=ls.bus.size;
+            if(ls.v.bar==28)assert(size>ls.bus.size);
+            if(pal==2)assert(!ls.bus.dly[3]);
+        }
+        assert(!ls.v.play);
+        if(pal!=1)assert(!glints);
+        if(pal==1&&(id==9||id==11))assert(glints);
+    }
+    begin(8,2,47);
+    ls_pad(25,1);
+    for(int j=0;j<800;j++)ls_tick(128);
+    int busy=ls.bus.dly[0];
+    ls_pad(25,0);
+    for(int j=0;j<34;j++)ls_tick(128);
+    assert(ls.bus.dly[0]>busy);
+    ls_turn(0,7);
+    for(int j=0;j<60;j++)ls_tick(128);
+    assert(ls.bus.bpm==115&&ls.bus.mix==90);
+    puts("Space: 147456 slot round trips, 48 contours, shimmer, drum and drone sends, strum release, tempo OK");
+}
 int main(void){
+    spatial_score();
     held_strums();
     new_pieces();
     performance();directions();

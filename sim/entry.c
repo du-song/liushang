@@ -7,6 +7,7 @@
 #define ls_stop stop
 #define ls_patch patch
 #include "../firmware/river.c"
+#include "../firmware/space_bus.h"
 #include "../firmware/screen.c"
 
 static uint16_t lcd[240*240];
@@ -27,6 +28,11 @@ EX void input(int kind,int id,int value){
     else if(kind==2)ls_pad(id,value);
     else if(kind==3){ls_wake();ls_opening_skip();}
     else if(kind==4&&value)ls_opening_start();
+    // The listening page has absolute sliders, unlike FM-1 encoders.
+    else if(kind==5&&(unsigned)id<4&&value>=0&&value<=(id==LS_SHIM?5:7))
+        ls_fx_set(&ls.v.now,id,value);
+    else if(kind==6&&(unsigned)id<4&&value>=0&&value<=100)
+        ls_arrange_knob(id,(value+2)/5);
 }
 static LS_Book transfer;
 EX uint8_t *slot_data(void){ls_copy_book(&transfer);return (uint8_t *)&transfer;}
@@ -92,6 +98,9 @@ EX uint32_t status(int index){
     case 39:return v->pick;case 40:return v->slots;
     case 41:return v->confirm;case 42:return v->revision;
     case 43:return v->now.answer;case 44:return v->oct+1;
+    case 47:case 48:case 49:case 50:return v->now.fx[index-47];
+    case 51:return 1; // absolute listening controls
+    case 52:case 53:case 54:case 55:return ls_fx_position(&v->now,index-52);
     case 45:return v->playback;case 46:return ls.passes;
     default:return 0;
     }
