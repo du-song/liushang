@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
+// Copyright (C) 2026 Song Du
 // The same two-character seal in the painting, update dialog and RAM loader.
 #pragma once
 #include <stdint.h>

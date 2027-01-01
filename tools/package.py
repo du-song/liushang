@@ -1,4 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-only
+# Copyright (C) 2026 Song Du
 """Create an FM-1 .fwsc, then check it with the upstream installer and build products."""
 from hashlib import sha256
 from struct import unpack_from

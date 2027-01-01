@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
+// Copyright (C) 2026 Song Du
 // A compact transport encoding of the slot, with its own transmission check.
 // Keep this prefix short enough to fit the 240 px LCD with a four-module margin.
 #pragma once

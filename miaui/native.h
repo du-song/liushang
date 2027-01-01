@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
+// Copyright (C) 2026 Song Du
 // Raw joystick layouts for standalone launchers, independent of PortMaster.
 // GarlicUI merges the H700 controls into a virtual pad. MinUI's older H700
 // driver exposes the D-pad as four buttons. Newer kernels use a hat.

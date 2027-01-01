@@ -1,4 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-only
+# Copyright (C) 2026 Song Du
 """Build the LiuShang RemoteFM1 module and test it in FM1VST's interpreter."""
 from hashlib import sha256
 import os

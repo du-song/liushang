@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
+// Copyright (C) 2026 Song Du
 const broken=['链接不完整或已损坏，请重新扫描流觞的二维码。','This link is incomplete or damaged. Scan the QR code again.']
 function decodeToken(token){
  if(!/^[A-Za-z0-9_-]{32}$/.test(token))return {error:broken}

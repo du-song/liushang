@@ -1,14 +1,17 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-#include "sim.h"
+// Copyright (C) 2026 Song Du
 #include "ls_voices.h"
+#include "sim.h"
+_Static_assert(LS_BANK_COUNT==NELEM(sz_bank),"wrong SiZhu bank");
 #undef __attribute__
 #define EX __attribute__((used, visibility("default")))
 static int32_t pcm[256];
 EX int start(void){host_tracks_init();song.g[G_RTYPE]=2;song.g[G_RSIZE]=90;return FS;}
 EX void patch(int t,int p,int pan){
   trk_all_off(&trk[t]);
-  if((unsigned)p>=LS_VOICES)return;
-  host_preset(&trk[t],ENGI_SIZHU,ls_engine_slot[p]);
+  int slot=ls_slot_for_voice(p);
+  if(slot<0)return;
+  host_preset(&trk[t],ENGI_SIZHU,slot);
   trk[t].p[P_PAN]=pan;
   trk[t].p[P_VOICE]=t==0?V_POLY:V_LEGATO;
   trk[t].p[P_GLIDE]=0; // selective, note-local slides use the model's K4

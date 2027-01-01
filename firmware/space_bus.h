@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
+// Copyright (C) 2026 Song Du
 // The FM-1 and every WASM host include the same SiZhu mixer.
 static void ls_fx_apply(const LS_Bus *s){
     for(int t=0;t<4;t++){

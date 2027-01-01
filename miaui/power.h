@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
+// Copyright (C) 2026 Song Du
 // MiaUI src/common/api.c PWR_fauxSleep: screen off, wake on Power release.
 // Keep keymon running so the system's emergency power shortcut still works.
 #ifdef MIAUI_TEST

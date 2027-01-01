@@ -1,4 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-only
+# Copyright (C) 2026 Song Du
 """Run the USB collection handler with the board's actual codec and test flash."""
 from pathlib import Path
 import os, subprocess

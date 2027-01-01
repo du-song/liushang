@@ -1,5 +1,6 @@
 #!/bin/bash
 # SPDX-License-Identifier: AGPL-3.0-only
+# Copyright (C) 2026 Song Du
 # Run from the repository root after make sim.
 set -eu
 d=upstream/src

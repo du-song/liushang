@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
+// Copyright (C) 2026 Song Du
 // Control-rate score for SiZhu's existing buses. No audio buffers, time of
 // day, or draws from the note generator. UI helpers read only a snapshot.
 enum { LS_ROOM, LS_SIZE, LS_ECHO, LS_SHIM };

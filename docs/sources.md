@@ -1,5 +1,7 @@
 # 源码与许可
 
+Copyright (C) 2026 Song Du
+
 流觞原创部分采用 [AGPL-3.0-only](../LICENSE)。[FM-1 主机代码](../fm1-host)提供板级支持、Felucca、构建工具和模拟器接口。它的 `src/sizhu-engine` 子模块提供[丝竹声音合成引擎](https://github.com/du-song/sizhu)与适配器，两者采用 [MPL-2.0](../fm1-host/src/LICENSES/MPL-2.0.txt)。构建时从锁定的引擎速查表按永久乐器 ID 提取 22 个中文名称，生成设备与模拟器共用的显示表。
 
 Felucca 保留 GPL-3.0-only，与流觞原创代码的组合使用依照 GPLv3 和 AGPLv3 的第 13 条。第三方库、字体和板级支持包各自保留原许可。详见源码包中的 `fm1-host/src/LICENSE`、`LICENSING.md`、`CREDITS.md`、`LICENSES` 及 `sizhu-engine/LICENSE`。

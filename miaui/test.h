@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
+// Copyright (C) 2026 Song Du
 static void press(int id){
     SDL_Event e={.type=SDL_JOYBUTTONDOWN};
     e.jbutton.button=id;

@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
+// Copyright (C) 2026 Song Du
 // These hooks only paint. They run in RAM, including the font and seal.
 // A panel timeout disables further drawing without interrupting USB.
 #pragma once

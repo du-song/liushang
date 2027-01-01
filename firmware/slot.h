@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
+// Copyright (C) 2026 Song Du
 // One canonical layout for device, backup and QR. See docs/storage.md.
 #pragma once
 #include "startup.h"

@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
+// Copyright (C) 2026 Song Du
 // Exercise the FM-1 scheduler at each sixteenth, independent of its DSP.
 #include <stdint.h>
 #include <stdio.h>
@@ -217,7 +218,7 @@ static void readable_voices(void){
             assert(menu->count>0&&menu->count<=LS_VOICES);
             for(int n=0;n<menu->count;n++){
                 int z=menu->patch[n];
-                assert(z<LS_VOICES);
+                assert(z<LS_VOICES && ls_slot_for_voice(z)>=0);
                 for(int j=0;j<n;j++)assert(menu->patch[j]!=z);
             }
             ls_pack(&slot,&current);

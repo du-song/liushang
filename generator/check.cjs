@@ -1,10 +1,12 @@
+// SPDX-License-Identifier: AGPL-3.0-only
+// Copyright (C) 2026 Song Du
 const fs=require('fs'),assert=require('node:assert/strict')
 global.AudioWorkletProcessor=class{port={postMessage(){}}}
 global.registerProcessor=(_,c)=>global.River=c
 require('./player.js')
 const opt={module:new WebAssembly.Module(fs.readFileSync('sz.wasm')),source:require('./source.json')}
 const out=[new Float32Array(128),new Float32Array(128)]
-const scenes=[[[0,1,2,22],72,2,1],[[5,14,18,26],96,4,2],[[4,15,20,10],58,8,8]]
+const scenes=[[[0,1,2,22],72,2,1],[[5,15,18,10],96,4,2],[[4,15,20,10],58,8,8]]
 for (const [voices,bpm,offset,ambient] of scenes){
  const p=new River({processorOptions:opt})
  const cfg={offset,lead:0,seed:8436,density:61,variation:35,memory:67,ornament:46,bpm,voices,vol:[78,79,73,71],space:48,ambient,mute:[]}
@@ -151,7 +153,7 @@ for(const origin of [1,2,3]){
  const playBlock=()=>p.process([], [out])
  const enabled=new Set()
  let phrases=0,plain=0,techniques=0,events=0
- for(const [t,instruments] of [[0,[0,4,5,6,11]],[1,[1,14,15,17]],[2,[2,18,20,25]],[3,[22,26,10,12]]]){
+ for(const [t,instruments] of [[0,[0,4,5,6,11]],[1,[1,15,18,2]],[2,[2,18,20,0]],[3,[22,6,11,10,12]]]){
   for(const z of instruments){
    const voices=defaults.voices.slice();voices[t]=z
    for(const origin of [0,1,2,3])for(const bpm of [44,72,96,132]){
@@ -199,7 +201,7 @@ for(const origin of [1,2,3]){
   return frames
  }
  const heard=new Set()
- for(const [t,z,origin] of [[0,0,1],[0,0,0],[0,5,0],[0,11,0],[0,4,0],[1,1,0],[1,1,1],[1,17,1],[1,17,0],[2,2,0],[0,5,2]]){
+ for(const [t,z,origin] of [[0,0,1],[0,0,0],[0,5,0],[0,11,0],[0,4,0],[1,1,0],[1,1,1],[1,15,1],[1,15,0],[2,2,0],[0,5,2]]){
   const voices=defaults.voices.slice();voices[t]=z
   const cfg={voices,origin,first:t,lead:t,fidelity:100}
   init(cfg)
@@ -295,7 +297,7 @@ for(const origin of [1,2,3]){
   const cfg={song:true,scene,weave:scene+1,origin:scene+1,lead:0,offset,seed:8436,first:0,live:2,
    bpm,density,variation,ornament,memory,voices,vol:[78,79,73,71],mute:[],
    ambient:0,space:48,fidelity:70}
-  for(const z of [22,26,6,10,11,12])for(const origin of [0,1,2,3])for(let i=0;i<11;i++){
+  for(const z of [22,6,10,11,12])for(const origin of [0,1,2,3])for(let i=0;i<11;i++){
    const c={...cfg,voices:[...voices.slice(0,3),z],origin,offset:i,seed:i*2402521,fidelity:[0,50,100][i%3]}
    p.message({type:'init',cfg:c,run:true})
    const lines=[],count=[0,0,0,0,0],span=count.slice()

@@ -1,5 +1,6 @@
 #!/bin/bash
 # SPDX-License-Identifier: AGPL-3.0-only
+# Copyright (C) 2026 Song Du
 set -eu
 sdk=${SDK:-$PWD/.build/sdk}
 if test -x "$sdk/bin/arm-buildroot-linux-gnueabihf-gcc"; then exit; fi

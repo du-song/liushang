@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
+// Copyright (C) 2026 Song Du
 // Identical render path in an AudioWorklet and in the fallback processor.
 function synth(module,seed,send,mode=0,book=null,take=null){
  const s=new WebAssembly.Instance(module,{wasi_snapshot_preview1:{random_get:()=>0}}).exports

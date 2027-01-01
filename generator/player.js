@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
+// Copyright (C) 2026 Song Du
 // This processor runs at the firmware sample rate, independent of UI time.
 const qin=Object.freeze([null,
  Object.freeze([4,3,5,7,4,4,3,5]),

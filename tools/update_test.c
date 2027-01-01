@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
+// Copyright (C) 2026 Song Du
 // The stock BSP models the actual LCD commands and checks its own text,
 // progress and cable recovery. Also exercise our loader's hooks on it.
 #include <assert.h>

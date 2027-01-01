@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
+// Copyright (C) 2026 Song Du
 // Permanent Liushang voice IDs, independent of SiZhu's preset order. Only
 // the 22 selectable instruments can occur in a valid take. Time runs 0..128.
 // Gain moves by a few mixer steps relative to the owner's fader. The other

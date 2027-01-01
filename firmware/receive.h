@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
+// Copyright (C) 2026 Song Du
 #pragma once
 // The main loop validates a take. Only the audio callback changes voices.
 static LS_Take ls_incoming;

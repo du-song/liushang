@@ -1,4 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-only
+# Copyright (C) 2026 Song Du
 """Run packaged launchers from outside the game directory using stub binaries."""
 import os
 from pathlib import Path

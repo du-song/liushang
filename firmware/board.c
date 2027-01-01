@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
+// Copyright (C) 2026 Song Du
 // Compiled after Felucca's core, audio, panel and graphics in the FM-1 build.
 static void ls_key(int t,int k,int velocity){
     if(velocity)trk_note_on(&trk[t],k,velocity);
@@ -11,12 +12,13 @@ static void ls_space(int amount,int scene,int level){
     for(int t=0;t<4;t++)trk[t].p[P_REV]=amount;
     am_scene=scene;am_level=level;
 }
-#include "ls_voices.h"
+_Static_assert(LS_BANK_COUNT==NELEM(sz_bank),"wrong SiZhu bank");
 static void ls_patch(int t,int z,int pan){
     // The four tracks already own SiZhu memory. Only change the patch.
     // Match the sends used by both SiZhu's apply_preset_to and host_preset_values.
     static const uint8_t fx_default[]={0,24,28,36};
-    int slot=ls_engine_slot[z];
+    int slot=ls_slot_for_voice(z);
+    if(slot<0){ls_stop(t);return;}
     const preset_t *p=&ENGINES[ENGI_SIZHU]->presets[slot];
     track_t *track=&trk[t];
     trk_all_off(track);

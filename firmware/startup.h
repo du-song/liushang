@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
+// Copyright (C) 2026 Song Du
 // The device journal and simulator use one versioned mode word. Seeds use
 // all 32 bits, including zero. No transport, mutes or transient controls.
 #pragma once

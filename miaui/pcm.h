@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
+// Copyright (C) 2026 Song Du
 static void set_param(struct snd_pcm_hw_params *p,int key,unsigned value){
     struct snd_interval *i=&p->intervals[key-SNDRV_PCM_HW_PARAM_FIRST_INTERVAL];
     i->min=i->max=value;

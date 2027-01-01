@@ -1,10 +1,16 @@
 # SPDX-License-Identifier: AGPL-3.0-only
+# Copyright (C) 2026 Song Du
 """Stage the pinned FM-1 host and its nested engine without modifying either."""
+import argparse
 from pathlib import Path
 import shutil
 import subprocess
 import sys
 from voices import generate
+
+parser = argparse.ArgumentParser(description=__doc__)
+parser.add_argument('--bank', choices=('core', 'full'), default='core')
+args = parser.parse_args()
 
 ROOT = Path(__file__).resolve().parents[1]
 source = ROOT / 'fm1-host/src'
@@ -48,4 +54,4 @@ subprocess.run([sys.executable, 'tools/build.py', '--headers-only'], cwd=host, c
 # Use the verified engine registry, not the host’s separate CTIS catalog.
 sys.path.insert(0, str(host/'sizhu-engine/tools'))
 from sizhu_registry import display_rows
-generate(display_rows())
+generate(display_rows(), args.bank)

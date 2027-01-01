@@ -1,11 +1,13 @@
 # SPDX-License-Identifier: AGPL-3.0-only
+# Copyright (C) 2026 Song Du
 # Both the panel and the device share generated score and font headers.
 .NOTPARALLEL:
 .PHONY: all prepare generator sim test firmware package dist
+BANK ?= core
 all: sim
 
 prepare:
-	python3 tools/prepare.py
+	python3 tools/prepare.py --bank $(BANK)
 
 generator: prepare
 	cd generator && bash compile.sh && python3 pack.py

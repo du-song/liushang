@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
+// Copyright (C) 2026 Song Du
 // Compare the actual QR consumer modules to the FM-1, without a DOM.
 const assert=require('node:assert/strict'),fs=require('node:fs')
 const firmware=new WebAssembly.Module(fs.readFileSync('.build/panel.wasm'))

@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
+// Copyright (C) 2026 Song Du
 // The OG reports directions as joystick buttons, not axes.
 enum { A, B, X, Y, L1, R1, L2, R2, SELECT, START, MENU, VOL_UP, VOL_DOWN,
        UP, DOWN, LEFT, RIGHT, BUTTONS };

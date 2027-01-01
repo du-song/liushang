@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
+// Copyright (C) 2026 Song Du
 // USB MIDI, FL namespace. Only the eight portable slots and occupancy mask
 // cross this boundary. No raw flash addresses or device preferences.
 enum { LS_BOOK_GET=110, LS_BOOK_PUT=111, LS_AUDITION=112, LS_BOOK_VERSION=1 };

@@ -1,5 +1,6 @@
 #!/bin/bash
 # SPDX-License-Identifier: AGPL-3.0-only
+# Copyright (C) 2026 Song Du
 # Compile against pinned target ABI files. The handheld OS supplies SDL.
 set -eu
 root="$PWD/.build/handheld-sdk"

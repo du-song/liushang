@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
+// Copyright (C) 2026 Song Du
 static int ls_updating,ls_restoring,locked,ota;
 static struct {int ota_req,uboot_req;} usb;
 static struct {int uboot;} ui;

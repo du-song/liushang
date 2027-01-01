@@ -1,5 +1,6 @@
 #!/bin/bash
 # SPDX-License-Identifier: AGPL-3.0-only
+# Copyright (C) 2026 Song Du
 # Use the firmware's PortMaster controller database and display setup.
 here=$(cd "$(dirname "$0")" && pwd) || exit 1
 XDG_DATA_HOME=${XDG_DATA_HOME:-$HOME/.local/share}

@@ -1,4 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-only
+# Copyright (C) 2026 Song Du
 from pathlib import Path
 import json
 # Only prepare the phrase templates consumed by tools/score.cjs.

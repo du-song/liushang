@@ -1,4 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-only
+# Copyright (C) 2026 Song Du
 """Cross-compile the app. With --package, build the FM-1 loader with the BSP progress screen."""
 from pathlib import Path
 import argparse, os, re, shutil, sys
@@ -21,6 +22,8 @@ def change(name,old,new):
     if s.count(old)!=1:
         raise RuntimeError('Unexpected SiZhu source '+name+' at '+old)
     f.write_text(s.replace(old,new))
+# Select the same bank as the simulator before the engine is compiled.
+change('felucca.c','#include "engines.c"','#include "ls_voices.h"\n#include "engines.c"')
 change('felucca.c','#include "fx.c"','static void ls_audio(uint32_t n);\n#include "fx.c"')
 change('felucca.c','#include "main.c"','#include "board.c"\n#include "main.c"')
 change('fx.c','    events_block(n);','    events_block(n);\n    ls_audio(n);')
@@ -43,17 +46,16 @@ s=(src/'main.c').read_text()
 # Keep the packaged loader's transport, flash map and update protocol.
 # Add the display hooks from the same FM-1 BSP in the staged copy only.
 change('ota_hw.c','static void ota_show(', 'static void ls_update_seal(void);\nstatic void ota_show(')
-change('ota_hw.c','    lcd_fill(0, 0, 240, 240, T_BG);',
-       '    lcd_fill(0, 0, 240, 240, T_BG);\n    ls_update_seal();')
+change('ota_hw.c', """    cv_begin(144, 72, T_BG);
+    sz_draw_mark(sz_wordmark, sizeof sz_wordmark, 0, 0, 144, T_TEXT);
+    cv_blit(48, 10);""", '    ls_update_seal();')
 loader='../loader/loader.c'
-change(loader,'static uint32_t ldr_ms(void)', '#include "update_screen.h"\nstatic uint32_t ldr_ms(void)')
-change(loader,'        usb_poll();',
-       '        usb_poll();\n        ls_loader_poll(sx_made!=sx_taken || usb.ota_req);')
-change(loader,'{ (void)done; (void)total; ldr_poll(); }',
-       '{ ls_loader_progress(done,total); ldr_poll(); }')
-change(loader,'    usb_start();','    ls_loader_screen();\n    usb_start();')
-change(loader,'            if (ldr_session() == 0) {',
-       '            ls_loader_progress(0,1);\n            if (ldr_session() == 0) {\n                ls_loader_done();')
+change(loader,'#include "update_screen.c"', '#include "update_screen.h"')
+change(loader,'sz_screen_init()', 'ls_loader_screen()')
+change(loader,'sz_screen_poll(', 'ls_loader_poll(')
+change(loader,'sz_screen_progress(done, total)', 'ls_loader_progress(done, total)')
+change(loader,'sz_screen_progress(0, 1)', 'ls_loader_progress(0, 1)')
+change(loader,'sz_screen_done()', 'ls_loader_done()')
 # Retain the key scan, DAC, octave-pair recovery and original boot watchdog.
 # The stock performance keyboard stays gated. Liushang owns all 27 keys.
 change('main.c',s[s.index('    autosave_boot('):s.index('    scrn.idle =')],

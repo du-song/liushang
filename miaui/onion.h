@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
+// Copyright (C) 2026 Song Du
 // OnionOS exposes the Mini buttons as SDL 1.2 keyboard events.
 static int onion_key(SDLKey keycode){
     static const SDLKey map[BUTTONS]={

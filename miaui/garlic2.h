@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
+// Copyright (C) 2026 Song Du
 // GarlicOS 2 on H700 ships patched SDL 1.2 fbcon and tinyalsa. Use the
 // PCM interface directly as SDL is built without alsa-lib.
 #include "pcm.h"

@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
+// Copyright (C) 2026 Song Du
 // Look ahead in the selected score, without running a second player. Both
 // candidates lie two or three lines beyond the start of the preparation.
 // Reconstruct the same decision from any point in that window on a seek.

@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
+// Copyright (C) 2026 Song Du
 // Main loop only. Use the last two 4 KiB sectors of the BSP's firmware
 // data area, below Felucca settings. Unknown sectors require explicit local reset confirmation.
 #include "startup.h"

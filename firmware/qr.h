@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
+// Copyright (C) 2026 Song Du
 // QR Code Model 2, version 5, one byte segment. Foreground only.
 // The LCD and the simulator share the same matrix and encoded URL.
 #pragma once

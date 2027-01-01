@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
+// Copyright (C) 2026 Song Du
 #include "strip.h"
 static uint16_t frame[480][640];
 enum { JADE=0x0948, LINE=0x224b, PAPER=0xffdb, PALE=0xaeb6, GOLD=0xfe0d };

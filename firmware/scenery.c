@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
+// Copyright (C) 2026 Song Du
 // Liushang, 240 px. Standalone integer renderer shared by WebAssembly and FM-1.
 // Coordinates are in the full painting. Its middle 144 rows form the panel inset.
 // No image assets, heap, libc, floating point, or shared musical random state.

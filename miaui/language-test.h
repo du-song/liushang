@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
+// Copyright (C) 2026 Song Du
 #include <unistd.h>
 static void test_press(int id){
     button(id,1,0);button(id,0,1);

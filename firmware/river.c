@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
+// Copyright (C) 2026 Song Du
 // Audio-thread state machine. No allocation, IO, display work or wall clock.
 // Inputs are detents, button edges and chromatic key indices from the FM-1.
 #include <stdint.h>

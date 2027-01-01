@@ -1,4 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-only
+# Copyright (C) 2026 Song Du
 """Run the packaged core with real panel events and both FM-1 identity queries."""
 from pathlib import Path
 import subprocess

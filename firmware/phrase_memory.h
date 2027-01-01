@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
+// Copyright (C) 2026 Song Du
 // Short-term memory for a single reading. Each line can be a source OR a
 // response. The intervals between calls differ by title. No response feeds
 // another response and no scheduled note or absolute pitch is stored.

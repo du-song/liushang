@@ -12,7 +12,7 @@ LiuShang is improvisation firmware for the M-VAVE FM-1. Choose one of 16 themes 
 - Tap **REC** for a new take of the same theme. Hold it to return to the previous take.
 - Press **ARP** to show a QR code. Scan it and tap **Play** to hear that take from the beginning. In the browser, choose **Share** and then **Copy**.
 
-Choose from 22 sounds for each part. LiuShang shares the [SiZhu Engine](https://github.com/du-song/sizhu) with [SiZhu Firmware](https://github.com/du-song/fm1-sizhu). Select **Explore the arrangement** on a shared link to change instruments, play along or export audio.
+The four parts share a menu of 22 instruments. Each part offers a selection suited to its role. LiuShang shares the [SiZhu Engine](https://github.com/du-song/sizhu) with [SiZhu Firmware](https://github.com/du-song/fm1-sizhu). Select **Explore the arrangement** on a shared link to change instruments, play along or export audio.
 
 <details>
 <summary>More controls</summary>
@@ -56,7 +56,9 @@ python3 -m pip install -r fm1-host/src/requirements.txt
 make test
 ```
 
-For `make test-install`, also set `JIELI_TOOLCHAIN` and `AC79_SDK` as described in the [firmware build guide](https://github.com/du-song/fm1-sizhu/blob/main/src/BUILDING.md#prerequisites).
+LiuShang builds the firmware, simulator and generator with the 24-instrument SiZhu Core bank by default. Run `make package` for Core or `make BANK=full package` for a comparison build with all 54 instruments. Both builds use the same 22 menu instruments and [saved voice IDs](docs/storage.md). Switching banks does not change the menu or the save format.
+
+For `make package` and `make test-install`, also set `JIELI_TOOLCHAIN` and `AC79_SDK` as described in the [firmware build guide](https://github.com/du-song/fm1-sizhu/blob/main/src/BUILDING.md#prerequisites).
 
 </details>
 
@@ -69,6 +71,8 @@ CI tests the firmware, RemoteFM1 package and WebAssembly simulator. It publishes
 
 [Handheld controls and build](miaui/README.md) · [Arrangement notes](docs/arrangement.md) · [Storage and QR format](docs/storage.md) · [Generator](generator/README.md) · [AGPL-3.0-only](LICENSE) · [Third-party licenses](docs/sources.md)
 
+Copyright (C) 2026 Song Du
+
 ## 简体中文
 
 流觞是 M-VAVE FM-1 的即兴合奏固件。选《曲水流觞》或十五首借古曲目中的一首，让一至四件乐器合奏。打开「即兴应答」，弹两三个音，停一拍，听它接下一句。
@@ -77,7 +81,7 @@ CI tests the firmware, RemoteFM1 package and WebAssembly simulator. It publishes
 
 按 **PLAY** 起奏，短按 **REC** 重新演绎，长按回到上一版。按 **ARP** 显示二维码，扫码后点「播放」从引子听起。网页版点「分享」即可复制链接。
 
-点「深入演绎」可以调整配器、跟弹或导出音频。每个声部都能从 22 种音色中选择乐器。流觞与[丝竹固件](https://github.com/du-song/fm1-sizhu)共用[丝竹声音引擎](https://github.com/du-song/sizhu)。要逐音编辑乐句，请用[四轨编曲](https://sizhu.org/#studio)。
+点「深入演绎」可以调整配器、跟弹或导出音频。四个声部合计可选 22 种音色，各声部按配器需要提供不同的选择。流觞与[丝竹固件](https://github.com/du-song/fm1-sizhu)共用[丝竹声音引擎](https://github.com/du-song/sizhu)。要逐音编辑乐句，请用[四轨编曲](https://sizhu.org/#studio)。
 
 <details>
 <summary>更多按键</summary>
@@ -96,9 +100,13 @@ CI tests the firmware, RemoteFM1 package and WebAssembly simulator. It publishes
 
 </details>
 
+流觞固件、模拟器和生成器默认使用 Core 的 24 个音色。运行 `make package` 编译 Core，运行 `make BANK=full package` 可用全部 54 个音色编译对照版。两版的配器菜单和[存档编号](docs/storage.md)相同。
+
 **切换固件前请备份工程、设置、采样和收藏。**
 
-[备份与安装](https://sizhu.org/#install-l) · [编曲与试听](docs/arrangement.md) · [存储与扫码格式](docs/storage.md) · [生成器](generator/README.md) · [第三方许可](docs/sources.md)
+[备份与安装](https://sizhu.org/#install-l) · [编曲与试听](docs/arrangement.md) · [存储与扫码格式](docs/storage.md) · [生成器](generator/README.md) · [AGPL-3.0-only](LICENSE) · [第三方许可](docs/sources.md)
+
+Copyright (C) 2026 Song Du
 
 <details>
 <summary>备份、恢复与发送到设备</summary>

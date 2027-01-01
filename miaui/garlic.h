@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
+// Copyright (C) 2026 Song Du
 // Original RG35XX, GarlicOS 1.4.9. No SDL2 display driver or glibc required.
 // Device measurements: github.com/alex-13021991/RG35XX-Development/tree/main/TechnicalProfile
 // Linux 3.10 delivers the old 32-bit evdev timestamp even with 64-bit musl time_t.

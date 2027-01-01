@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
+// Copyright (C) 2026 Song Du
 // A reading is reconstructed at a phrase boundary. No heap, recursive
 // composition or consumption of the transport's REC / roam random state.
 enum { LS_RISE, LS_TWO_WAVES, LS_EARLY, LS_SUSPENDED };

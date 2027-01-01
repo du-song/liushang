@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
+// Copyright (C) 2026 Song Du
 // Capture the actual RGB565 framebuffer. The installer artwork stays on the host.
 const fs=require('node:fs'), zlib=require('node:zlib')
 const moduleData=new WebAssembly.Module(fs.readFileSync('.build/panel.wasm'))

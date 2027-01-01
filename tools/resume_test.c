@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
+// Copyright (C) 2026 Song Du
 // Simulate only the two banks assigned to Liushang. Reject writes outside
 // them, interrupted programs, and attempts to flip NOR bits back to one.
 #include <stdio.h>

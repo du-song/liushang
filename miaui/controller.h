@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
+// Copyright (C) 2026 Song Du
 // PortMaster supplies SDL's position-based (Xbox) layout. Use the letters
 // printed on the Nintendo-style face buttons of the target handhelds.
 static void controller_event(const SDL_Event *e,uint32_t now){

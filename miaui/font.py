@@ -1,4 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-only
+# Copyright (C) 2026 Song Du
 """Generate just the glyphs needed for the 160px control strip."""
 from pathlib import Path
 from PIL import Image, ImageFont, ImageDraw

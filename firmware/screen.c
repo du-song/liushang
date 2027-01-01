@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
+// Copyright (C) 2026 Song Du
 // 240 x 240 RGB565. Render 16 scan lines at a time into the existing SPI canvas.
 #include "scenery.c"
 #include "qr.h"

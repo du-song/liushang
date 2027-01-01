@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
+// Copyright (C) 2026 Song Du
 // Accompaniment on the existing sixteenth-note clock. All decisions are
 // bounded and use the take's seed, never the random state used by REC.
 static int ls_chair(int score,int bank,int lead){

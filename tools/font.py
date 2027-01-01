@@ -1,4 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-only
+# Copyright (C) 2026 Song Du
 # Rasterize only the LCD glyphs from Noto CJK SC. The 2-bit coverage is
 # blended into RGB565 by the same code on the device and in the simulator.
 from pathlib import Path

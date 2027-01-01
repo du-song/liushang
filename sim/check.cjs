@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
+// Copyright (C) 2026 Song Du
 const assert=require('node:assert/strict'),fs=require('node:fs')
 const moduleData=new WebAssembly.Module(fs.readFileSync('.build/panel.wasm'))
 function panel(seed=0x534f4e47,mode=0){

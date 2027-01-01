@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
+// Copyright (C) 2026 Song Du
 // Bake the costly long-range form and register search. Keep the live decisions
 // (phrasing, transformation, articulation, partners and percussion) on the synth.
 const fs=require('node:fs')

@@ -1,4 +1,6 @@
 #!/bin/bash
+# SPDX-License-Identifier: AGPL-3.0-only
+# Copyright (C) 2026 Song Du
 set -eu
 d=${FM1:-../upstream}/src
 export ZIG_GLOBAL_CACHE_DIR="$PWD/cache"
