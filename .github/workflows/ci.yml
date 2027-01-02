@@ -57,6 +57,7 @@ jobs:
         run: |
           bash miaui/variants.sh
           python3 miaui/packages.py
+          date -u +%s > .build/handheld-built-at
           python3 miaui/test-launchers.py
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
         if: github.event_name != 'release'
@@ -97,6 +98,7 @@ jobs:
           mkdir web-inputs
           cp .build/score.h .build/host-files web-inputs/
           if [[ "$GITHUB_EVENT_NAME" != release ]]; then
+            printf '{"firmware":%s,"handheld":%s}\n' "$(stat -c %Y "dist/$image")" "$(cat .build/handheld-built-at)" > web-inputs/build-times.json
             cp dist/LiuShang-MiaUI.{zip,png} dist/LiuShang-MiaUI-en.png dist/liushang.zip dist/LiuShang-Onion.zip dist/LiuShang-{Garlic,Garlic2,Stock,Miyoo,MinUI}.zip web-inputs/
           fi
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
