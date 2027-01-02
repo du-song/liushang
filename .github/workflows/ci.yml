@@ -80,6 +80,7 @@ jobs:
           export JIELI_TOOLCHAIN="$RUNNER_TEMP/jieli" AC79_SDK="$RUNNER_TEMP/ac79"
           python upstream/src/tools/get_pages_dependencies.py
           make test-install
+          make smk37-elite
       - name: Stage verified firmware and simulator
         if: github.event_name != 'pull_request'
         env:
@@ -96,6 +97,8 @@ jobs:
           cp ".build/rfm1/$remote" ".build/rfm1/$remote.sha256" publish/
           cp .build/panel.wasm simulator.wasm
           mkdir web-inputs
+          mkdir web-inputs/elite
+          cp .build/smk37-elite/build/smk37-elite/{*.fwsc,*.json,Apache-2.0.txt} web-inputs/elite/
           cp .build/score.h .build/host-files web-inputs/
           if [[ "$GITHUB_EVENT_NAME" != release ]]; then
             printf '{"firmware":%s,"handheld":%s}\n' "$(stat -c %Y "dist/$image")" "$(cat .build/handheld-built-at)" > web-inputs/build-times.json

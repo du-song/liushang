@@ -5,11 +5,15 @@ from pathlib import Path
 import argparse, os, re, shutil, sys
 
 parser=argparse.ArgumentParser(description=__doc__)
-parser.add_argument("--package", action="store_true")
+target=parser.add_mutually_exclusive_group()
+target.add_argument("--package", action="store_true")
+target.add_argument("--smk37-elite", action="store_true")
 args=parser.parse_args()
 
 root=Path(__file__).resolve().parents[1]
-stage=root/'.build/fm1'
+if os.getenv("BOARD", "fm1") != "fm1" or os.getenv("MODEL"):
+    parser.error("Use make smk37-elite for the Elite build. BOARD/MODEL are unsupported.")
+stage=root/'.build'/('smk37-elite' if args.smk37_elite else 'fm1')
 shutil.copytree(root/'upstream/src',stage,dirs_exist_ok=True)
 src=stage/'firmware/src'
 for f in (root/'firmware').glob('*.[ch]'):
@@ -31,10 +35,11 @@ change('main.c','    uint32_t ms;','')
 # Keep the board's flash identification and OTA paths. Do not store panel
 # edits, service the project editor or auto-save a Liushang performance.
 change('main.c','        settings_save();','')
-change('main.c','        if (ed_service())                               /* OTA only for a held non-editor frame */\n            ota_service();',
-       '        ls_usb_service();')
-change('main.c','            ed_service();                       /* editor replies without waiting for the next frame */',
-       '            ls_usb_service();')
+if not args.smk37_elite:
+    change('main.c','        if (ed_service())                               /* OTA only for a held non-editor frame */\n            ota_service();',
+           '        ls_usb_service();')
+    change('main.c','            ed_service();                       /* editor replies without waiting for the next frame */',
+           '            ls_usb_service();')
 # The update progress dialog uses cv_px too. Redraw the painting if the user cancels.
 change('main.c','            panic_req = (1u << NTRK) - 1u;',
        '            ls_updating = 1;\n            panic_req = (1u << NTRK) - 1u;')
@@ -49,15 +54,16 @@ change('ota_hw.c','static void ota_show(', 'static void ls_update_seal(void);\ns
 change('ota_hw.c', """    cv_begin(144, 72, T_BG);
     sz_draw_mark(sz_wordmark, sizeof sz_wordmark, 0, 0, 144, T_TEXT);
     cv_blit(48, 10);""", '    ls_update_seal();')
-loader='../loader/loader.c'
-change(loader,'#include "update_screen.c"', '#include "update_screen.h"')
-change(loader,'sz_screen_init()', 'ls_loader_screen()')
-change(loader,'sz_screen_poll(', 'ls_loader_poll(')
-change(loader,'sz_screen_progress(done, total)', 'ls_loader_progress(done, total)')
-change(loader,'sz_screen_progress(0, 1)', 'ls_loader_progress(0, 1)')
-change(loader,'sz_screen_done()', 'ls_loader_done()')
+if not args.smk37_elite:
+    loader='../loader/loader.c'
+    change(loader,'#include "update_screen.c"', '#include "update_screen.h"')
+    change(loader,'    sz_screen_init()', '    ls_loader_screen()')
+    change(loader,'    sz_screen_poll(', '    ls_loader_poll(')
+    change(loader,'    sz_screen_progress(done, total)', '    ls_loader_progress(done, total)')
+    change(loader,'    sz_screen_progress(0, 1)', '    ls_loader_progress(0, 1)')
+    change(loader,'    sz_screen_done()', '    ls_loader_done()')
 # Retain the key scan, DAC, octave-pair recovery and original boot watchdog.
-# The stock performance keyboard stays gated. Liushang owns all 27 keys.
+# The stock performance keyboard stays gated. LiuShang owns the panel.
 change('main.c',s[s.index('    autosave_boot('):s.index('    scrn.idle =')],
        '    if (boot_tone_wanted() && !fm1_in.buttons && !fm1_in.notes && !usb.ota_req && !usb.uboot_req)\n'
        '        ls_open_pending = 1;\n')
@@ -66,12 +72,16 @@ change('main.c',s[s.index('        boot_tone_tick();'):s.index('        felucca_
        '        ls_panel();\n        ls_frame();\n')
 change('main.c','            ui_input();','            ls_panel();')
 for flag in ['FLASH','OTA']:
-    os.environ['FELUCCA_'+flag]='1'
+    os.environ['FELUCCA_'+flag]='0' if args.smk37_elite else '1'
 for flag in ['OTA_DRYRUN','OTA_RAMONLY','CDC','USB_HOST','USB_HOST_MSC','CPU2','SIZE']:
     os.environ['FELUCCA_'+flag]='0'
 os.chdir(stage)
 sys.path.insert(0,str(stage/'tools'))
 import build
+if args.smk37_elite:
+    import smk37
+    smk37.build_elite(build, "LiuShang")
+    sys.exit(0)
 build.CFLAGS.append('-DSIZHU_RELEASE')
 build.PRODUCT='FM-1_6489010'   # LiuShang product 6489, build 010
 build.VERSION='Liushang LS10'

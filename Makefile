@@ -36,12 +36,13 @@ test: sim
 	node sim/share-test.cjs
 	cd generator && node check.cjs
 
-firmware package: prepare
+.PHONY: smk37-elite
+firmware package smk37-elite: prepare
 	mkdir -p .build
 	cd generator && python3 pack.py
 	node tools/score.cjs
 	python3 tools/font.py
-	python3 tools/device.py $(if $(filter package,$@),--package)
+	python3 tools/device.py $(if $(filter package,$@),--package) $(if $(filter smk37-elite,$@),--smk37-elite)
 
 dist: sim package
 	mkdir -p dist

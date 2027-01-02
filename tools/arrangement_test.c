@@ -23,6 +23,31 @@ static void ls_patch(int t,int z,int pan){(void)z;(void)pan;ls_stop(t);memset(co
 static void ls_space(int amount,int scene,int level){(void)amount;(void)scene;(void)level;}
 #include "../firmware/river.c"
 static void ls_fx_apply(const LS_Bus *bus){(void)bus;}
+#include "../firmware/elite.h"
+
+static void elite_keys(void){
+    // Press/release edges must be computed after merging shortcut and key.
+    uint32_t all=0;
+    for(int i=0;i<10;i++){
+        uint32_t bit=1u<<ls_black[i];
+        assert(ls_elite_notes(0,1u<<i)==bit);
+        assert(ls_elite_notes(bit,1u<<i)==bit);
+        assert(ls_elite_notes(bit,0)==bit);
+        all|=bit;
+    }
+    assert(ls_elite_notes(0,1023)==all);
+    assert(ls_elite_notes(0,0)==0);
+    ls_init(17,0);
+    for(int i=0;i<16;i++){
+        uint32_t note=ls_elite_notes(1u<<ls_white[i],0);
+        assert(note==(1u<<ls_white[i]));
+        ls_pad(ls_white[i],1);
+        assert(ls.v.whites==(1u<<i));
+        ls_pad(ls_white[i],0);
+        assert(!ls.v.whites);
+    }
+    puts("Elite section and mute shortcuts, overlapping holds and pad gestures OK");
+}
 
 static void begin(int title,int palette,uint32_t seed){
     ls_init(seed,ls_mode(title,palette,LS_REPEAT,0));
@@ -634,6 +659,7 @@ static void spatial_score(void){
 }
 int main(void){
     spatial_score();
+    elite_keys();
     held_strums();
     new_pieces();
     performance();directions();

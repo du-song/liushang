@@ -35,6 +35,9 @@ static void ls_patch(int t,int z,int pan){
 }
 #include "river.c"
 #include "space_bus.h"
+#if BOARD_SMK37
+#include "elite.h"
+#endif
 #include "receive.h"
 #define INK_STORAGE cv_px
 static volatile uint32_t ls_activity;
@@ -97,12 +100,19 @@ static void ls_audio(uint32_t n){
         if(i==2&&ls.v.page!=L_BOOK)ls_temporary=0;
         ls_turn(i,steps);
     }
-    uint32_t notes=fm1_in.notes,changed=notes^ls_notes;
+    uint32_t notes=fm1_in.notes;
+#if BOARD_SMK37
+    // The central keys and pads already share a held mask. The low five
+    // shortcuts seek sections, the high five mute parts. Merge before edges.
+    notes=ls_elite_notes(notes,smk_outer);
+#endif
+    uint32_t changed=notes^ls_notes;
     ls_notes=notes;
     if(changed)ls_activity=fm1_ms;
     if(changed)for(int k=0;k<27;k++)if(changed>>k&1)ls_pad(k,(notes>>k)&1);
     ls_tick(n);
 }
+#if !BOARD_SMK37
 static int ls_erase_resume(uint32_t off){
     uint32_t irq=irq_save(),took;
     audio_silence();
@@ -113,14 +123,21 @@ static int ls_erase_resume(uint32_t off){
 }
 #include "resume.c"
 #include "collection.c"
+#endif
 static void ls_boot(void){
+#if !BOARD_SMK37
     led_pos_init();
+#endif
     ls_initial_master=master_knob;
     song.g[G_RTYPE]=2;song.g[G_RSIZE]=90;
+#if BOARD_SMK37
+    ls_init(ls_hash(fm1_ticks() ^ ((uint32_t)master_knob<<12)),0);
+#else
     ls_scan();
     uint32_t seed=ls_store.last.mode?ls_store.last.seed:ls_hash(fm1_ticks() ^ ((uint32_t)master_knob<<12));
     ls_init(seed,ls_store.last.mode);
     if(!ls_restore_book(&ls_store.book))ls_failed(LS_INVALID_BOOK,0);
+#endif
 }
 static uint16_t ls_stripe[240*16] __attribute__((section(".pool")));
 static void ls_update_seal(void){
@@ -131,13 +148,33 @@ static void ls_update_seal(void){
 }
 static void ls_frame(void){
     static uint32_t last,reported;
+#if !BOARD_SMK37
     static LS_Book pending;
+#endif
     static uint8_t opening;
     if(ls_open_pending||fm1_ms-last<(opening?48u:95u))return;
     last=fm1_ms;
     LS_View view;
     LS_Take choice;
     uint32_t irq=fm1__lock();
+#if BOARD_SMK37
+    // Only the session book exists. Never probe the FM-1 journal or claim durability.
+    if(ls.v.reset==LS_ERASE){
+        ls_reset_finish(1,0);
+        reported=ls.v.revision;
+    }
+    if(ls.v.revision!=reported){
+        reported=ls.v.revision;
+        ls_tip(L_TEMP,ls.v.savedSlot);
+    }
+    view=ls.v;
+    choice=*ls_choice();
+    fm1__unlock(irq);
+    opening=!!view.opening;
+    uint32_t buttons=ls_buttons(&view);
+    for(int i=0;i<NB;i++)fm1_led_key(panel.btn[i],i==B_PLAY?view.play:(buttons>>i)&1);
+    smk_lamps(ls_lamps(&view)|fm1_in.notes);
+#else
     if(ls.v.reset==LS_ERASE){
         // Never erase during transport, firmware update, or a USB restore.
         int ready=!ui.uboot&&!ls_updating&&!usb.ota_req&&!usb.uboot_req&&
@@ -186,6 +223,7 @@ static void ls_frame(void){
     if(view.play)leds[8]|=2;
     for(int k=0;k<27;k++)led_put(leds,14+k,(keys>>k)&1);
     if(!fm1_led_anim_on())for(int i=0;i<FM1_NCOL;i++)fm1_led[i]=leds[i];
+#endif
     ls_picture(&view,ui.uboot,fm1_ms-ls_activity>=5000u,fm1_ms/100u);
     for(int y=0;y<240;y+=16){
         lcd_sync();
