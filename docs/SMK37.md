@@ -8,10 +8,33 @@ With the usual device build dependencies and JieLi compiler set up, run `make sm
 
 ## Play
 
-- The middle 27 keys keep the FM-1 layout. The 16 RGB pads duplicate the white-key gestures, with the low notes on the bottom row. A key and pad held together release the gesture only when both are up.
-- The lowest five keys jump to the five sections. The highest five mute parts 1–4 or unmute all. These duplicate the first ten black keys. The last middle black key keeps its held brush gesture.
-- K1 adjusts master volume. K2–K8 replace Select, Algorithm, Presets and the four knobs, in order. The faders and wheels have no assigned LiuShang actions.
-- Patch and BT stand for Home and Save. Chord, Note Repeat, Para and Globe replace ENV, LFO, EDIT and GLO. FX, Scale, Arp, Seq, Play, Rec and the octave pair retain their roles.
+The 37 velocity-sensitive keys play a chromatic lead from C3 through C6. OCT − / + moves it down or up one octave. The most recent note takes the lead. Releasing it returns to the highest held note with its original pitch and velocity. Pitch and Mod act on the manual lead. Scale toggles the ensemble's reply.
+
+Tap **Patch** (Home) repeatedly for the landscape, panel guide 1/2, pad guide 2/2 and back to the landscape. Play a key or tap Globe to return to the arrangement. Hold Patch for 0.7 seconds to change language.
+
+### Left arrow · Ensemble (default)
+
+| Row | 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| Top | Intro | Theme | Variation | Climax | Return | Cantabile | Drone | Pulse |
+| Bottom | Mute 1 | Mute 2 | Mute 3 | Mute 4 | Unmute all | Reply | Ambience | Strum |
+
+While playing, tap a section to queue it for the next phrase. Tap it again to cancel. The current section is blue and a queued one flashes. Switching style reloads the parts and space defaults. Green parts are playing, red parts are muted and dim parts are unavailable. Hold Strum with the keys up for a sweep.
+
+### Right arrow · Drums
+
+| Row | 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| Top | Daluo | Xiaoluo | Cymbal | Bells | Chime | Muyu | Bangzi | Stop |
+| Bottom | Dagu | Tanggu | Paigu | Bangu | Shougu | Dagu roll | Bangu roll | Accent |
+
+Two kit voices ring independently of all four parts. Hold either roll for tempo-synced hits. Hold Accent for full velocity. Stop cuts the kit alone. Live hits are not stored in the take or QR code.
+
+### Mix and arrange
+
+- K1–K4 adjust master volume, tempo, style and theme. K5–K8 follow the page. Knob Bank toggles instrument selection and arrangement.
+- F1–F4 control reverb, size, echo and shimmer. Fader Bank switches to part levels (lit). Cross the displayed target to take over. The four effects use the same seven steps as the FX page. Hold FX to restore score settings.
+- Chord cycles part count. Tap Note Repeat to cycle ambience or hold to change its level. Para switches between levels and instruments. BT opens session favorites. Arp shows a QR code. Seq changes playback mode. Play starts or stops. Tap Rec for a new take or hold for the previous one.
 
 ## Limits
 

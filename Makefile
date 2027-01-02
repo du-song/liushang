@@ -32,6 +32,11 @@ test: sim
 	python3 tools/collection_test.py
 	$(CC) -std=c11 -O2 -Wall -Wextra -Werror -Wno-unused-function -I.build tools/arrangement_test.c -o .build/arrangement-test
 	.build/arrangement-test
+	$(CC) -std=gnu11 -O2 -DSIZHU_RELEASE -DFELUCCA_CPU2=0 -I.build \
+	    -Iupstream/src/tests -Iupstream/src/build/gen -Iupstream/src/firmware/src \
+	    -Iupstream/src/firmware/hal -Iupstream/src/firmware/bsp/chip \
+	    -Iupstream/src/firmware/bsp/boards/fm1 tools/elite_test.c -lm -o .build/elite-test
+	.build/elite-test
 	node sim/check.cjs
 	node sim/share-test.cjs
 	cd generator && node check.cjs
@@ -41,7 +46,7 @@ firmware package smk37-elite: prepare
 	mkdir -p .build
 	cd generator && python3 pack.py
 	node tools/score.cjs
-	python3 tools/font.py
+	python3 tools/font.py $(if $(filter smk37-elite,$@),--elite)
 	python3 tools/device.py $(if $(filter package,$@),--package) $(if $(filter smk37-elite,$@),--smk37-elite)
 
 dist: sim package

@@ -228,6 +228,10 @@ static void ls_mixer(const LS_View *v,const uint16_t *p){
     }
 }
 
+#if BOARD_SMK37
+#include "elite_guide.h"
+#endif
+
 // A 240px quick guide. Keep each button's short and long actions adjacent.
 // The bottom two rows follow the physical keyboard from left to right.
 static void ls_help(int en){
@@ -327,7 +331,14 @@ static void ls_draw(const LS_View *v,const LS_Take *choice,int top,uint16_t *buf
         ls_share_card(v,top,buf);
         return;
     }
-    if(v->page==L_HELP&&!uboot){ls_help(en);return;}
+    if(v->page==L_HELP&&!uboot){
+#if BOARD_SMK37
+        ls_elite_help(v);
+#else
+        ls_help(en);
+#endif
+        return;
+    }
     int border=top<48||top>=192;
     if(v->opening&&!uboot&&(!border||!ls_open_ui)){
         for(int i=0;i<16*240;i++)buf[i]=ls_open_palette[paper[top*240+i]];
@@ -436,6 +447,10 @@ static void ls_draw(const LS_View *v,const LS_Take *choice,int top,uint16_t *buf
 #endif
         if(v->saveTime&&filled)
             ls_box(132,184,60*v->saveTime/LS_MS(700),2,orange);
+#if BOARD_SMK37
+    }else if(!uboot&&v->toast&&v->msg>=L_FADER){
+        ls_elite_tip(v);
+#endif
     }else if(uboot||v->queuedId>=0||v->queuedBar>=0||v->listening||v->reply||
             (v->toast&&v->msg!=L_KNOB&&v->msg!=L_TEMPO)){
         const char *a="",*b="";

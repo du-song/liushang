@@ -3,14 +3,15 @@
 # Rasterize only the LCD glyphs from Noto CJK SC. The 2-bit coverage is
 # blended into RGB565 by the same code on the device and in the simulator.
 from pathlib import Path
-import re
+import re, sys
 from PIL import Image, ImageFont, ImageDraw
 
 names = Path('.build/ls_names.h').read_text()
-src = Path('firmware/screen.c').read_text() + names
+guide = Path('firmware/elite_guide.h').read_text() if '--elite' in sys.argv else ''
+src = Path('firmware/screen.c').read_text() + names + guide
 chars = sorted(set(re.findall('[一-鿿]',src) + list('ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789/+-')))
 titles = sorted(set(re.findall('[一-鿿]',src.split('ls_titles[]=',1)[1].split(';',1)[0])))
-compact = sorted(set(''.join(re.findall('"([一-鿿]{4,})"',names))))
+compact = sorted(set(''.join(re.findall('[一-鿿]', guide)) + ''.join(re.findall('"([一-鿿]{4,})"',names))))
 with Path('.build/font.h').open('w') as out:
     # Only titles use the large face. The longest part names get a narrow face.
     for name, face, size, stride, subset in [('small','Sans',14,16,chars),

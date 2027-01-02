@@ -37,6 +37,8 @@ static void ls_patch(int t,int z,int pan){
 #include "space_bus.h"
 #if BOARD_SMK37
 #include "elite.h"
+static void smk_wheels(void);
+static uint16_t ls_outer;
 #endif
 #include "receive.h"
 #define INK_STORAGE cv_px
@@ -51,6 +53,9 @@ static uint32_t ls_notes;
 static volatile uint8_t ls_updating,ls_open_pending,ls_restoring;
 static int32_t ls_initial_master;
 static void ls_panel(void){
+#if BOARD_SMK37
+    smk_wheels();
+#endif
     uint32_t released,pressed=fm1_input_edges(&released);
     // Publish button edges and encoder movement together.
     int delta[NE];
@@ -67,6 +72,11 @@ static void ls_panel(void){
 static void ls_audio(uint32_t n){
     if(ls_restoring)return;
     if(ls_updating){
+#if BOARD_SMK37
+        ls_drum_stop();
+        ls_last_hits=smk_hits;
+        midi_bend_target[0]=0;
+#endif
         ls_reset_cancel();
         // The update path already sends all notes off. Never resume a partial greeting.
         ls_open_pending=0;
@@ -88,6 +98,10 @@ static void ls_audio(uint32_t n){
     }
     uint32_t pressed=ls_pressed,released=ls_released;
     ls_pressed=ls_released=0;
+#if BOARD_SMK37
+    for(int i=SMK_BTN_KNOB_BANK;i<=SMK_BTN_RIGHT;i++)
+        if(pressed>>i&1)ls_elite_switch(i);
+#endif
     if(pressed||released){
         for(int i=0;i<NB;i++){
             uint32_t mask=1u<<panel.btn[i];
@@ -100,17 +114,38 @@ static void ls_audio(uint32_t n){
         if(i==2&&ls.v.page!=L_BOOK)ls_temporary=0;
         ls_turn(i,steps);
     }
-    uint32_t notes=fm1_in.notes;
 #if BOARD_SMK37
-    // The central keys and pads already share a held mask. The low five
-    // shortcuts seek sections, the high five mute parts. Merge before edges.
-    notes=ls_elite_notes(notes,smk_outer);
-#endif
+    uint32_t notes=fm1_in.knotes;
+    uint16_t outer=smk_outer,edges=outer^ls_outer;
+    ls_outer=outer;
+    if(edges)ls_activity=fm1_ms;
+    for(int i=0;i<10;i++)if(edges>>i&1){
+        int k=i<5?i:27+i;
+        ls_elite_key(k,(outer>>i)&1,fm1_in.key_vel[k]);
+    }
+    uint32_t changed=notes^ls_notes;
+    ls_notes=notes;
+    if(changed)ls_activity=fm1_ms;
+    if(changed)for(int i=0;i<27;i++)if(changed>>i&1)
+        ls_elite_key(i+5,(notes>>i)&1,fm1_in.key_vel[i+5]);
+    if(ls_elite_pads(smk_hits,smk_hit_vel,n))ls_activity=fm1_ms;
+    if(ls_elite_faders(fm1_in.fader,fm1_in.frames>=300))ls_activity=fm1_ms;
+    ls_drum_mix(n);
+#else
+    uint32_t notes=fm1_in.notes;
     uint32_t changed=notes^ls_notes;
     ls_notes=notes;
     if(changed)ls_activity=fm1_ms;
     if(changed)for(int k=0;k<27;k++)if(changed>>k&1)ls_pad(k,(notes>>k)&1);
+#endif
     ls_tick(n);
+#if BOARD_SMK37
+    // Only bend a manually played lead. The ordinary MIDI wheel router
+    // stays gated along with the host's keyboard.
+    midi_bend_target[0]=ls.v.whites?smk_bend14/16:0;
+    if(ls.v.whites)ls_gesture(0,1,smk_modw);
+    else if(!ls.sounding[0]&&!ls.live)ls_gesture(0,1,0);
+#endif
 }
 #if !BOARD_SMK37
 static int ls_erase_resume(uint32_t off){
@@ -131,6 +166,8 @@ static void ls_boot(void){
     ls_initial_master=master_knob;
     song.g[G_RTYPE]=2;song.g[G_RSIZE]=90;
 #if BOARD_SMK37
+    // Keep the scanner's pad path independent of all 37 key contacts.
+    smk_drum_mode=1;
     ls_init(ls_hash(fm1_ticks() ^ ((uint32_t)master_knob<<12)),0);
 #else
     ls_scan();
@@ -173,7 +210,11 @@ static void ls_frame(void){
     opening=!!view.opening;
     uint32_t buttons=ls_buttons(&view);
     for(int i=0;i<NB;i++)fm1_led_key(panel.btn[i],i==B_PLAY?view.play:(buttons>>i)&1);
-    smk_lamps(ls_lamps(&view)|fm1_in.notes);
+    fm1_led_key(SMK_BTN_KNOB_BANK,view.page==L_PATCH);
+    fm1_led_key(SMK_BTN_FADER_BANK,view.levels);
+    fm1_led_key(SMK_BTN_LEFT,!view.drums);
+    fm1_led_key(SMK_BTN_RIGHT,view.drums);
+    ls_elite_lamps(&view,smk_hits,(fm1_ms/300u)&1);
 #else
     if(ls.v.reset==LS_ERASE){
         // Never erase during transport, firmware update, or a USB restore.

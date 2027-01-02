@@ -18,9 +18,19 @@ enum { L_NORMAL, L_MIX, L_BOOK, L_PATCH, L_ART, L_HELP, L_SHARE, L_SPACE };
 enum { L_NONE,L_AMB,L_RESPONSE,L_SIZE,L_LAST,L_SAVED,L_FLOW,L_MUTED,
        L_OCT,L_CASCADE,L_TEMPO,L_NEW,L_RECALL,L_KNOB,L_TEMP,L_CLEARED,L_RESET_ERR,L_FX_RESET,L_AMB_LEVEL };
 enum { LS_IDLE, LS_TAP, LS_ASK, LS_HOLD, LS_ERASE };
+#if BOARD_SMK37
+typedef uint64_t LS_Keys;
+enum { LS_KEY_COUNT=37, L_FADER=L_AMB_LEVEL+1, L_BANK, L_PADS };
+#else
+typedef uint32_t LS_Keys;
+enum { LS_KEY_COUNT=16 };
+#endif
 typedef struct {
+#if BOARD_SMK37
+    uint8_t padGuide,drums,levels,faderTarget,faderPickup;
+#endif
     LS_Take now;
-    uint32_t whites;
+    LS_Keys whites;
     LS_Slot shared;
     uint8_t page,play,playback,shareReturn,bar,step,length,chapter,lead;
     uint8_t note[4],flash[4],msg,msgValue,selected,slots,pick,done;
@@ -57,7 +67,10 @@ typedef struct {
     uint8_t renderOnce;
     uint32_t recTime,homeTime,ambTime;
     uint8_t hasPrev,loaded,off[4],sounding[4],idx,last,turn;
-    uint8_t input[8],n,delay,echo,cascade,heldKey[16],lastWhite,live;
+    uint8_t input[8],n,delay,echo,cascade,heldKey[LS_KEY_COUNT],lastWhite,live;
+#if BOARD_SMK37
+    uint8_t heldVelocity[LS_KEY_COUNT];
+#endif
     uint8_t style,partner,extra,brush,pedalAge;
     uint8_t duration[4],feature[4];
     LS_Line line;
@@ -687,6 +700,34 @@ static void ls_mute(int t){
     }else return;
     ls_tip(L_MUTED,t);
 }
+static void ls_play_key(int j,int down,int pitch,int velocity){
+    LS_View *v=&ls.v;
+    if(down){
+        if(v->reply||ls.cascade)ls.n=v->reply=ls.cascade=ls.brushHeld=0;
+#if BOARD_SMK37
+        ls.heldVelocity[j]=velocity;
+#endif
+        ls.heldKey[j]=pitch; ls.lastWhite=j;v->whites|=(LS_Keys)1<<j;
+        ls_live_velocity(pitch,velocity);
+        if(v->now.answer&&v->play){
+            if(ls.n==8){for(int n=1;n<8;n++)ls.input[n-1]=ls.input[n];ls.n--;}
+            ls.input[ls.n++]=pitch;ls.echo=0;v->listening=1;
+        }
+    }else if(v->whites>>j&1){
+        v->whites&=~((LS_Keys)1<<j);
+        if(v->whites&&j==ls.lastWhite){
+            for(int n=LS_KEY_COUNT-1;n>=0;n--)if(v->whites>>n&1){
+                ls.lastWhite=n;
+#if BOARD_SMK37
+                ls_live_velocity(ls.heldKey[n],ls.heldVelocity[n]);
+#else
+                ls_live(ls.heldKey[n]);
+#endif
+                break;
+            }
+        }else if(!v->whites){ls_live(0);v->flash[0]=0;ls.delay=4;}
+    }
+}
 static void ls_pad(int k,int down){
     LS_View *v=&ls.v;
     if(k<0||k>=27)return;
@@ -707,21 +748,7 @@ static void ls_pad(int k,int down){
     int j=0;
     while(j<16&&ls_white[j]!=k)j++;
     if(j==16||(down&&v->page==L_BOOK))return;
-    if(down){
-        if(v->reply||ls.cascade)ls.n=v->reply=ls.cascade=ls.brushHeld=0;
-        int pitch=ls_white_pitch(v,j);
-        ls.heldKey[j]=pitch; ls.lastWhite=j;v->whites|=1u<<j;
-        ls_live(pitch);
-        if(v->now.answer&&v->play){
-            if(ls.n==8){for(int n=1;n<8;n++)ls.input[n-1]=ls.input[n];ls.n--;}
-            ls.input[ls.n++]=pitch;ls.echo=0;v->listening=1;
-        }
-    }else if(v->whites>>j&1){
-        v->whites&=~(1u<<j);
-        if(v->whites&&j==ls.lastWhite){
-            for(int n=15;n>=0;n--)if(v->whites>>n&1){ls.lastWhite=n;ls_live(ls.heldKey[n]);break;}
-        }else if(!v->whites){ls_live(0);v->flash[0]=0;ls.delay=4;}
-    }
+    ls_play_key(j,down,ls_white_pitch(v,j),97);
 }
 // Keep the score's exact recommended value on its nearest detent. Moving
 // one notch away and back recovers the same take, including its QR code.
@@ -792,7 +819,15 @@ static void ls_button(int b,int down){
         }
         if(b==L_FX)ls.fxTime=0;
         if(b==L_HOME&&ls.homeTime){
+#if BOARD_SMK37
+            if(v->page==L_HELP&&!v->padGuide)v->padGuide=1;
+            else{
+                v->padGuide=0;
+                v->page=v->homeArt?L_HELP:L_ART;
+            }
+#else
             v->page=v->homeArt?L_HELP:L_ART;
+#endif
             v->toast=0;v->queuedId=v->queuedBar=-1;
             ls_home_cancel();
         }
