@@ -185,6 +185,7 @@ firmware/loader/crt0_ldr.S
 firmware/loader/ldr_core.c
 firmware/loader/loader.c
 firmware/loader/loader.ld
+firmware/loader/update_screen.c
 firmware/src/adpcm_dsp.c
 firmware/src/ambience.c
 firmware/src/audio.c
