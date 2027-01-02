@@ -181,6 +181,11 @@ firmware/fatfs/ff_string.h
 firmware/fatfs/ffconf.h
 firmware/fatfs/ffunicode.c
 firmware/hal/fm1_uart.h
+firmware/hal/smk37/fm1_lcd_hw.h
+firmware/hal/smk37/pads.h
+firmware/hal/smk37/smk_compat.h
+firmware/hal/smk37/smk_input.h
+firmware/hal/smk37/smk_update.h
 firmware/loader/crt0_ldr.S
 firmware/loader/ldr_core.c
 firmware/loader/loader.c
@@ -248,6 +253,11 @@ firmware/src/sizhu_logo.h
 firmware/src/sizhu_project.h
 firmware/src/slice_store.c
 firmware/src/slicer.c
+firmware/src/smk_controls.h
+firmware/src/smk_keys.h
+firmware/src/smk_pedal.h
+firmware/src/smk_ui.h
+firmware/src/smk_wheels.h
 firmware/src/song_chain.c
 firmware/src/storage.c
 firmware/src/storage_hw.c
@@ -353,6 +363,7 @@ tools/sizhu_engine.py
 tools/sizhu_identity.py
 tools/sizhu_index.py
 tools/sizhu_registry.py
+tools/smk37.py
 tools/szp1.py
 tools/uac_tone_check.py
 web/FUKIAI-LICENSE.txt
